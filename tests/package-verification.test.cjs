@@ -114,6 +114,55 @@ test("Beta package metadata identifies the beta version", async () => {
   assert.equal(result.version, "1.1.0-beta.1");
 });
 
+test("historical Beta packages require an exact version and repository-pinned digest authority", async () => {
+  const version = "0.10.18-beta.458";
+  const historyUrl = "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/package-history.json";
+  const bytes = fs.readFileSync(path.join(__dirname, "..", "updates", "packages", `moondog-${version}.json`));
+  const hash = createHash("sha256").update(bytes).digest("hex");
+  const history = { format: "moondog-package-history", formatVersion: 1, versions: {
+    [version]: { version, channel: "beta", minimumCompatibleVersion: "0.10.9",
+      migrationRequired: false, packageUrl, sha256: hash }
+  } };
+  const calls = [];
+  const fetcher = async url => {
+    calls.push(url);
+    if (url === manifestUrl) return { ok: true, json: async () => metadata };
+    if (url === historyUrl) return { ok: true, json: async () => history };
+    if (url === packageUrl) return packageResponse(bytes);
+    throw new Error("Unexpected URL");
+  };
+  const result = await verify({ version, fetcher, subtle: webcrypto.subtle });
+  assert.equal(result.status, "verified");
+  assert.equal(result.version, version);
+  assert.equal(result.channel, "beta");
+  assert.equal(result.sha256, hash);
+  assert.deepEqual(calls, [manifestUrl, historyUrl, packageUrl]);
+});
+
+test("unknown or digest-tampered historical versions fail closed before package acceptance", async () => {
+  const version = "0.10.18-beta.458";
+  const historyUrl = "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/package-history.json";
+  const calls = [];
+  const fetcher = async url => {
+    calls.push(url);
+    if (url === manifestUrl) return { ok: true, json: async () => metadata };
+    if (url === historyUrl) return { ok: true, json: async () => ({
+      format: "moondog-package-history", formatVersion: 1, versions: {
+      [version]: { version, channel: "beta", minimumCompatibleVersion: "0.10.9",
+        migrationRequired: false, packageUrl, sha256: "0".repeat(64) }
+    } }) };
+    if (url === packageUrl) return packageResponse(payload);
+    throw new Error("Unexpected URL");
+  };
+  const unknown = await verify({ version: "0.10.18-beta.999", fetcher, subtle: webcrypto.subtle });
+  assert.equal(unknown.reason, "unknown-version");
+  assert.deepEqual(calls, [manifestUrl, historyUrl]);
+  calls.length = 0;
+  const tampered = await verify({ version, fetcher, subtle: webcrypto.subtle });
+  assert.equal(tampered.reason, "hash-mismatch");
+  assert.equal(tampered.bytes, undefined);
+});
+
 test("Hash mismatch rejects bytes", async () => {
   const { fetcher } = fetcherFor({ ...metadata, stable: { ...metadata.stable, sha256: "0".repeat(64) } });
   const result = await verify({ fetcher, subtle: webcrypto.subtle });
