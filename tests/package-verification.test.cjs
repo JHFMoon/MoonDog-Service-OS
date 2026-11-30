@@ -139,6 +139,24 @@ test("historical Beta packages require an exact version and repository-pinned di
   assert.deepEqual(calls, [manifestUrl, historyUrl, packageUrl]);
 });
 
+test("published historical authority is complete and its hashes match every retained archive", () => {
+  const history = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "updates", "package-history.json")));
+  const directory = path.join(__dirname, "..", "updates", "packages");
+  const names = fs.readdirSync(directory).filter(name => /^moondog-\d+\.\d+\.\d+(?:-beta\.\d+)?\.json$/.test(name));
+  assert.equal(history.format, "moondog-package-history");
+  assert.equal(history.formatVersion, 1);
+  assert.equal(Object.keys(history.versions).length, names.length);
+  for (const name of names) {
+    const version = name.slice("moondog-".length, -".json".length);
+    const bytes = fs.readFileSync(path.join(directory, name));
+    const entry = history.versions[version];
+    assert.ok(entry, `missing authority for ${version}`);
+    assert.equal(entry.version, version);
+    assert.equal(entry.sha256, createHash("sha256").update(bytes).digest("hex"));
+    assert.equal(JSON.parse(bytes).version, version);
+  }
+});
+
 test("unknown or digest-tampered historical versions fail closed before package acceptance", async () => {
   const version = "0.10.18-beta.458";
   const historyUrl = "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/package-history.json";

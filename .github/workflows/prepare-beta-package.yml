@@ -180,20 +180,20 @@ jobs:
         run: |
           set -euo pipefail
           cd candidate
-          if git diff --quiet -- CHANGELOG.md README.md updates/manifest.json updates/packages && [ -z "$(git ls-files --others --exclude-standard updates/packages)" ]; then
+          if git diff --quiet -- CHANGELOG.md README.md updates/manifest.json updates/package-history.json updates/packages && [ -z "$(git ls-files --others --exclude-standard updates/packages)" ]; then
             echo "Reviewed runtime already matches the trusted Beta package."
             echo "generated=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           CHANGED="$(git status --porcelain)"
-          if echo "$CHANGED" | grep -Ev '^( M|M |A |\?\?) (CHANGELOG\.md|README\.md|updates/manifest\.json|updates/packages/moondog-[0-9]+\.[0-9]+\.[0-9]+-beta\.[0-9]+\.json)$' | grep -q .; then
+          if echo "$CHANGED" | grep -Ev '^( M|M |A |\?\?) (CHANGELOG\.md|README\.md|updates/manifest\.json|updates/package-history\.json|updates/packages/moondog-[0-9]+\.[0-9]+\.[0-9]+-beta\.[0-9]+\.json)$' | grep -q .; then
             echo "Trusted Beta builder attempted an unexpected file change:" >&2
             echo "$CHANGED" >&2
             exit 1
           fi
           git config user.name "MoonDog Automation"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add CHANGELOG.md README.md updates/manifest.json updates/packages
+          git add CHANGELOG.md README.md updates/manifest.json updates/package-history.json updates/packages
           git commit -m "Package verified runtime in source PR"
           echo "generated=true" >> "$GITHUB_OUTPUT"
 

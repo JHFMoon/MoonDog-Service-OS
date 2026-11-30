@@ -530,6 +530,56 @@
           detail: "Reading the verified update manifest" });
         if (!sameSelection()) return;
       }
+      if (checkedRoot) {
+        const preflight = state.rootPreflight?.root === checkedRoot ? state.rootPreflight :
+          await inspectUpdateInstallation(checkedRoot);
+        if (!sameSelection()) return;
+        state.rootPreflight = preflight;
+        if (!preflight.verified) {
+          status.textContent = preflight.detail;
+          if (manual) await setProgress({ phase: "error", percent: null,
+            label: "Installation folder not verified", detail: preflight.detail });
+          return;
+        }
+        const app = await applicationFiles(checkedRoot);
+        if (!sameSelection()) return;
+        const catalog = [...new Set([...(global.__moondogMaintenance?.runtimePaths || []),
+          "assets/moondog-update-check.js", "assets/moondog-update-verify.js", "assets/moondog-update-plan.js",
+          "assets/moondog-update-model.js", "assets/moondog-update-install.js", "assets/moondog-update-settings.js"] )];
+        if (catalog.length < 7) throw new Error("Installed application file catalog is unavailable.");
+        if (manual) await setProgress({ phase: "health-check", percent: null,
+          label: "Checking installed software", detail: "Verifying this exact installed version before update lookup" });
+        const installed = await global.MoonDogPackageVerification.verify({ version: checkedVersion });
+        if (!sameSelection()) return;
+        if (installed.status !== "verified" || installed.version !== checkedVersion ||
+            installed.channel !== (checkedVersion.includes("-beta.") ? "beta" : "stable"))
+          throw new Error(installed.status === "rejected" ?
+            "This installed version has no trusted software inventory. No update check was made." :
+            "Installed software integrity authority is unavailable. No update check was made.");
+        const health = await global.MoonDogPackagePlan.dryRun({ verifiedPackage: installed,
+          appDirectoryHandle: app, trustedAllowlist: catalog });
+        if (!sameSelection()) return;
+        if (health.rejected?.length) throw new Error("Installed software could not be safely inspected. No update check was made.");
+        const damaged = health.add.length + health.replace.length + health.delete.length;
+        if (damaged) {
+          if (!manual || !global.confirm("Installed application files are missing or changed. Repair only the application files from the trusted installed-version package? Existing Workspace files, reports, settings, history and backups keep their bytes; a verified rollback backup will be added. Continue?")) {
+            status.textContent = "Installed application needs repair. No update check was made.";
+            if (manual) await setProgress({ phase: "error", percent: null,
+              label: "Application repair required", detail: "No newer-version lookup was performed." });
+            return;
+          }
+          if (!sameSelection()) throw new Error("Selected installation changed before repair.");
+          const repaired = await global.MoonDogUpdateInstall.apply({ verifiedPackage: installed,
+            appDirectoryHandle: app, workspaceDirectoryHandle: checkedRoot,
+            trustedAllowlist: catalog, expectedPlan: health, confirmed: true });
+          if (!sameSelection() || repaired.status !== "installed")
+            throw new Error("Application repair did not complete safely. No update check was made. " + (repaired.reason || repaired.status));
+          const restored = await global.MoonDogPackagePlan.dryRun({ verifiedPackage: installed,
+            appDirectoryHandle: app, trustedAllowlist: catalog });
+          if (!sameSelection() || restored.rejected?.length || restored.add.length || restored.replace.length || restored.delete.length)
+            throw new Error("Restored application bytes did not verify. No update check was made.");
+        }
+      }
       const result = await global.MoonDogUpdateCheck.check({ currentVersion: checkedVersion,
         channel: checkedChannel, manual });
       if (!sameSelection()) return;

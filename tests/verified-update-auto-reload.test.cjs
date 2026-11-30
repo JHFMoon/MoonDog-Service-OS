@@ -42,8 +42,8 @@ async function runCase({result={status:"installed",version:offered.version},
       setItem:(key,value)=>storageWrites.push({key,value})
     },
     MoonDogUpdateCheck:{check:async()=>offered},
-    MoonDogPackageVerification:{verify:async()=>{if(verifyFails)throw Error("Unverified");return {
-      status:"verified",version:offered.version,channel:"beta",sha256:offered.sha256,
+    MoonDogPackageVerification:{verify:async options=>{if(verifyFails)throw Error("Unverified");return {
+      status:"verified",version:options?.version||offered.version,channel:(options?.version||offered.version).includes("-beta.")?"beta":"stable",sha256:offered.sha256,
       migrationRequired:false,minimumCompatibleVersion:"0.10.17"
     };}},
     MoonDogPackagePlan:{dryRun:async()=>({add:[],replace:[],delete:[],unchanged:[],rejected:[]})},
