@@ -21,6 +21,38 @@ def digest(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
+def regenerate_package_history(root: Path) -> None:
+    """Rebuild exact-version authority from retained, self-identifying package bytes."""
+    versions = {}
+    for package_path in sorted((root / "updates" / "packages").glob("moondog-*.json")):
+        match = re.fullmatch(r"moondog-(\d+\.\d+\.\d+(?:-beta\.\d+)?)\.json", package_path.name)
+        if not match:
+            continue
+        version = match.group(1)
+        raw = package_path.read_bytes()
+        try:
+            package = json.loads(raw)
+        except (UnicodeDecodeError, json.JSONDecodeError) as error:
+            raise SystemExit(f"Retained package is not valid JSON: {package_path.name}") from error
+        if package.get("version") != version or package.get("formatVersion") != 1:
+            raise SystemExit(f"Retained package identity mismatch: {package_path.name}")
+        channel = "beta" if "-beta." in version else "stable"
+        versions[version] = {
+            "version": version,
+            "channel": channel,
+            "minimumCompatibleVersion": "0.10.9",
+            "migrationRequired": False,
+            "packageUrl": ("https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/"
+                           f"updates/packages/{package_path.name}"),
+            "sha256": digest(raw),
+        }
+    if not versions:
+        raise SystemExit("No retained packages are available for trusted history")
+    history = {"format": "moondog-package-history", "formatVersion": 1, "versions": versions}
+    path = root / "updates" / "package-history.json"
+    path.write_text(json.dumps(history, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+
+
 def load_json(path: Path):
     return json.loads(path.read_text(encoding="utf-8"))
 
@@ -269,6 +301,7 @@ def main() -> int:
     package_bytes = (json.dumps(package, indent=2) + "\n").encode("utf-8")
     package_path = root / "updates" / "packages" / f"moondog-{version}.json"
     package_path.write_bytes(package_bytes)
+    regenerate_package_history(root)
 
     subject = git_value(root, "%s")
     notes = args.release_notes.strip() or (
