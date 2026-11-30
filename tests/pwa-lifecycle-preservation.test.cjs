@@ -44,6 +44,19 @@ test('regressed authority, recovery loss, erased diagnostics and forged new arti
  for(const mutate of cases){const {before,after}=fixture();mutate(after);assert.throws(()=>verify(before,after,'synthetic launch'));}
 });
 
+test('second isolated store inherits requested backup recovery and update-rollback acceptance phases',()=>{
+ const start=source.indexOf("// A SECOND clean browser profile"),end=source.indexOf("// Published advanced proof",start);
+ assert.ok(start>=0&&end>start,'The separate second-store browser journey remains present');
+ const child=source.slice(start,end);
+ assert.match(child,/PWA_SECOND_STORE:'1'/);
+ assert.match(child,/PWA_BETA:process\.env\.PWA_BETA\|\|'0'/,
+  'Beta update and rollback are exercised in Store B whenever enabled by the parent proof');
+ assert.match(child,/PWA_RECOVERY:process\.env\.PWA_RECOVERY\|\|'0'/,
+  'External backup and wrong-store restore refusals are exercised in Store B whenever enabled');
+ assert.match(child,/secondStoreUpdateRollback:process\.env\.PWA_BETA==='1'/);
+ assert.match(child,/secondStoreExternalBackupRecovery:process\.env\.PWA_RECOVERY==='1'/);
+});
+
 test('published Beta performance readiness requires visible correct gross and pace within a fixed deadline',()=>{
  const key='await page.waitForFunction(({gross,pace})=>{';
  const begin=source.indexOf(key),end=source.indexOf('},{gross:STORE_GROSS.toLocaleString',begin);
