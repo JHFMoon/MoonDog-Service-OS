@@ -1,0 +1,3854 @@
+{
+  "format": "moondog-package-history",
+  "formatVersion": 1,
+  "versions": {
+    "0.10.10": {
+      "channel": "stable",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.10.json",
+      "sha256": "ac3ad271ab670ce4139dbb8e5da67bfebb7c22a8e889b8a6317957767c93d130",
+      "version": "0.10.10"
+    },
+    "0.10.11": {
+      "channel": "stable",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.11.json",
+      "sha256": "ce1853b6e57f69ba4f60aa10e4e8f782fa13a8d9e526db57a161923dbde68fd1",
+      "version": "0.10.11"
+    },
+    "0.10.12": {
+      "channel": "stable",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.12.json",
+      "sha256": "30ddd6b518366849a44f7eacb804a03d461cdea49592274e021732bdf8e69f3a",
+      "version": "0.10.12"
+    },
+    "0.10.12-beta.1": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.12-beta.1.json",
+      "sha256": "0b721e9c0a723dd0b5c452f9606ed27b20548710226b8b00bb365bcd3ecc0c80",
+      "version": "0.10.12-beta.1"
+    },
+    "0.10.12-beta.2": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.12-beta.2.json",
+      "sha256": "76d44268a66fcf36fb9345551703fa456dd179d536fb3afabcc8879f7080ec8c",
+      "version": "0.10.12-beta.2"
+    },
+    "0.10.13": {
+      "channel": "stable",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.13.json",
+      "sha256": "831c90b6bc26ab1333ee1c9bba11f768db504a1ac8dce4408a8499938d806b91",
+      "version": "0.10.13"
+    },
+    "0.10.13-beta.1": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.13-beta.1.json",
+      "sha256": "fb274409c7ffde17ebf934de3bf6f5cc25372a95fddd6ba3b21599e16b8c158a",
+      "version": "0.10.13-beta.1"
+    },
+    "0.10.14": {
+      "channel": "stable",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.14.json",
+      "sha256": "c6c0a18bf57c47b5614691698e659f7d866c12ec2b84717ed5c2017b308238e9",
+      "version": "0.10.14"
+    },
+    "0.10.14-beta.1": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.14-beta.1.json",
+      "sha256": "f561282cc5f0c017853b52d37501b2db2ca725f2b20c37bf706b02118e1fd722",
+      "version": "0.10.14-beta.1"
+    },
+    "0.10.15": {
+      "channel": "stable",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.15.json",
+      "sha256": "fee5e99d26da8e2641f4785c0c48a3e2fe7f46d2ceb9f438e3cda767e3421fd9",
+      "version": "0.10.15"
+    },
+    "0.10.15-beta.1": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.15-beta.1.json",
+      "sha256": "246c8190edb4af6fff6c2c09ba0d70390915d56d9ddb6a7b735010c9ac2dd2a6",
+      "version": "0.10.15-beta.1"
+    },
+    "0.10.16": {
+      "channel": "stable",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.16.json",
+      "sha256": "842a7154e14676f687b61c216d91c5b698c0a8751855a26f5a6ad7c5191a0cad",
+      "version": "0.10.16"
+    },
+    "0.10.17": {
+      "channel": "stable",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.17.json",
+      "sha256": "10d9801feb53063c5b88ea69e3250622b498bfbef04aef58cd8f1ffe08bf6141",
+      "version": "0.10.17"
+    },
+    "0.10.18-beta.1": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.1.json",
+      "sha256": "f78576864385b2250e78cb0a366d42b401335818e793d9b2dc50a226dbae5a4e",
+      "version": "0.10.18-beta.1"
+    },
+    "0.10.18-beta.10": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.10.json",
+      "sha256": "e4d9e3cdebb6471084b935bad38aa5ec6a537bafa46274475825ca1725ce545c",
+      "version": "0.10.18-beta.10"
+    },
+    "0.10.18-beta.100": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.100.json",
+      "sha256": "3c1cb7ece31a6f1bb953581b62cf8124ffa5f0a28b280564b3a6227ed8bd41ba",
+      "version": "0.10.18-beta.100"
+    },
+    "0.10.18-beta.101": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.101.json",
+      "sha256": "602c1aac83dfad7609f793fbcb5aeb2d6a1b456c2309afdcfcfcbe7202c27304",
+      "version": "0.10.18-beta.101"
+    },
+    "0.10.18-beta.102": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.102.json",
+      "sha256": "c389fe544d236980f55a0f4e576797d39d8e28b8f5d1d0c41883b8a07146669e",
+      "version": "0.10.18-beta.102"
+    },
+    "0.10.18-beta.103": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.103.json",
+      "sha256": "acc388d0ac20e26a8aedaf835cbad8ae950b7f3547d81ff52be8734427496c86",
+      "version": "0.10.18-beta.103"
+    },
+    "0.10.18-beta.104": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.104.json",
+      "sha256": "606ccbe10fa6ee6c6a5028c6e0d16435cc732e061eb9d3785b016c0cd243ab08",
+      "version": "0.10.18-beta.104"
+    },
+    "0.10.18-beta.105": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.105.json",
+      "sha256": "7eabd9a80f5f6f238a83c14b3311730a12be66a3c620edc5d676dc7ea8b1790e",
+      "version": "0.10.18-beta.105"
+    },
+    "0.10.18-beta.106": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.106.json",
+      "sha256": "b78eb165bf4750cad1a04ebf9771bcdc5e33b69f83610ed09b289fde88dbaf3a",
+      "version": "0.10.18-beta.106"
+    },
+    "0.10.18-beta.107": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.107.json",
+      "sha256": "1520c75371ad5904575d1616c7543cdb457cfe92fdea9e0b79540eba270da0a8",
+      "version": "0.10.18-beta.107"
+    },
+    "0.10.18-beta.108": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.108.json",
+      "sha256": "b08de795d22ab8b5b35016267bd3269df52c0d913124db35c8f31d9d474d2ce3",
+      "version": "0.10.18-beta.108"
+    },
+    "0.10.18-beta.109": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.109.json",
+      "sha256": "ed09ff08abc366745cfbb8fb587949b0b9d7fe41f9f0a4e9b812d32f33393f71",
+      "version": "0.10.18-beta.109"
+    },
+    "0.10.18-beta.11": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.11.json",
+      "sha256": "a9c27e9a6c86c86081bbb61f240474466cf23f3cb7406aba671e57937b6f7b2a",
+      "version": "0.10.18-beta.11"
+    },
+    "0.10.18-beta.110": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.110.json",
+      "sha256": "a9b2f03281a655d69e43696aa77819763e587483d7f69371df2473a95e27175c",
+      "version": "0.10.18-beta.110"
+    },
+    "0.10.18-beta.111": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.111.json",
+      "sha256": "a17d629881ba96cf0795c7f95ab8e1356cc3cf7f87a5ad25c737ec9d17d663a5",
+      "version": "0.10.18-beta.111"
+    },
+    "0.10.18-beta.112": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.112.json",
+      "sha256": "0e3be7035bb24a75080c4e57ef5cc2d752d8cc9bca1d568e6ff7435d2d3329dc",
+      "version": "0.10.18-beta.112"
+    },
+    "0.10.18-beta.113": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.113.json",
+      "sha256": "dbdaabb552f47cfbbdd98a20a8ed7289a4bd71cfe65a1d6322a62d00333fac4a",
+      "version": "0.10.18-beta.113"
+    },
+    "0.10.18-beta.114": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.114.json",
+      "sha256": "bdaab24d28fb1268543ecf8aa3e0fd9c8bb2acbd73db137250236a1a345ad92d",
+      "version": "0.10.18-beta.114"
+    },
+    "0.10.18-beta.115": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.115.json",
+      "sha256": "47870cf694928dcd8f6bc35dc1802eeabf299fa3b23d3d18ebb92278bf139c31",
+      "version": "0.10.18-beta.115"
+    },
+    "0.10.18-beta.116": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.116.json",
+      "sha256": "cede09b4bdaa9a91c3633c04fee445f67ba47d8cd592b857b89991189c5f5fa2",
+      "version": "0.10.18-beta.116"
+    },
+    "0.10.18-beta.117": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.117.json",
+      "sha256": "3291bfc25ca732d5b4880eae680a476389080740452871233ee9de587ae8b463",
+      "version": "0.10.18-beta.117"
+    },
+    "0.10.18-beta.118": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.118.json",
+      "sha256": "4b3496abe7ee5df7e05a4e5f6a5b727ce071c1685c6c0eccfc37e738a5eafcd1",
+      "version": "0.10.18-beta.118"
+    },
+    "0.10.18-beta.119": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.119.json",
+      "sha256": "6edf5e8257764d837c28dab15efec8c19d9edb9a157866e1347691941b072a78",
+      "version": "0.10.18-beta.119"
+    },
+    "0.10.18-beta.12": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.12.json",
+      "sha256": "5e9e232a8d8b9650bcfa0656ef829d48891af04635dbfd416c94a4b9ac6f4506",
+      "version": "0.10.18-beta.12"
+    },
+    "0.10.18-beta.120": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.120.json",
+      "sha256": "8f62a872471431212a21c5ca3dc5ba769a1142a52ba97d812f7c90e320a1c4f6",
+      "version": "0.10.18-beta.120"
+    },
+    "0.10.18-beta.121": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.121.json",
+      "sha256": "aba93087e10c71c90fb0c170533d029f9f8199f6847cd87745aa40a57c41be91",
+      "version": "0.10.18-beta.121"
+    },
+    "0.10.18-beta.122": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.122.json",
+      "sha256": "d9092507a8bc04609fe67da5bea697dad041b6bdb12da961e7e735faa32c4f37",
+      "version": "0.10.18-beta.122"
+    },
+    "0.10.18-beta.123": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.123.json",
+      "sha256": "9080b229c91c506e0f77336d279fff28bcd2981c3910690a683ffc7e17b899d6",
+      "version": "0.10.18-beta.123"
+    },
+    "0.10.18-beta.124": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.124.json",
+      "sha256": "aa836f615d6fc3b908541e4f71a24132ea0ee94fba6eefe0f09cc444bdd6f0ce",
+      "version": "0.10.18-beta.124"
+    },
+    "0.10.18-beta.125": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.125.json",
+      "sha256": "12f7044504aaccf743f07eef96f2011c2b8a85e0c9d7f8da65c51bdaaae36267",
+      "version": "0.10.18-beta.125"
+    },
+    "0.10.18-beta.126": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.126.json",
+      "sha256": "11a9091aeac40ace33d97ea73cc9e603194787a53860f9d5610cb4581474acec",
+      "version": "0.10.18-beta.126"
+    },
+    "0.10.18-beta.127": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.127.json",
+      "sha256": "047fda5563b58c9546539a67f865d315e4e2fe91ed0f81579998669c8277622f",
+      "version": "0.10.18-beta.127"
+    },
+    "0.10.18-beta.128": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.128.json",
+      "sha256": "a74f4758037a54272932773062a998da1bfc3628be903f19e6f5f12f435903d7",
+      "version": "0.10.18-beta.128"
+    },
+    "0.10.18-beta.129": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.129.json",
+      "sha256": "2e7b632fa0c19e2d6d523edbcf3222a931c75d9f3d9301d8fe7952a367cd8cac",
+      "version": "0.10.18-beta.129"
+    },
+    "0.10.18-beta.13": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.13.json",
+      "sha256": "5e8e4f510ec613d48883f17faebae1eeba590b5eb7f7df73717871c7d9c68686",
+      "version": "0.10.18-beta.13"
+    },
+    "0.10.18-beta.130": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.130.json",
+      "sha256": "95b6be2c8a0a07dbd02f09415fcee99cd6b626dcaa888572314067dbd42a94d0",
+      "version": "0.10.18-beta.130"
+    },
+    "0.10.18-beta.131": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.131.json",
+      "sha256": "4c767086a553b479adc242fb5c04e7f1e3e8c0b777949f4f11ef8797b9c65af7",
+      "version": "0.10.18-beta.131"
+    },
+    "0.10.18-beta.132": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.132.json",
+      "sha256": "eff259c60038e383d3aca3f4a567771acc82ffd0ccc407c8be1fa775f2832146",
+      "version": "0.10.18-beta.132"
+    },
+    "0.10.18-beta.133": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.133.json",
+      "sha256": "5578a9f4c81a46748c92a60ab00e8467861b627397dbc93fe8827d75a9c7ec81",
+      "version": "0.10.18-beta.133"
+    },
+    "0.10.18-beta.134": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.134.json",
+      "sha256": "75bef11eb0bb982840ff447ae5c5f064bfff1c6dc254a07504f7a447b87670c1",
+      "version": "0.10.18-beta.134"
+    },
+    "0.10.18-beta.135": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.135.json",
+      "sha256": "35dba7d7c97ca1d2e3c614cec55d5989437ed5e68db49fc5b5bba7f17d6731ff",
+      "version": "0.10.18-beta.135"
+    },
+    "0.10.18-beta.136": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.136.json",
+      "sha256": "7c0a067e4108cb17a6985cfa0de11ffa28ddb53d5050fc06893069e5a74fa450",
+      "version": "0.10.18-beta.136"
+    },
+    "0.10.18-beta.137": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.137.json",
+      "sha256": "90b0a582286459a461496e45ea6136ebf534f15b44f3e3437be63390afd02df7",
+      "version": "0.10.18-beta.137"
+    },
+    "0.10.18-beta.138": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.138.json",
+      "sha256": "807dce7e7f429bd692d749c759a34a589a327d96cf930f25b12416ed8a54a0cc",
+      "version": "0.10.18-beta.138"
+    },
+    "0.10.18-beta.139": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.139.json",
+      "sha256": "e3026e6fd9df4442bf6d13fbc5151db1590597ab6b5ec48dc184bef3fd37ffa9",
+      "version": "0.10.18-beta.139"
+    },
+    "0.10.18-beta.14": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.14.json",
+      "sha256": "d6a794c41f980d248d988440f6cb6e1310bee7cd0af94704da45dc078b9d6fe2",
+      "version": "0.10.18-beta.14"
+    },
+    "0.10.18-beta.140": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.140.json",
+      "sha256": "0b469678b2057c39718e33e95cda946a0302dc22395a66dca0069857087cd650",
+      "version": "0.10.18-beta.140"
+    },
+    "0.10.18-beta.141": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.141.json",
+      "sha256": "ab6464cce221b9bcc3cb95801c65e3dc77dd7c70837a2ab5e9445dae8c0d8e6a",
+      "version": "0.10.18-beta.141"
+    },
+    "0.10.18-beta.142": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.142.json",
+      "sha256": "6e94093af036522dfa3c7b79429ae9b76e0c6774e3326ca539ba76cad311e430",
+      "version": "0.10.18-beta.142"
+    },
+    "0.10.18-beta.143": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.143.json",
+      "sha256": "7bc4935168cc724fa0b8195f21be4d3fd9ac86b09d2777057c15c301b51e7792",
+      "version": "0.10.18-beta.143"
+    },
+    "0.10.18-beta.144": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.144.json",
+      "sha256": "dfa1297a1109a4099a7f1fc2c5b3c8daa2084f1c9d4b82ffd111d5e02f5a2b29",
+      "version": "0.10.18-beta.144"
+    },
+    "0.10.18-beta.145": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.145.json",
+      "sha256": "580fa86a5f1087b73d399787899389f31ab1129388fc18c7a14e447dec998864",
+      "version": "0.10.18-beta.145"
+    },
+    "0.10.18-beta.146": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.146.json",
+      "sha256": "94a7fe39fc87586b8aec47ec8687c8da798c84fd54d9926d6a91145ce4488fb6",
+      "version": "0.10.18-beta.146"
+    },
+    "0.10.18-beta.147": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.147.json",
+      "sha256": "3ef4fdedaa55b5cd72757fadaf8da3f2c74867def5e59829315021fcd5375543",
+      "version": "0.10.18-beta.147"
+    },
+    "0.10.18-beta.148": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.148.json",
+      "sha256": "50d9e0c4e32d588f191a5087750b33ecacb082c707b425fbe6a365875a07386e",
+      "version": "0.10.18-beta.148"
+    },
+    "0.10.18-beta.149": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.149.json",
+      "sha256": "21f43863ff2aa154382acbbaa275d917ffffdad01f0495a06ec0a42613372123",
+      "version": "0.10.18-beta.149"
+    },
+    "0.10.18-beta.15": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.15.json",
+      "sha256": "1f65cfec751bc5331ae00bc036308f27c2df7a04275fd6dc6382264474152659",
+      "version": "0.10.18-beta.15"
+    },
+    "0.10.18-beta.150": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.150.json",
+      "sha256": "95387e11c433ec61e29573eb88a93e14847c188ad74643a55f719abaff9ed13c",
+      "version": "0.10.18-beta.150"
+    },
+    "0.10.18-beta.151": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.151.json",
+      "sha256": "226c7e3b3545e642f32e874e78f78dc8ce4bfdbc389cf84f46e0d62d0b7fd54f",
+      "version": "0.10.18-beta.151"
+    },
+    "0.10.18-beta.152": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.152.json",
+      "sha256": "a68864c68e3a7f4e6333c98246eb52f27c7a037872bbbfa11b60fc9977e28a22",
+      "version": "0.10.18-beta.152"
+    },
+    "0.10.18-beta.153": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.153.json",
+      "sha256": "9096baaca9914c3cb57b4a5b54273759a41ae647b231b3b462894ac4e2b9c4a5",
+      "version": "0.10.18-beta.153"
+    },
+    "0.10.18-beta.154": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.154.json",
+      "sha256": "945ad2192af8d9bccf330594fc74d914fd2f600ae39e20fb00a323663eea6591",
+      "version": "0.10.18-beta.154"
+    },
+    "0.10.18-beta.155": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.155.json",
+      "sha256": "38305e94d101b8c8bbc37222397c804ead46c8ddd6a7396edca20e09fab43497",
+      "version": "0.10.18-beta.155"
+    },
+    "0.10.18-beta.156": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.156.json",
+      "sha256": "1227700c3dcb32cce6f99e059a00cbd50d2b04846ce95a3493e1c76ccb2cd259",
+      "version": "0.10.18-beta.156"
+    },
+    "0.10.18-beta.157": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.157.json",
+      "sha256": "3021341223365742adf04824f6880dc870db1f588a5a164111a441ff05523413",
+      "version": "0.10.18-beta.157"
+    },
+    "0.10.18-beta.158": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.158.json",
+      "sha256": "031bc3d6afe791b2c48341cf6be11fe7db2fb8cdb745bafbafa439a2c18609d0",
+      "version": "0.10.18-beta.158"
+    },
+    "0.10.18-beta.159": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.159.json",
+      "sha256": "ba1ed0638a744b0c9181fe3e3eca79b869dda28795749db3e2d0274b35f818ad",
+      "version": "0.10.18-beta.159"
+    },
+    "0.10.18-beta.16": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.16.json",
+      "sha256": "28267aa6da13cfe8ffe3005b5c31e7bb63af12e785b8a9bb9c2a1a3c75e03723",
+      "version": "0.10.18-beta.16"
+    },
+    "0.10.18-beta.160": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.160.json",
+      "sha256": "0ba4915de71a4a3dc8f8b7b2cdc819f9b868b1008ea25eb3ef9d8ed1ccf1a189",
+      "version": "0.10.18-beta.160"
+    },
+    "0.10.18-beta.161": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.161.json",
+      "sha256": "d1b3fb90e6dd8043cbf11110eaa4bd8e14750321563fdcbd20edaf35fc3c381c",
+      "version": "0.10.18-beta.161"
+    },
+    "0.10.18-beta.162": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.162.json",
+      "sha256": "bf24db3f81947b7eea41dc2a56462be84f9fe2829e21d33f282280a55c412c56",
+      "version": "0.10.18-beta.162"
+    },
+    "0.10.18-beta.163": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.163.json",
+      "sha256": "1ddbcfe467a9c3b636303a05eab2db6ff131c89de25cf2c7bf9b2797b2ad1cdd",
+      "version": "0.10.18-beta.163"
+    },
+    "0.10.18-beta.164": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.164.json",
+      "sha256": "7e2a7e0d310328130e2a2bcb339fdefd5e99cc5e817738c0699f28af78af103b",
+      "version": "0.10.18-beta.164"
+    },
+    "0.10.18-beta.165": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.165.json",
+      "sha256": "ecf31c44a8606e4042fbd20a02595ea9c4a58119bd1ebada830bab9126ae28b3",
+      "version": "0.10.18-beta.165"
+    },
+    "0.10.18-beta.166": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.166.json",
+      "sha256": "986234a99fe9637d45ea1eebc6f22b6e622651e5868a5a074fbcfdb73c59abd5",
+      "version": "0.10.18-beta.166"
+    },
+    "0.10.18-beta.167": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.167.json",
+      "sha256": "68298f152a0b63c472e1d9204bdc357efdcedccab26142aa5dcc25ec49a1eb48",
+      "version": "0.10.18-beta.167"
+    },
+    "0.10.18-beta.168": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.168.json",
+      "sha256": "af917d7992499bba307744eeceea899f50e10606952d36938f11fbd9c3817834",
+      "version": "0.10.18-beta.168"
+    },
+    "0.10.18-beta.169": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.169.json",
+      "sha256": "119cf5ca9561884cb5e358f4eb77a3cf2b7066750028ed2f9de6ca9a4a494f46",
+      "version": "0.10.18-beta.169"
+    },
+    "0.10.18-beta.17": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.17.json",
+      "sha256": "184458b508a17abd35f350dc806d9690933c6e70ef1014aeebac9b88e2853cd4",
+      "version": "0.10.18-beta.17"
+    },
+    "0.10.18-beta.170": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.170.json",
+      "sha256": "8140f0e4e1fc1df1aa564298738d24dd31d234f8dd1f7de40d3f30f0e8214721",
+      "version": "0.10.18-beta.170"
+    },
+    "0.10.18-beta.171": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.171.json",
+      "sha256": "621f3942b1dc2f7064af0ca88cfdb9124abb483978d5e421bc5c37c65b171332",
+      "version": "0.10.18-beta.171"
+    },
+    "0.10.18-beta.172": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.172.json",
+      "sha256": "1467d04fd839f3d00832e8fd27de364c540f7edafabaacf699b9cb24ac3c4f95",
+      "version": "0.10.18-beta.172"
+    },
+    "0.10.18-beta.173": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.173.json",
+      "sha256": "8e55bb991a2885aad1675099ff2397f48c4e79879ecb8309840742f958d6bdde",
+      "version": "0.10.18-beta.173"
+    },
+    "0.10.18-beta.174": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.174.json",
+      "sha256": "de0c282849b48d303bcb77da881397672576585ba500e0e4101707db8e96afa4",
+      "version": "0.10.18-beta.174"
+    },
+    "0.10.18-beta.175": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.175.json",
+      "sha256": "181e049e75310e5cb812701edfdc5e338df902af1caecaca5266f8eed53fcec8",
+      "version": "0.10.18-beta.175"
+    },
+    "0.10.18-beta.176": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.176.json",
+      "sha256": "38c749b7d2ad863c8ce1cdace44a27ac8af9d1f6abc52444e52b6a9b4f965c8d",
+      "version": "0.10.18-beta.176"
+    },
+    "0.10.18-beta.177": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.177.json",
+      "sha256": "f6c14b8b23a46cc2abe278d6be8629403d0d4a729d19dd09db5e98fa921f1101",
+      "version": "0.10.18-beta.177"
+    },
+    "0.10.18-beta.178": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.178.json",
+      "sha256": "5112ce700f86805df5f53753c224e2aa44c29592eb0a1def237f25562ea1e708",
+      "version": "0.10.18-beta.178"
+    },
+    "0.10.18-beta.179": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.179.json",
+      "sha256": "3f9a777c6a5acac184d177ebd27dddaf34b9bbe44bb266ce50c8e7d9bfc55f9e",
+      "version": "0.10.18-beta.179"
+    },
+    "0.10.18-beta.18": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.18.json",
+      "sha256": "ff4d567fd5b35ad4254d4ba16dbe38b197705345bf498506f8c1d3f79ffc9aa2",
+      "version": "0.10.18-beta.18"
+    },
+    "0.10.18-beta.180": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.180.json",
+      "sha256": "5859f47418e3ef108563daf0eda125c81494b852ce461cd96b543f5c305f43ce",
+      "version": "0.10.18-beta.180"
+    },
+    "0.10.18-beta.181": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.181.json",
+      "sha256": "af36a47145e63b343dbb88d91dbc955e9be5a9de01e2b51b0997d4b46b3c2fad",
+      "version": "0.10.18-beta.181"
+    },
+    "0.10.18-beta.182": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.182.json",
+      "sha256": "bdeb63ed6189b16023e6ef9da4e5148107788bc0d092bdbedfcdf9a1f7ef2d05",
+      "version": "0.10.18-beta.182"
+    },
+    "0.10.18-beta.183": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.183.json",
+      "sha256": "447a3ef1fae314d395b946f0f89b0e0fe3904a5feee96c4d54f7bfba13f25aef",
+      "version": "0.10.18-beta.183"
+    },
+    "0.10.18-beta.184": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.184.json",
+      "sha256": "79945ec9285191524ee47b8add02d2b6433448dfea50974b60da22e83fc7c213",
+      "version": "0.10.18-beta.184"
+    },
+    "0.10.18-beta.185": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.185.json",
+      "sha256": "c9c999b0217e308a86befa288ba3941f7bd741a50261f8cc3929c739b0062445",
+      "version": "0.10.18-beta.185"
+    },
+    "0.10.18-beta.186": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.186.json",
+      "sha256": "ef3a2dafe94fd5f694583c328d5b16d2e8b4222446296ef955c98882515d09be",
+      "version": "0.10.18-beta.186"
+    },
+    "0.10.18-beta.187": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.187.json",
+      "sha256": "69c9a6fc5781b41cc6a9acbb16e39886e4fd8fcd549548a23805cdd96a6e58fb",
+      "version": "0.10.18-beta.187"
+    },
+    "0.10.18-beta.188": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.188.json",
+      "sha256": "0cd47f8461eedf9ec3d1fa9def24f8632546241a3fc98b6c86aab11be4709c10",
+      "version": "0.10.18-beta.188"
+    },
+    "0.10.18-beta.189": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.189.json",
+      "sha256": "f2ffe25237ad23636c6e2d233daf0fe14e9e37a868fbf938ba30d22d8c9f9c78",
+      "version": "0.10.18-beta.189"
+    },
+    "0.10.18-beta.19": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.19.json",
+      "sha256": "d920a4368ee7d4f43a641b7622c5dbb3d0ad9bab82282c25f647ba854c3eb539",
+      "version": "0.10.18-beta.19"
+    },
+    "0.10.18-beta.190": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.190.json",
+      "sha256": "1bcda66cf56decdd8f309d95036e2eb91d38f269c1cb1ccbf64deb5e4a90857d",
+      "version": "0.10.18-beta.190"
+    },
+    "0.10.18-beta.191": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.191.json",
+      "sha256": "179d1d2c995bbfbb0340f29f6b0c5a13d5fb729f0900264408414554b83e0a8c",
+      "version": "0.10.18-beta.191"
+    },
+    "0.10.18-beta.192": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.192.json",
+      "sha256": "6d58206460306cf18e855833848453715f6954e2e26842d83f1f4610b91fa9b9",
+      "version": "0.10.18-beta.192"
+    },
+    "0.10.18-beta.193": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.193.json",
+      "sha256": "6fe10a4c7357970bdfeff86a1d5198d72b9b89827bbb51a7d2387f78c118cdd8",
+      "version": "0.10.18-beta.193"
+    },
+    "0.10.18-beta.194": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.194.json",
+      "sha256": "a12a897f472ac7204f05a1b15d792c9e3afa715e42096ec57218aa7cb51f6994",
+      "version": "0.10.18-beta.194"
+    },
+    "0.10.18-beta.195": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.195.json",
+      "sha256": "a508677fff42e397ad484c78949b9a46cd358904c6518b2a08bb0ceee994eca5",
+      "version": "0.10.18-beta.195"
+    },
+    "0.10.18-beta.196": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.196.json",
+      "sha256": "fe2d16bac0269600b1494ed537bd3786a0ed75bdfb1f6efb706db55a2a3ba844",
+      "version": "0.10.18-beta.196"
+    },
+    "0.10.18-beta.197": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.197.json",
+      "sha256": "a144dce28331ad75d0f3dee84a5a28c0998b9538213e325987f480dd4d40cf8c",
+      "version": "0.10.18-beta.197"
+    },
+    "0.10.18-beta.198": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.198.json",
+      "sha256": "649a52d68cf90eceb3bbd66c3a7620ade742bd65faec36bf440add2a156aae61",
+      "version": "0.10.18-beta.198"
+    },
+    "0.10.18-beta.199": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.199.json",
+      "sha256": "1106b7948a9ef5f44a1f839ee0da8623075e84fbda1fce679326e6d6d13897d4",
+      "version": "0.10.18-beta.199"
+    },
+    "0.10.18-beta.2": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.2.json",
+      "sha256": "841b3756e3af4b98689ed3a855d37df0fcfbfd3a350eae1011fa2f22da9e51c1",
+      "version": "0.10.18-beta.2"
+    },
+    "0.10.18-beta.20": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.20.json",
+      "sha256": "3ca0876a65b56bbc53b9e4ed7e6d4466335d8b5a291f1382c474459dc624de74",
+      "version": "0.10.18-beta.20"
+    },
+    "0.10.18-beta.200": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.200.json",
+      "sha256": "4cd9d8e341d71017ff284d0df1d555c61a82cf7fc1ba43ddf416ffb8c3f736a6",
+      "version": "0.10.18-beta.200"
+    },
+    "0.10.18-beta.201": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.201.json",
+      "sha256": "e6560d21dedbfdf13ff83a881eea3ecbd4624ae67ee69bd2271549ad6e0dc366",
+      "version": "0.10.18-beta.201"
+    },
+    "0.10.18-beta.202": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.202.json",
+      "sha256": "feb95b0f98afb853fdac2f0125196991f0a127d81e5b1d464a137d2bdebeef33",
+      "version": "0.10.18-beta.202"
+    },
+    "0.10.18-beta.203": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.203.json",
+      "sha256": "d02639d0a97c6b0d71c915d2947cb22a5c21ec4aa2c0ec0c37454051b13f43de",
+      "version": "0.10.18-beta.203"
+    },
+    "0.10.18-beta.204": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.204.json",
+      "sha256": "46e7e5640608ef02b8eb12f979643e5d79c3953fc73855b9eaf32b638c670406",
+      "version": "0.10.18-beta.204"
+    },
+    "0.10.18-beta.205": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.205.json",
+      "sha256": "b425384d2512bcb46a185880ee4fa91cb10151d0387147dad6f0eb94681833be",
+      "version": "0.10.18-beta.205"
+    },
+    "0.10.18-beta.206": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.206.json",
+      "sha256": "99531e60932d35ebadece7e4101b9abcd7a4326cc3670ca34cc43af2ceb261a4",
+      "version": "0.10.18-beta.206"
+    },
+    "0.10.18-beta.207": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.207.json",
+      "sha256": "6706c5986a22b51e0deb24daad3672fad5ecdc6b50972a1b880d875cffbe2461",
+      "version": "0.10.18-beta.207"
+    },
+    "0.10.18-beta.208": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.208.json",
+      "sha256": "40b74de53880d79cb625ea2da0003142152ff914f4580e0afb44697bfb6f93cf",
+      "version": "0.10.18-beta.208"
+    },
+    "0.10.18-beta.209": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.209.json",
+      "sha256": "9e76327f846fbbc3f73d6e4fa767f00318f2fcd3ca21103fe731f1efca8bf6a2",
+      "version": "0.10.18-beta.209"
+    },
+    "0.10.18-beta.21": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.21.json",
+      "sha256": "888e1096c78f7a29b0a5771c65d6c6fa88674a62d86f0e8809d365e52605b006",
+      "version": "0.10.18-beta.21"
+    },
+    "0.10.18-beta.210": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.210.json",
+      "sha256": "64f1a4642e323f4d93c19a6767ab887db0d0748c55ddafdfbb1674d0711afabc",
+      "version": "0.10.18-beta.210"
+    },
+    "0.10.18-beta.211": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.211.json",
+      "sha256": "3d00415c354e65aca299afe1c41771b753d44a1b97abc57327e928099ae2fdb7",
+      "version": "0.10.18-beta.211"
+    },
+    "0.10.18-beta.212": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.212.json",
+      "sha256": "f6d4c0fb7223244ffc90cdda0cbb8bb847bd21d11571e8a133eb33fa16512a83",
+      "version": "0.10.18-beta.212"
+    },
+    "0.10.18-beta.213": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.213.json",
+      "sha256": "069b93411804039298f8cf9944b0c571e1c13af321d0301254867bd51672a193",
+      "version": "0.10.18-beta.213"
+    },
+    "0.10.18-beta.214": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.214.json",
+      "sha256": "8dcc114a5d386d51f311f441162f57a2b6dfff439e828f49d4f209f915c12361",
+      "version": "0.10.18-beta.214"
+    },
+    "0.10.18-beta.215": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.215.json",
+      "sha256": "1f0562b0c3fc26fc60450853e71907fd4836de8328321cff1a43863bb7b88da3",
+      "version": "0.10.18-beta.215"
+    },
+    "0.10.18-beta.216": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.216.json",
+      "sha256": "f1963fe06316c48ce040e73bcea737c3b6311404e01ed426a1c7955945f65f65",
+      "version": "0.10.18-beta.216"
+    },
+    "0.10.18-beta.217": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.217.json",
+      "sha256": "48614bc5e6754bd23d76d2db4a645bc80fff05006a187416e442522da0dff074",
+      "version": "0.10.18-beta.217"
+    },
+    "0.10.18-beta.218": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.218.json",
+      "sha256": "27ed336efb934d35b6a37b6cb91c0039e2905208eb8bb2132f3201f396ecd4c5",
+      "version": "0.10.18-beta.218"
+    },
+    "0.10.18-beta.219": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.219.json",
+      "sha256": "a4710a1c6e081b5b793da5ae4c7c5aa2c50d75bc124819d5a76e7216dabd3b83",
+      "version": "0.10.18-beta.219"
+    },
+    "0.10.18-beta.22": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.22.json",
+      "sha256": "d82e680c087b449990fa12a24a32942c84833b48f1294b919c93e34fe477edfe",
+      "version": "0.10.18-beta.22"
+    },
+    "0.10.18-beta.220": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.220.json",
+      "sha256": "d3452e7bc78138f4aceeb59674e649aeb6318ea9e2170e47cd3726df02f87824",
+      "version": "0.10.18-beta.220"
+    },
+    "0.10.18-beta.221": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.221.json",
+      "sha256": "70bf9f126c29062ba1c57985c5e842dfceb474de6957a33a3f5c6a0d037306e2",
+      "version": "0.10.18-beta.221"
+    },
+    "0.10.18-beta.222": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.222.json",
+      "sha256": "7fc7ede320041d5a1a5bb2810d49e43156928e88324f61a64ef91ed4fd194185",
+      "version": "0.10.18-beta.222"
+    },
+    "0.10.18-beta.223": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.223.json",
+      "sha256": "70031876c4c38c210c42ba924f3c126beadc8eeb4fbce1727e4f3f46c89b6331",
+      "version": "0.10.18-beta.223"
+    },
+    "0.10.18-beta.224": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.224.json",
+      "sha256": "ecbbd8dc4cc0cb11aefe87d0662f3d8c97a3f171bd3f17136496017d45c028db",
+      "version": "0.10.18-beta.224"
+    },
+    "0.10.18-beta.225": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.225.json",
+      "sha256": "d82fc0e86789677866cdd71fc50859d35f0f4a288e95fc3dd9cffed442bffc73",
+      "version": "0.10.18-beta.225"
+    },
+    "0.10.18-beta.226": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.226.json",
+      "sha256": "2f9f26b5d641d4c441719c5b200a96bc1705fca05af282cdd51f0fb8e0bfa9d7",
+      "version": "0.10.18-beta.226"
+    },
+    "0.10.18-beta.227": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.227.json",
+      "sha256": "36f5805c14427fd8991bb59287af11c9820529f5f6d8a7fdafb8ae0568ec368c",
+      "version": "0.10.18-beta.227"
+    },
+    "0.10.18-beta.228": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.228.json",
+      "sha256": "c46961cc9ed4e63871e28bafe41a870a4c1ca758a1cddfa4d7f503279c2005de",
+      "version": "0.10.18-beta.228"
+    },
+    "0.10.18-beta.229": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.229.json",
+      "sha256": "3cdb2b3b8536385da176cdaf7f91904fa222d9a53e4a114a930dfbf725a60436",
+      "version": "0.10.18-beta.229"
+    },
+    "0.10.18-beta.23": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.23.json",
+      "sha256": "30aa2a9ce011ffcc91199d54b6d5cbfd247360e98ffcdc972c817bc41aedfeb2",
+      "version": "0.10.18-beta.23"
+    },
+    "0.10.18-beta.230": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.230.json",
+      "sha256": "e9548601a05a88fabf5189b51fd7a710219befdd94442832cf2f75279d15f96f",
+      "version": "0.10.18-beta.230"
+    },
+    "0.10.18-beta.231": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.231.json",
+      "sha256": "f5e8d3d43a8fd2374742629876164fbc611df736fa927588baf73b88d815384c",
+      "version": "0.10.18-beta.231"
+    },
+    "0.10.18-beta.232": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.232.json",
+      "sha256": "ec9f24dbccf674283107bbb874766e697deda231d9da4994b9b301355060b49e",
+      "version": "0.10.18-beta.232"
+    },
+    "0.10.18-beta.233": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.233.json",
+      "sha256": "e692d17b87d4948570147cd8d7ebcf4301ae596f635553f66e66322c1eff96bd",
+      "version": "0.10.18-beta.233"
+    },
+    "0.10.18-beta.234": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.234.json",
+      "sha256": "c2f50ff55002ebd2747366b053d87b0a100607f2135d4832cb40ac1cba0a9850",
+      "version": "0.10.18-beta.234"
+    },
+    "0.10.18-beta.235": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.235.json",
+      "sha256": "e9faae81816b19ae94c29492df4caa9de12c81fec28ecd4f50986e10e410b442",
+      "version": "0.10.18-beta.235"
+    },
+    "0.10.18-beta.236": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.236.json",
+      "sha256": "b22dde485977e322da38bf7bc6c328d726a4e91f348c68d1b5cc546483bf92da",
+      "version": "0.10.18-beta.236"
+    },
+    "0.10.18-beta.237": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.237.json",
+      "sha256": "23c816e20a9ffecd428cf1b96fa302bfb109f62ff2339a8d2edbf409491483ca",
+      "version": "0.10.18-beta.237"
+    },
+    "0.10.18-beta.238": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.238.json",
+      "sha256": "2f8c92ebeeeeb2dd14395e075ca281ad76d882f9ef7ceef722f57d36d2020de0",
+      "version": "0.10.18-beta.238"
+    },
+    "0.10.18-beta.239": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.239.json",
+      "sha256": "1609318f28daf2feca30816a2fbddd07d9af2b60bfbd6d4242b77b619d0a7449",
+      "version": "0.10.18-beta.239"
+    },
+    "0.10.18-beta.24": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.24.json",
+      "sha256": "7671cc86fa7103d27281be6d611a5f6d58729448243a92038516764d163c718e",
+      "version": "0.10.18-beta.24"
+    },
+    "0.10.18-beta.240": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.240.json",
+      "sha256": "da3d47ab01f6b723e90ee079940cc45ce54f75ec99535d24bc19050656eb6303",
+      "version": "0.10.18-beta.240"
+    },
+    "0.10.18-beta.241": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.241.json",
+      "sha256": "d7e2f630b2a81b13607aac6f4d4d4b7ad9c3f95ca48349d25f1eaaae4ade1c36",
+      "version": "0.10.18-beta.241"
+    },
+    "0.10.18-beta.242": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.242.json",
+      "sha256": "db10fc77bf509ec06a639bd19c1e63bc7a010802424fee22b0d71dc297ff36cb",
+      "version": "0.10.18-beta.242"
+    },
+    "0.10.18-beta.243": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.243.json",
+      "sha256": "c3bac1d8f435425852bdbf7864ce00061ec4b07c1b4e8c95ec2a0765a710b9d1",
+      "version": "0.10.18-beta.243"
+    },
+    "0.10.18-beta.244": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.244.json",
+      "sha256": "c9b30a2442d30b535cb1cbed562a581239b8c3e90b7c1b6b97837198925423b9",
+      "version": "0.10.18-beta.244"
+    },
+    "0.10.18-beta.245": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.245.json",
+      "sha256": "a505d65c01b10f98da86cd0a757c93123e8e1491892e60a4fefe033d9ed2a09f",
+      "version": "0.10.18-beta.245"
+    },
+    "0.10.18-beta.246": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.246.json",
+      "sha256": "67ec91f4bb68c8c92d18102d489caa1ece44d342aa58122e8e4de89e12fd92b3",
+      "version": "0.10.18-beta.246"
+    },
+    "0.10.18-beta.247": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.247.json",
+      "sha256": "2a44a567d7ff5a19271ca44b0cfa62c295990131eab0de966d44a6f64abbe3e1",
+      "version": "0.10.18-beta.247"
+    },
+    "0.10.18-beta.248": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.248.json",
+      "sha256": "31b4c75f70a51806207d976f2f6940a9febd1f79f60f10c7ffbb5fb641da661a",
+      "version": "0.10.18-beta.248"
+    },
+    "0.10.18-beta.249": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.249.json",
+      "sha256": "4e657c2a58d09e9a6dabb872b2dc6ce30656246a55224bd95684d54bc8abc32b",
+      "version": "0.10.18-beta.249"
+    },
+    "0.10.18-beta.25": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.25.json",
+      "sha256": "ec76866db97b14a7f19a222db2e0b831899b33c1eedc8055e9fe560e112323e5",
+      "version": "0.10.18-beta.25"
+    },
+    "0.10.18-beta.250": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.250.json",
+      "sha256": "b26210db574146d43d5a41bd099783410d873ee253699f5015919ba2b08a76d3",
+      "version": "0.10.18-beta.250"
+    },
+    "0.10.18-beta.251": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.251.json",
+      "sha256": "7589f7149968e2dfd0e09cef92259ec3758d9080043f4185066f0720c2dddcf3",
+      "version": "0.10.18-beta.251"
+    },
+    "0.10.18-beta.252": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.252.json",
+      "sha256": "13b337a6bcc55c9607f744b6f3c6fc13ed39377d0183c0fa76bea389fcd0de08",
+      "version": "0.10.18-beta.252"
+    },
+    "0.10.18-beta.253": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.253.json",
+      "sha256": "a699be07549e339bb32ed76d22c8e50536e28e6a37283ab99604529de1a902d7",
+      "version": "0.10.18-beta.253"
+    },
+    "0.10.18-beta.254": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.254.json",
+      "sha256": "fe8889701aa5dadb3d1a9c3b5c98c387aca1cf5b3cc317ccad1dd95c8ba3521e",
+      "version": "0.10.18-beta.254"
+    },
+    "0.10.18-beta.255": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.255.json",
+      "sha256": "f475f63f844aa234229f1e4e4693357a3ed7bca44968fa95d639289148a340c6",
+      "version": "0.10.18-beta.255"
+    },
+    "0.10.18-beta.256": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.256.json",
+      "sha256": "950a9922d81f888abe62b657445fcc1bff38edfd3824943cbad71f95399de840",
+      "version": "0.10.18-beta.256"
+    },
+    "0.10.18-beta.257": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.257.json",
+      "sha256": "7ed29c14a28d8e391be8cc681a6f24c31fdf58430b7a6706ce646a24b7ebba0d",
+      "version": "0.10.18-beta.257"
+    },
+    "0.10.18-beta.258": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.258.json",
+      "sha256": "955769c445c89036e58b1b4569d04aedc406526946acf6b863fc630176abbb38",
+      "version": "0.10.18-beta.258"
+    },
+    "0.10.18-beta.259": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.259.json",
+      "sha256": "8573ae751d7ebaa38c70e1973b568a530a8cb729b38403a8014d85c98c524518",
+      "version": "0.10.18-beta.259"
+    },
+    "0.10.18-beta.26": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.26.json",
+      "sha256": "331b44249d587d77407781cfccb0d5d1408b0769b582469a33e2dcc3126ab52a",
+      "version": "0.10.18-beta.26"
+    },
+    "0.10.18-beta.260": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.260.json",
+      "sha256": "55aac15dfdf3e0f5bd8f159ccd3834c067f8a79d269436a74f2024ab6443ff75",
+      "version": "0.10.18-beta.260"
+    },
+    "0.10.18-beta.261": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.261.json",
+      "sha256": "39cbc83f902618b75c4bbce3bf4db3cfbf480352e3d095e811035a19f538d9aa",
+      "version": "0.10.18-beta.261"
+    },
+    "0.10.18-beta.262": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.262.json",
+      "sha256": "6fd60ac44cb0578f59146ae83e3c50f92d26ede02deb85ac26694ff9c5b32acf",
+      "version": "0.10.18-beta.262"
+    },
+    "0.10.18-beta.263": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.263.json",
+      "sha256": "750d996d40d89e2def608d134376a405713244716c358b3ef81e23f8d933c72a",
+      "version": "0.10.18-beta.263"
+    },
+    "0.10.18-beta.264": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.264.json",
+      "sha256": "362816ad77633562ea493867a09205d03b9f10e6f38ffc55c4e9f156a4e6a91f",
+      "version": "0.10.18-beta.264"
+    },
+    "0.10.18-beta.265": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.265.json",
+      "sha256": "a03c31dbf15236284f9da65efd00404ed0d3b12004dbc204969987b54c78ce5e",
+      "version": "0.10.18-beta.265"
+    },
+    "0.10.18-beta.266": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.266.json",
+      "sha256": "f201f6de77b49f61abc5b4c9f65348b2511a9dd01790c3bef8fc10951b469f40",
+      "version": "0.10.18-beta.266"
+    },
+    "0.10.18-beta.267": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.267.json",
+      "sha256": "73f8955c3a414422f18b8960c4c23cdb76312f4ce2dc83d29abca664cc589362",
+      "version": "0.10.18-beta.267"
+    },
+    "0.10.18-beta.268": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.268.json",
+      "sha256": "603d6ef109e9b4a77e934238c4805c5fcdbd67cc696913beb88c340e2be46473",
+      "version": "0.10.18-beta.268"
+    },
+    "0.10.18-beta.269": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.269.json",
+      "sha256": "4c008f5a1e81e8cb9c122f2ccad3d7a768633782c1d8191f528662a8a547b611",
+      "version": "0.10.18-beta.269"
+    },
+    "0.10.18-beta.27": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.27.json",
+      "sha256": "a20ab5dddfcbf3b3f734ba0f6d8c0e45d7b3c33726ef2e01b15986303ce502f6",
+      "version": "0.10.18-beta.27"
+    },
+    "0.10.18-beta.270": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.270.json",
+      "sha256": "ad1a079dbc0eafdcd88355cc343f1b6ab45a446cdf0c56b529a2e91b6546a807",
+      "version": "0.10.18-beta.270"
+    },
+    "0.10.18-beta.271": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.271.json",
+      "sha256": "072802d796bc8b7b0e2f4ffede8fd0d60fcbae769ad4b468f054e55f5258574f",
+      "version": "0.10.18-beta.271"
+    },
+    "0.10.18-beta.272": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.272.json",
+      "sha256": "1721b16700e95071a3bfe9b520a241034ada387d5656222844a483ea2b2b3c0f",
+      "version": "0.10.18-beta.272"
+    },
+    "0.10.18-beta.273": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.273.json",
+      "sha256": "84672eef7fc48b842d2050fb630dedbe3b462ecf44176d45b367fd083af7d17a",
+      "version": "0.10.18-beta.273"
+    },
+    "0.10.18-beta.274": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.274.json",
+      "sha256": "02ff8b6c54989f572483d0241b392e3c15dbc686065322f62ac8f8f0b0b59577",
+      "version": "0.10.18-beta.274"
+    },
+    "0.10.18-beta.275": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.275.json",
+      "sha256": "ecf660cb347d68632fb9f55d1892839e6e15ebcc38ea27eae064530eb3bdf57d",
+      "version": "0.10.18-beta.275"
+    },
+    "0.10.18-beta.276": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.276.json",
+      "sha256": "08b84745b411549308a28cd5fb81267a56e9c2b659fee43b3d59cc2cf2bae8e8",
+      "version": "0.10.18-beta.276"
+    },
+    "0.10.18-beta.277": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.277.json",
+      "sha256": "d2ebfc0c6ecbc8fae319700217f5d045a230056d3707f1a9ab790acba67f911f",
+      "version": "0.10.18-beta.277"
+    },
+    "0.10.18-beta.278": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.278.json",
+      "sha256": "ebd233a40b4c54ca812892c51057b778e1191725658906f781b5e1fccd959a60",
+      "version": "0.10.18-beta.278"
+    },
+    "0.10.18-beta.279": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.279.json",
+      "sha256": "73f8b39cd977eead2e50678b83785e44f78adf9c2dd3d2106dc3645dac7ca0ef",
+      "version": "0.10.18-beta.279"
+    },
+    "0.10.18-beta.28": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.28.json",
+      "sha256": "b214b7baae415fc25c0ff00cb5e4f0179e3ea537c65256a879eaad55e4c10bd8",
+      "version": "0.10.18-beta.28"
+    },
+    "0.10.18-beta.280": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.280.json",
+      "sha256": "783a636d7ce593582bc37253a694647a51409342013d80a0e1dddadb73dec4fe",
+      "version": "0.10.18-beta.280"
+    },
+    "0.10.18-beta.281": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.281.json",
+      "sha256": "ed6eb721ab0fdf1a835c7b6b14b3eddb05379e212018374e0e633278dfee3fe4",
+      "version": "0.10.18-beta.281"
+    },
+    "0.10.18-beta.282": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.282.json",
+      "sha256": "02280fd525c39bbc77cd0d4e0fc4ef6dc476eddbaedf9169ce78da85969b74cf",
+      "version": "0.10.18-beta.282"
+    },
+    "0.10.18-beta.283": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.283.json",
+      "sha256": "91be9ac00c9b14e2bf590ce8fd6009fb9585ffa55f8c68d905e7284ae01d15ac",
+      "version": "0.10.18-beta.283"
+    },
+    "0.10.18-beta.284": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.284.json",
+      "sha256": "3274e1b42aaa599568bf7c7ed7c7175700fc37199e3b78fb91000c69ffaca265",
+      "version": "0.10.18-beta.284"
+    },
+    "0.10.18-beta.285": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.285.json",
+      "sha256": "20a77c2a82934c0c57e4a4374070e01539132f449a86a0d4af40b12f4c19e422",
+      "version": "0.10.18-beta.285"
+    },
+    "0.10.18-beta.286": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.286.json",
+      "sha256": "f1f3dd9363f00d5a6d3edc50a82a7d9727c0a98263dd9ce0120110efd54f0ecd",
+      "version": "0.10.18-beta.286"
+    },
+    "0.10.18-beta.287": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.287.json",
+      "sha256": "91835dba9f1945fa05551dc787b9d04e3099212011fa64968b79691f87e09f92",
+      "version": "0.10.18-beta.287"
+    },
+    "0.10.18-beta.288": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.288.json",
+      "sha256": "9d5b46f73f49d49784d1f6f96c098a993abc28ebf6e1e42109b84b4e03068c68",
+      "version": "0.10.18-beta.288"
+    },
+    "0.10.18-beta.289": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.289.json",
+      "sha256": "a8432cb2df8c819894f5c63c5f984d2d936f412818c6fd68aa0759e034d40b77",
+      "version": "0.10.18-beta.289"
+    },
+    "0.10.18-beta.29": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.29.json",
+      "sha256": "2cffc6363541019cf76027168ce89d0fa14c0f1afc6b5394d0f090353ebfae9f",
+      "version": "0.10.18-beta.29"
+    },
+    "0.10.18-beta.290": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.290.json",
+      "sha256": "ca9ba9104f7b4edda3995465db5be595874d75f20f39e78bdb9057d99598cae0",
+      "version": "0.10.18-beta.290"
+    },
+    "0.10.18-beta.291": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.291.json",
+      "sha256": "88b5cf4efe5e91fe6fd632d65640204dd74ee3ab92dea86f1c4cb920f46c3af6",
+      "version": "0.10.18-beta.291"
+    },
+    "0.10.18-beta.292": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.292.json",
+      "sha256": "0095d5c01029d6078f4bf3f4c6129a35c822353d3c7b574f41aa5a62df2c717b",
+      "version": "0.10.18-beta.292"
+    },
+    "0.10.18-beta.293": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.293.json",
+      "sha256": "58a60075d973aebc935c9f922b19ba40b165bf5da33c764356707de5b6ef6577",
+      "version": "0.10.18-beta.293"
+    },
+    "0.10.18-beta.294": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.294.json",
+      "sha256": "cde6eddf118c74fe37b540085cfadd216a552ea2838892526a8ea706b112a123",
+      "version": "0.10.18-beta.294"
+    },
+    "0.10.18-beta.295": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.295.json",
+      "sha256": "94df58db795b695d7d3392f199f28b23c3d150d332233ae31a8adbf75cb77771",
+      "version": "0.10.18-beta.295"
+    },
+    "0.10.18-beta.296": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.296.json",
+      "sha256": "2a9c5886b4e90f55136ffb447f42805e89cc7d9db28dea71a7a6f4f5efd8019c",
+      "version": "0.10.18-beta.296"
+    },
+    "0.10.18-beta.297": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.297.json",
+      "sha256": "f5d93a2ef2614315d8acd3b864523c605749ea77c6ff6e8c7885b673e5d68005",
+      "version": "0.10.18-beta.297"
+    },
+    "0.10.18-beta.298": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.298.json",
+      "sha256": "69271d3e8e9fb1fe4d714cf81c2ce28f56ffa622599adb1d24f8624604240557",
+      "version": "0.10.18-beta.298"
+    },
+    "0.10.18-beta.299": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.299.json",
+      "sha256": "9df85208f0419fc16eea0d34f606cefbb0c2e421bd9b0399e0009390185797ac",
+      "version": "0.10.18-beta.299"
+    },
+    "0.10.18-beta.3": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.3.json",
+      "sha256": "d1541ca6c66e59dc9bf7bc28522135a3884aed28c5cacbd14f058e40c1d86daf",
+      "version": "0.10.18-beta.3"
+    },
+    "0.10.18-beta.30": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.30.json",
+      "sha256": "80364c27da777ef5c991c2ee3f654bc986da7b6ff7a055d480899e685dcc9538",
+      "version": "0.10.18-beta.30"
+    },
+    "0.10.18-beta.300": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.300.json",
+      "sha256": "0215731b675e761f4b9b473d0d718ceaf87f84ae82c0021f30b74d20f16e08df",
+      "version": "0.10.18-beta.300"
+    },
+    "0.10.18-beta.301": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.301.json",
+      "sha256": "2fb5c5139ec00e3be0a944f430325efdc95a351d626d768ed446217f689dd6c2",
+      "version": "0.10.18-beta.301"
+    },
+    "0.10.18-beta.302": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.302.json",
+      "sha256": "8c2ef4932c188a5ae0d6451d479fc6bade6ad95404db46d99e60254361da07aa",
+      "version": "0.10.18-beta.302"
+    },
+    "0.10.18-beta.303": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.303.json",
+      "sha256": "45bee9e4ed37978c5c1052e87910fc2a9196ed3bcde944ae35cd5e87ce191fec",
+      "version": "0.10.18-beta.303"
+    },
+    "0.10.18-beta.304": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.304.json",
+      "sha256": "39738cbc821d8219022c4532a96cab34fdf5a900298dc35e3511a5245cd67257",
+      "version": "0.10.18-beta.304"
+    },
+    "0.10.18-beta.305": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.305.json",
+      "sha256": "d3b5fcb114a68a8b4758a57f701a733b75409357245d15a5afd738423a51a9d0",
+      "version": "0.10.18-beta.305"
+    },
+    "0.10.18-beta.306": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.306.json",
+      "sha256": "9db6fa3e642991c577c1f057f697bf1a9ddc96909f8fff7795340c01b4b1bedd",
+      "version": "0.10.18-beta.306"
+    },
+    "0.10.18-beta.307": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.307.json",
+      "sha256": "d8fe4e759c01ff95efad38ec642006c44ed2fa0878ab2ee28e33ce77559d914c",
+      "version": "0.10.18-beta.307"
+    },
+    "0.10.18-beta.308": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.308.json",
+      "sha256": "0df8185facc3173a0190ed3eaaafa2fd7083a4b7a87619831ba82a944ce117a0",
+      "version": "0.10.18-beta.308"
+    },
+    "0.10.18-beta.309": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.309.json",
+      "sha256": "648470843ab57a707c977b2521e6e74232fd437c322310dc6f4b6035795bf523",
+      "version": "0.10.18-beta.309"
+    },
+    "0.10.18-beta.31": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.31.json",
+      "sha256": "df48c87f8d319f57bc4cc4dc58393ea19a85ba817b8ba9f1f64e84e0a7d98e6f",
+      "version": "0.10.18-beta.31"
+    },
+    "0.10.18-beta.310": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.310.json",
+      "sha256": "d9e90f33ee3b285dc09426f6c7830fd9f2ce25b5bf83867d3b5646da699926b9",
+      "version": "0.10.18-beta.310"
+    },
+    "0.10.18-beta.311": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.311.json",
+      "sha256": "8bc31e54e0816cc8c1fc8d04048eee0b2ab9a2eba16dc8bdb58e52110142a813",
+      "version": "0.10.18-beta.311"
+    },
+    "0.10.18-beta.312": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.312.json",
+      "sha256": "0135ffc8accfae386902b9bf92eeb8edd5bd0e11432276ac8cfc8d700cc254da",
+      "version": "0.10.18-beta.312"
+    },
+    "0.10.18-beta.313": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.313.json",
+      "sha256": "230711e494a125fb4c189671da0619299c114fcee2dbceb96550ac31d409c456",
+      "version": "0.10.18-beta.313"
+    },
+    "0.10.18-beta.314": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.314.json",
+      "sha256": "c11845653d98c7cefc2419b3df0fdf7e2daad3dd6199bc6f5dbd373ec7a61a6c",
+      "version": "0.10.18-beta.314"
+    },
+    "0.10.18-beta.315": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.315.json",
+      "sha256": "421a036ee7cdac115203e80549fde7ea55ab841d697ec0c77fd7cbe3d2643c8b",
+      "version": "0.10.18-beta.315"
+    },
+    "0.10.18-beta.316": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.316.json",
+      "sha256": "96eb5d8a6a0d815c5a8b852256b29896192e125256d779a8ae209024b7c17777",
+      "version": "0.10.18-beta.316"
+    },
+    "0.10.18-beta.317": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.317.json",
+      "sha256": "49d733b8bbf5cc461a00e426574e3cf88d2f809e96b22ece04eb835cbb54e635",
+      "version": "0.10.18-beta.317"
+    },
+    "0.10.18-beta.318": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.318.json",
+      "sha256": "7f7a66baedaf4809a75e6e5574dd567562a18725ec98cbbca440aa81a62a881b",
+      "version": "0.10.18-beta.318"
+    },
+    "0.10.18-beta.319": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.319.json",
+      "sha256": "677e5d0cf6321196833bde91ecff9c3904cb368c537b3d0124a3221fa0fad99c",
+      "version": "0.10.18-beta.319"
+    },
+    "0.10.18-beta.32": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.32.json",
+      "sha256": "a39b761c5fd5e15cbb011fdaf1cf2143f6c466545f5883ffc19718979e5fbcbe",
+      "version": "0.10.18-beta.32"
+    },
+    "0.10.18-beta.320": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.320.json",
+      "sha256": "a602f7da181ec777adfcbe0e739d578f987d0dce5b7f3691bb845f5a7c7b23a3",
+      "version": "0.10.18-beta.320"
+    },
+    "0.10.18-beta.321": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.321.json",
+      "sha256": "481fe8558cf7e2bc48c4d6418d03b99ed15cfe0d628f86b8fa1c206a507901a6",
+      "version": "0.10.18-beta.321"
+    },
+    "0.10.18-beta.322": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.322.json",
+      "sha256": "ef373b4f575c70961102aec8e9eadc0251481e0d3347f742d5363d1533d7b349",
+      "version": "0.10.18-beta.322"
+    },
+    "0.10.18-beta.323": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.323.json",
+      "sha256": "4c4ea850a5d5f895c5deed5c9d17ec9e2f4c1e15ac2962d4862228e937f7ac7b",
+      "version": "0.10.18-beta.323"
+    },
+    "0.10.18-beta.324": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.324.json",
+      "sha256": "f01acd13ce19ceaa98029ed09108b796b7ba32ffeae7536d9f58d277df753bc7",
+      "version": "0.10.18-beta.324"
+    },
+    "0.10.18-beta.325": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.325.json",
+      "sha256": "7ed3c79f3e2044e032ad1e57ead4fbef4f6916065824a45fe88ff3f94ee0f30b",
+      "version": "0.10.18-beta.325"
+    },
+    "0.10.18-beta.326": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.326.json",
+      "sha256": "57b81587c6d6c6b9d9f4130cb65c01ef479ef6f25d3311c3e651913244078688",
+      "version": "0.10.18-beta.326"
+    },
+    "0.10.18-beta.327": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.327.json",
+      "sha256": "e9b50fcec689fa4a006e9870bee36632df7631cc2245f88f27f74f7ba833a56e",
+      "version": "0.10.18-beta.327"
+    },
+    "0.10.18-beta.328": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.328.json",
+      "sha256": "aff286b081744345730ac36e59076b92f1382c269784134f018a2c9b79639ef5",
+      "version": "0.10.18-beta.328"
+    },
+    "0.10.18-beta.329": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.329.json",
+      "sha256": "7ae89d4c68709bb95a0e856941c266aecc8bd0efc79fbaf9ee01cdb426e7fca4",
+      "version": "0.10.18-beta.329"
+    },
+    "0.10.18-beta.33": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.33.json",
+      "sha256": "8420e390d5baffda69e492897a0b668a19cb46a9d8867d16debf86cab018f45a",
+      "version": "0.10.18-beta.33"
+    },
+    "0.10.18-beta.330": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.330.json",
+      "sha256": "86a05f7998cdae3de96e80090cda58c12f5c1da5013befffd69c866bc26e3c79",
+      "version": "0.10.18-beta.330"
+    },
+    "0.10.18-beta.331": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.331.json",
+      "sha256": "40982f90c880c7b2291856949525c55c7ba1346be980f662e8c625b6a3e86299",
+      "version": "0.10.18-beta.331"
+    },
+    "0.10.18-beta.332": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.332.json",
+      "sha256": "a73c0912f2d0fae3db0eaa442c5bd2461f4b720f188355dada105366c596ed1e",
+      "version": "0.10.18-beta.332"
+    },
+    "0.10.18-beta.333": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.333.json",
+      "sha256": "b689dbd3505954da50c14a325bdbf32803e5c0f23f1c744273b78cbfbf0ec0b7",
+      "version": "0.10.18-beta.333"
+    },
+    "0.10.18-beta.334": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.334.json",
+      "sha256": "a1554fae95aea8613b07124ad5d1e95d3ee9c9452a6ec7b00f4d8aec77f55927",
+      "version": "0.10.18-beta.334"
+    },
+    "0.10.18-beta.335": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.335.json",
+      "sha256": "f1ccfec075f56c916bbc1fa63a4e7e1b194875d614181b4287ac78cc3d6854a4",
+      "version": "0.10.18-beta.335"
+    },
+    "0.10.18-beta.336": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.336.json",
+      "sha256": "05d96984ca08144e3ea693f5e455ae8c4e703ec784b811a66e16d84d12da0de7",
+      "version": "0.10.18-beta.336"
+    },
+    "0.10.18-beta.337": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.337.json",
+      "sha256": "5a9762eeb1f6e2b6c635f713ee354ea57efcc27769c74add845374050ec6cc91",
+      "version": "0.10.18-beta.337"
+    },
+    "0.10.18-beta.338": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.338.json",
+      "sha256": "528530037f05b4e989a23319781b08c07089f1c32220336259cbeb75d5f5360a",
+      "version": "0.10.18-beta.338"
+    },
+    "0.10.18-beta.339": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.339.json",
+      "sha256": "cfca9bd0059ab638aee72d6b96c140ffe3d3da5cc2fb84b5ace5d5dfea0f0ed5",
+      "version": "0.10.18-beta.339"
+    },
+    "0.10.18-beta.34": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.34.json",
+      "sha256": "28cd389cf8c113036eeed91444d7095072d355a1a310050a75d0767c24d9d019",
+      "version": "0.10.18-beta.34"
+    },
+    "0.10.18-beta.340": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.340.json",
+      "sha256": "f322c8db83d1433d81d4a55df1ca8953a61b0410e298ca9ec65dff934d8b082e",
+      "version": "0.10.18-beta.340"
+    },
+    "0.10.18-beta.341": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.341.json",
+      "sha256": "b40fbab5fca3ca77bbb631f5984af534138ab9aa599b2a60a29995e68110dfde",
+      "version": "0.10.18-beta.341"
+    },
+    "0.10.18-beta.342": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.342.json",
+      "sha256": "482a428018be849ee2fe2bf451e18d46a511bd21701d17d6d35b7651e7211141",
+      "version": "0.10.18-beta.342"
+    },
+    "0.10.18-beta.343": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.343.json",
+      "sha256": "b73ecb4b3455ce4083c4c7c432ce3ff7a8ef6b563d94fdecae514c1b5f54fb36",
+      "version": "0.10.18-beta.343"
+    },
+    "0.10.18-beta.344": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.344.json",
+      "sha256": "63f73a0f6da340bbf5234158b06ec26e1c0dc035296afe6c0102b5e3b29228f1",
+      "version": "0.10.18-beta.344"
+    },
+    "0.10.18-beta.345": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.345.json",
+      "sha256": "7bf5d463def05b1aa84f4a8279f2c04729ac0f9885e8b336e5ce2953eb41e9e8",
+      "version": "0.10.18-beta.345"
+    },
+    "0.10.18-beta.346": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.346.json",
+      "sha256": "87359df81b5b5732993c08e2f65e829613838ce2ce8807f49e408242a5bb3ba8",
+      "version": "0.10.18-beta.346"
+    },
+    "0.10.18-beta.347": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.347.json",
+      "sha256": "aa147ebfbebac36613a97437bd0197f9c0336d50debce50708fc30f11c312085",
+      "version": "0.10.18-beta.347"
+    },
+    "0.10.18-beta.348": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.348.json",
+      "sha256": "008bc67a39ac51c1367bca7fd40e10af6e4c814716a324a9cb19c08b70eb720b",
+      "version": "0.10.18-beta.348"
+    },
+    "0.10.18-beta.349": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.349.json",
+      "sha256": "81771613d632f4b39af39b1889f58fbd1f56566fb6d821fe42da6789df3926f6",
+      "version": "0.10.18-beta.349"
+    },
+    "0.10.18-beta.35": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.35.json",
+      "sha256": "c5c7c61cf041f5ffb2d82423047fb9d2a392b68d9eb679eebc89013ac83da5b6",
+      "version": "0.10.18-beta.35"
+    },
+    "0.10.18-beta.350": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.350.json",
+      "sha256": "477412a2d474f7374528e7c016a85ddc345408c391eb2d3df31f508585900c5d",
+      "version": "0.10.18-beta.350"
+    },
+    "0.10.18-beta.351": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.351.json",
+      "sha256": "4f1e7879b5d1d53d303221d630ac50ad71623147581cdcba528dc6cc34050c19",
+      "version": "0.10.18-beta.351"
+    },
+    "0.10.18-beta.352": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.352.json",
+      "sha256": "cc7f6da0ee6f9fef60ff2eeffcab14a1539052a9b03f0a1f1cb93a6b8d0f4044",
+      "version": "0.10.18-beta.352"
+    },
+    "0.10.18-beta.353": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.353.json",
+      "sha256": "7c35713d9cdc53b741c8a62729ec987ea32867e99b561062796ee268842bd8d4",
+      "version": "0.10.18-beta.353"
+    },
+    "0.10.18-beta.354": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.354.json",
+      "sha256": "14af8558b579d136b7205c45f7ddfffc1d4b5ecca94a5096ac18cc032a6ef3dd",
+      "version": "0.10.18-beta.354"
+    },
+    "0.10.18-beta.355": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.355.json",
+      "sha256": "af170fb63a6bc0d7b9a31ceb21aab451219bbc8b802bfc181106ebf1dcc12afd",
+      "version": "0.10.18-beta.355"
+    },
+    "0.10.18-beta.356": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.356.json",
+      "sha256": "9cf37f214021d5d12d693d57e3b7cf879bb7a50399eabf39dc12e05119e54f49",
+      "version": "0.10.18-beta.356"
+    },
+    "0.10.18-beta.357": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.357.json",
+      "sha256": "530b7e4220f008c0b6f1050432740f03ed8f00547b5a7921bd7e8ec52cc4b946",
+      "version": "0.10.18-beta.357"
+    },
+    "0.10.18-beta.358": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.358.json",
+      "sha256": "6d0bd95eb168bc599992861dbf419dfbaa3f9411d77f3f6afbc57359792dec39",
+      "version": "0.10.18-beta.358"
+    },
+    "0.10.18-beta.359": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.359.json",
+      "sha256": "8b359898b9b7d268bcabe010e728d78e7748d4884c6a41984acf3b9000d5e83f",
+      "version": "0.10.18-beta.359"
+    },
+    "0.10.18-beta.36": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.36.json",
+      "sha256": "228f0861ba06d28bbf3f0446c8ae0ebbfad508070e29c8309ac3dc918a288e10",
+      "version": "0.10.18-beta.36"
+    },
+    "0.10.18-beta.360": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.360.json",
+      "sha256": "47aca3ae285c40dad0f78b5d8e6e1ebdf7f8c7ea35d63db2c769ab0afa87ade4",
+      "version": "0.10.18-beta.360"
+    },
+    "0.10.18-beta.361": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.361.json",
+      "sha256": "3e8883de1aeb414148743b1fbb167545a10dcb4069fb533966141a32199c2f11",
+      "version": "0.10.18-beta.361"
+    },
+    "0.10.18-beta.362": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.362.json",
+      "sha256": "e321f8a1c5b433a4fc63e6e3d6f6072bc389f8837af736eaa31cc18b15f2ccae",
+      "version": "0.10.18-beta.362"
+    },
+    "0.10.18-beta.363": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.363.json",
+      "sha256": "f0ff26d31b5ea03d746e20b17bc22a912878662e66d212c2247b59590e369f76",
+      "version": "0.10.18-beta.363"
+    },
+    "0.10.18-beta.364": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.364.json",
+      "sha256": "4ab751462c7ee06cee506452e8e10161b6f2d29712e89119a8232d8f9175e1c8",
+      "version": "0.10.18-beta.364"
+    },
+    "0.10.18-beta.365": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.365.json",
+      "sha256": "8c98c38914fba82293b1809372e45d05c219e942d432dbf3e265c4a58c4b06d1",
+      "version": "0.10.18-beta.365"
+    },
+    "0.10.18-beta.366": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.366.json",
+      "sha256": "e23c75fd81ede281961d53fbaab6bd178fdce49ee7f9f63ba5696001349fe56c",
+      "version": "0.10.18-beta.366"
+    },
+    "0.10.18-beta.367": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.367.json",
+      "sha256": "49ef67135817d178d29c58c3ca688283bd18df0d1a60f5233397ddf4cf02f55f",
+      "version": "0.10.18-beta.367"
+    },
+    "0.10.18-beta.368": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.368.json",
+      "sha256": "2d29c78f98452cd83bd49bb533f89bbd9d71585b6fe2dde22955f04b78461ebf",
+      "version": "0.10.18-beta.368"
+    },
+    "0.10.18-beta.369": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.369.json",
+      "sha256": "b4d86e2087e5a602e6e817d3989f21783ed1ec65cf7694db12fdec8c6efcbe11",
+      "version": "0.10.18-beta.369"
+    },
+    "0.10.18-beta.37": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.37.json",
+      "sha256": "4ea70069d6eb5bebc4adfdab8c0329a908f7f6f11a1ee215bceec1f40231306e",
+      "version": "0.10.18-beta.37"
+    },
+    "0.10.18-beta.370": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.370.json",
+      "sha256": "c404cb8cb578645f13e6da95aee4cfaf2189be96f62e57fa9b7a430b1fb49f1d",
+      "version": "0.10.18-beta.370"
+    },
+    "0.10.18-beta.371": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.371.json",
+      "sha256": "44e84df76683abdd02b6bbae6af6f152592c20d70eeef18956974d7772ef1972",
+      "version": "0.10.18-beta.371"
+    },
+    "0.10.18-beta.372": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.372.json",
+      "sha256": "d0104109fdf73415c2d05ba464dc6a0a53d18c7ffc173805ee07c89a17dd5462",
+      "version": "0.10.18-beta.372"
+    },
+    "0.10.18-beta.373": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.373.json",
+      "sha256": "f3a3825279bfea55625ed17f6db6d30a167c0b12136b34ce4a456caf266ce7f2",
+      "version": "0.10.18-beta.373"
+    },
+    "0.10.18-beta.374": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.374.json",
+      "sha256": "348c1f42710572b88afd04b1c085d3e414f4784ced4818a7aa0017097ba5b0ec",
+      "version": "0.10.18-beta.374"
+    },
+    "0.10.18-beta.375": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.375.json",
+      "sha256": "f39c6d8e25cd3d582f45b6dd267fe5b64f65c3c6e6fc0db8933601cbcab0bafe",
+      "version": "0.10.18-beta.375"
+    },
+    "0.10.18-beta.376": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.376.json",
+      "sha256": "f9786e0f07ff769441b8c22c331b8135ffc4bc7ea3f38d54ffef37165cdf69b8",
+      "version": "0.10.18-beta.376"
+    },
+    "0.10.18-beta.377": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.377.json",
+      "sha256": "33aa3e4ff85c1f9a7fb905096c3f055f2617732472b169d5e4ac3b0e39fe566e",
+      "version": "0.10.18-beta.377"
+    },
+    "0.10.18-beta.378": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.378.json",
+      "sha256": "ed8b09c4b7355a4ef122f100d52fd5dbfbd178d11ce69b17fb6bc30fdfad08bc",
+      "version": "0.10.18-beta.378"
+    },
+    "0.10.18-beta.379": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.379.json",
+      "sha256": "e41c964743ae6c163c1b145df46f65fefee59e307506c9b9e0f45b1381bfd6b8",
+      "version": "0.10.18-beta.379"
+    },
+    "0.10.18-beta.38": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.38.json",
+      "sha256": "e2aad7c75613017311dd8c9a2e6e2f3baf84f8e38089ed496f8d920a494c457d",
+      "version": "0.10.18-beta.38"
+    },
+    "0.10.18-beta.380": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.380.json",
+      "sha256": "a1e9d49ad7292ec08a4e487d60040384213cbb83929fa0142880cc9934969d74",
+      "version": "0.10.18-beta.380"
+    },
+    "0.10.18-beta.381": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.381.json",
+      "sha256": "305a0efe2ccb2d72b9061a9bf1e1a483140bb26daf2ccd9fa8c1fd971fdb4f41",
+      "version": "0.10.18-beta.381"
+    },
+    "0.10.18-beta.382": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.382.json",
+      "sha256": "9ff9590f1705d0b3c49b8ba886e4918dda62f50cf839b3835c2576a26fb320b3",
+      "version": "0.10.18-beta.382"
+    },
+    "0.10.18-beta.383": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.383.json",
+      "sha256": "b28e472006c953c64826b83daa2b06742e43bf3afebf74ac25a8ef1ff8c57720",
+      "version": "0.10.18-beta.383"
+    },
+    "0.10.18-beta.384": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.384.json",
+      "sha256": "544d00521229588bf1e7b3b088fccc8567546d85a28a28338a66ba1beae64bf0",
+      "version": "0.10.18-beta.384"
+    },
+    "0.10.18-beta.385": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.385.json",
+      "sha256": "13f3ad4d382528def219d16b9ce4194c6c9453f2df7e826cc735733c07590369",
+      "version": "0.10.18-beta.385"
+    },
+    "0.10.18-beta.386": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.386.json",
+      "sha256": "f3cfaed7a83e39158f446c9afb878b10558b5528496a87ba3093e32576c17896",
+      "version": "0.10.18-beta.386"
+    },
+    "0.10.18-beta.387": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.387.json",
+      "sha256": "1d29842622a93c178a05bac00f8898893c951d7912e82292fbac2a0ae16d8334",
+      "version": "0.10.18-beta.387"
+    },
+    "0.10.18-beta.388": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.388.json",
+      "sha256": "4b1d4e74d87fe0123fa4705de3f5d1c61f501e5f26b1d83a8851e8410deeb820",
+      "version": "0.10.18-beta.388"
+    },
+    "0.10.18-beta.389": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.389.json",
+      "sha256": "5529a836f2dd996d466d03cb5da3ef942577cad3f00339ae7c63e24dc381dfdb",
+      "version": "0.10.18-beta.389"
+    },
+    "0.10.18-beta.39": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.39.json",
+      "sha256": "6073ecabca252c260df995ab44ee7bce4e5436946fa9d44eabf71c4cce721b42",
+      "version": "0.10.18-beta.39"
+    },
+    "0.10.18-beta.390": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.390.json",
+      "sha256": "f76a11fc5d91b490618108341dd7421c180ccaa4496e68e6cd9918b2851c0701",
+      "version": "0.10.18-beta.390"
+    },
+    "0.10.18-beta.391": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.391.json",
+      "sha256": "397f83fb660d6167e378a0fbbcb8fbdafcd789144cf0d5a49c190805c1a36fd3",
+      "version": "0.10.18-beta.391"
+    },
+    "0.10.18-beta.392": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.392.json",
+      "sha256": "87f71a45154ceb9571b39d696e179af963defdf9a9b2e0dc55f6fb9d6fd3308e",
+      "version": "0.10.18-beta.392"
+    },
+    "0.10.18-beta.393": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.393.json",
+      "sha256": "bfd493fddefddffc42f22ed8bd227a8c09dec62cc9dedf9f699e890ba5b95c9a",
+      "version": "0.10.18-beta.393"
+    },
+    "0.10.18-beta.394": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.394.json",
+      "sha256": "437a49e1328a091b1b4c37068a6c80bf18cad5579569d31f1bc1185dc7f555b4",
+      "version": "0.10.18-beta.394"
+    },
+    "0.10.18-beta.395": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.395.json",
+      "sha256": "6449c8f70b926d745d1bcaa35d5e19b78934e87134c744b3a3c490f7513f2bbd",
+      "version": "0.10.18-beta.395"
+    },
+    "0.10.18-beta.396": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.396.json",
+      "sha256": "ec656edefff1034d09e733568183492d99fb0e740f0d7e17c01d835c8adc0483",
+      "version": "0.10.18-beta.396"
+    },
+    "0.10.18-beta.397": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.397.json",
+      "sha256": "50dc21c2d877b92bebd9e467ec7b7996222eb75b8dcb47ad96343d84a9383dcf",
+      "version": "0.10.18-beta.397"
+    },
+    "0.10.18-beta.398": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.398.json",
+      "sha256": "c01060a7c510e3e0589d47c7ebee431b6eee900206860bef739a1f908d15da48",
+      "version": "0.10.18-beta.398"
+    },
+    "0.10.18-beta.399": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.399.json",
+      "sha256": "0c099915bcfc5bbff44bcd2817de6c0415fca941b35b4f76ddd46187d49b4096",
+      "version": "0.10.18-beta.399"
+    },
+    "0.10.18-beta.4": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.4.json",
+      "sha256": "08894aaa5542f4929bfc19b549af7b84c271b12a255d347ae43762245b866dd3",
+      "version": "0.10.18-beta.4"
+    },
+    "0.10.18-beta.40": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.40.json",
+      "sha256": "669eb5236005d459d38fee71a944bea8824743cf1392d229643e25af6e16d34e",
+      "version": "0.10.18-beta.40"
+    },
+    "0.10.18-beta.400": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.400.json",
+      "sha256": "6a90c8bf3997db3b7fc6b3b7bae61cd84c7688af347d122bc9053f1f3c1fc2da",
+      "version": "0.10.18-beta.400"
+    },
+    "0.10.18-beta.401": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.401.json",
+      "sha256": "fe51c96dd80d12f7c0b2d69900b906de82ebfbcdb9d028f1acc335c0bb9ae5c8",
+      "version": "0.10.18-beta.401"
+    },
+    "0.10.18-beta.402": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.402.json",
+      "sha256": "c7139d5f3150ca6aa59c47e77ebfce9fa7ab403154da709ed7b5d176c5923f75",
+      "version": "0.10.18-beta.402"
+    },
+    "0.10.18-beta.403": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.403.json",
+      "sha256": "447a8958afb1547f89adba047f387e10690be2cddbeea8ee5b4c8a7a4e384356",
+      "version": "0.10.18-beta.403"
+    },
+    "0.10.18-beta.404": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.404.json",
+      "sha256": "1f3e50357f2307005158d296a0229c1f946bb2e6d501b4fb60fe7bb2ead9a28d",
+      "version": "0.10.18-beta.404"
+    },
+    "0.10.18-beta.405": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.405.json",
+      "sha256": "913b1f0f941064af70ff4a2a99ed37aa0a6a9e4bf12b1310904b997d7e69e915",
+      "version": "0.10.18-beta.405"
+    },
+    "0.10.18-beta.406": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.406.json",
+      "sha256": "3b96072a01eeb88a010e69105850551888a7b085ba2fde0ff046d8e93c496c3e",
+      "version": "0.10.18-beta.406"
+    },
+    "0.10.18-beta.407": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.407.json",
+      "sha256": "c758b84536b65bb5277d2f0419126c455e228ba21bd035f8f135199f4c54194d",
+      "version": "0.10.18-beta.407"
+    },
+    "0.10.18-beta.408": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.408.json",
+      "sha256": "cbb67cda287036f10962d6426e0144c9a3e64ac5a9668a42629374d55af0e98b",
+      "version": "0.10.18-beta.408"
+    },
+    "0.10.18-beta.409": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.409.json",
+      "sha256": "a7812ae34266a93c87ab76d25796cf38aa107295e123d6ee283fed8c9e3554c0",
+      "version": "0.10.18-beta.409"
+    },
+    "0.10.18-beta.41": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.41.json",
+      "sha256": "dc8230a291dc7a85ef97958f2770606e727097513ca875808b46c57ee06cf9fd",
+      "version": "0.10.18-beta.41"
+    },
+    "0.10.18-beta.410": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.410.json",
+      "sha256": "1ca56fc941dc00458abc5805fae13aa85b25130da207dc31374e6c06e634a526",
+      "version": "0.10.18-beta.410"
+    },
+    "0.10.18-beta.411": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.411.json",
+      "sha256": "18d040a18eb75759154fb30b55103b15677647d3c077bfcab53ff36943990b06",
+      "version": "0.10.18-beta.411"
+    },
+    "0.10.18-beta.412": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.412.json",
+      "sha256": "389c5d114260376af299bc076e4cb5372becbea8137071baca80adb5411c8ec2",
+      "version": "0.10.18-beta.412"
+    },
+    "0.10.18-beta.413": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.413.json",
+      "sha256": "72942d3ef2044cb9a72bf0ff93947d1e7187c24f4218bfac25b6d6259db852b7",
+      "version": "0.10.18-beta.413"
+    },
+    "0.10.18-beta.414": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.414.json",
+      "sha256": "2674d4f9a6e7a1aef44b9a29485acc82c674a8e9932348a109118737de830297",
+      "version": "0.10.18-beta.414"
+    },
+    "0.10.18-beta.415": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.415.json",
+      "sha256": "9aad227b7786eeff831fb832f0e8ae5be78378ee42b8c297870a72604671399d",
+      "version": "0.10.18-beta.415"
+    },
+    "0.10.18-beta.416": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.416.json",
+      "sha256": "d5c9a74ee8b187025f42f3ea1c976543986ab8f8de53843aa21574c154bfe30b",
+      "version": "0.10.18-beta.416"
+    },
+    "0.10.18-beta.417": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.417.json",
+      "sha256": "ba51709e9f59222374fa36b92a1dc952a1f5fc3eec80927d6ac604ca6fc29be5",
+      "version": "0.10.18-beta.417"
+    },
+    "0.10.18-beta.418": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.418.json",
+      "sha256": "b82e64dbc6cb77435426c5b045a1e688f994be8b875b8ad862878729f33d443c",
+      "version": "0.10.18-beta.418"
+    },
+    "0.10.18-beta.419": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.419.json",
+      "sha256": "7f0de2f4d8dd51412964387fa8985977470d1407d7c1cb9c7e0c1223b39c4081",
+      "version": "0.10.18-beta.419"
+    },
+    "0.10.18-beta.42": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.42.json",
+      "sha256": "77bc03998298783978988d85b000b0417baa94cb00f2ed840cbd384a6b0d971a",
+      "version": "0.10.18-beta.42"
+    },
+    "0.10.18-beta.420": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.420.json",
+      "sha256": "4cc3401afb7ad9f842b6ba898137c3024b9ba2831a1208672da605b1c0634002",
+      "version": "0.10.18-beta.420"
+    },
+    "0.10.18-beta.421": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.421.json",
+      "sha256": "bcc6e9ce4ab4cd451b74cb603c63938192dfb88692cec81be65f062ca2b9dcc0",
+      "version": "0.10.18-beta.421"
+    },
+    "0.10.18-beta.422": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.422.json",
+      "sha256": "7a54310e92c3ca64fe59df3bc8fc1387166e99cae9b7780526609492bd800874",
+      "version": "0.10.18-beta.422"
+    },
+    "0.10.18-beta.423": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.423.json",
+      "sha256": "a26d84d6832ba1776f0064147f78ab2f0e825da65e522e75547db662fcaefb71",
+      "version": "0.10.18-beta.423"
+    },
+    "0.10.18-beta.424": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.424.json",
+      "sha256": "75ac2626a501e2d8a7a17afb5a180cf9af44802bf2f5924ca4851395d8eb6cb1",
+      "version": "0.10.18-beta.424"
+    },
+    "0.10.18-beta.425": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.425.json",
+      "sha256": "769a4fcdd3046b6e90997fe6807a8591af83c30c795bc4f5608452e50aadf073",
+      "version": "0.10.18-beta.425"
+    },
+    "0.10.18-beta.426": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.426.json",
+      "sha256": "612560a00155a44ef9a1b3b641d1ff5dcdb3e3d60d5b31d63f91efccd4364a4d",
+      "version": "0.10.18-beta.426"
+    },
+    "0.10.18-beta.427": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.427.json",
+      "sha256": "d4098bf2acb970ff7c8e95014122c30ae25cabd3d925cfa0863ddd46174ad0d1",
+      "version": "0.10.18-beta.427"
+    },
+    "0.10.18-beta.428": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.428.json",
+      "sha256": "08afa583caebdcb7de1c44a9b190fddc82165a4f2c3f1e3118bdb1a7b4238d7d",
+      "version": "0.10.18-beta.428"
+    },
+    "0.10.18-beta.429": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.429.json",
+      "sha256": "48a9f105f5a1a6a2947e361e3694d910eb16d4d431fb888a5e92623730de098d",
+      "version": "0.10.18-beta.429"
+    },
+    "0.10.18-beta.43": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.43.json",
+      "sha256": "84822997aac9635df063d1c3e0f613d489f889ee5376fdc5bd9dd86942b706c1",
+      "version": "0.10.18-beta.43"
+    },
+    "0.10.18-beta.430": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.430.json",
+      "sha256": "869163f01ab7a99866b8e72504a31368a3babef2e228194c5be4259b80725142",
+      "version": "0.10.18-beta.430"
+    },
+    "0.10.18-beta.431": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.431.json",
+      "sha256": "7c582c3dfb0549b3557a618e2d03bacddf327acc3aeb85d240ce309c942174a0",
+      "version": "0.10.18-beta.431"
+    },
+    "0.10.18-beta.432": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.432.json",
+      "sha256": "850e8497c4f9944cc44f31a26a54fc9e14ea7f5144703f23b6b9e16b11e65576",
+      "version": "0.10.18-beta.432"
+    },
+    "0.10.18-beta.433": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.433.json",
+      "sha256": "c1ca0c9e8408427bd73cac20730e1ac1d1b0e6c57d5843750d760d5cd00f390a",
+      "version": "0.10.18-beta.433"
+    },
+    "0.10.18-beta.434": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.434.json",
+      "sha256": "2da658ae19c5b8f2aaaebdcd6c05828bb7911f806a99607040792fbfc614a68d",
+      "version": "0.10.18-beta.434"
+    },
+    "0.10.18-beta.435": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.435.json",
+      "sha256": "2d4bfcbd643171b7998cf13e2d3ea0ad9756cabca017a014dca22300e4b587e0",
+      "version": "0.10.18-beta.435"
+    },
+    "0.10.18-beta.436": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.436.json",
+      "sha256": "718d06e12fbc476a3f49fc6121837493bb0f1e8d6760898d7e6fb1b029b683a2",
+      "version": "0.10.18-beta.436"
+    },
+    "0.10.18-beta.437": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.437.json",
+      "sha256": "907eb59379c91892463b46ff829e55009bf680b7310f03075f6096f6a3a201b5",
+      "version": "0.10.18-beta.437"
+    },
+    "0.10.18-beta.438": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.438.json",
+      "sha256": "7fa8baced26b0701edc8b47e1b4a4caeb3618ceb4b277b4706c33341dfc46741",
+      "version": "0.10.18-beta.438"
+    },
+    "0.10.18-beta.439": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.439.json",
+      "sha256": "76e542c4a80c2030a1c6e943670d152e17e369bab79a0bc288d9e69135fe7f7b",
+      "version": "0.10.18-beta.439"
+    },
+    "0.10.18-beta.44": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.44.json",
+      "sha256": "f257323f3bcf61be6df980b4a6562acd3a90b89409cd5ad07a3aa42347871677",
+      "version": "0.10.18-beta.44"
+    },
+    "0.10.18-beta.440": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.440.json",
+      "sha256": "b22fa414ce085575312e91077de8def70e1826715d36a15f605b71a59ab2b5bc",
+      "version": "0.10.18-beta.440"
+    },
+    "0.10.18-beta.441": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.441.json",
+      "sha256": "d6d019bdcf93b31842a764254ce985e12f83da1dfda20a9bb103fed8522cd72e",
+      "version": "0.10.18-beta.441"
+    },
+    "0.10.18-beta.442": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.442.json",
+      "sha256": "f92147c3cbf946835e6cf8ae586e000a1dedc805e92050faef9bf545d3eef8f9",
+      "version": "0.10.18-beta.442"
+    },
+    "0.10.18-beta.443": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.443.json",
+      "sha256": "37b4f2427d7e893c6345dec0fd546221b60769cf1255e6aecb6ff0cad1391df9",
+      "version": "0.10.18-beta.443"
+    },
+    "0.10.18-beta.444": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.444.json",
+      "sha256": "411bfb0c7dd63966db162b77b8e95e41dbfe0bf8fdca29438406d88d0ed4c6df",
+      "version": "0.10.18-beta.444"
+    },
+    "0.10.18-beta.445": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.445.json",
+      "sha256": "a89df349eded4f86991fcfd2770aff7988bf2cbd54f73e163a636c657ec0cd3c",
+      "version": "0.10.18-beta.445"
+    },
+    "0.10.18-beta.446": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.446.json",
+      "sha256": "e49814a07a5f869e2e023306323d78f8598fe156cb13090d3855f3d33689f008",
+      "version": "0.10.18-beta.446"
+    },
+    "0.10.18-beta.447": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.447.json",
+      "sha256": "caa085ac4a07ecce5ae00026b21b2975d170befae4b72b07f716229873de3412",
+      "version": "0.10.18-beta.447"
+    },
+    "0.10.18-beta.448": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.448.json",
+      "sha256": "9533f2f5f7e0ea34b0aab6a5ba6ba71f5c5244a111d6c276f4eebf3c0548d960",
+      "version": "0.10.18-beta.448"
+    },
+    "0.10.18-beta.449": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.449.json",
+      "sha256": "b9edc375f30f34917806d7fe492c5eaa0ac9994adf0e4020da71f71089bd840b",
+      "version": "0.10.18-beta.449"
+    },
+    "0.10.18-beta.45": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.45.json",
+      "sha256": "482b30df0b94d5abbf0c24282d8e681fb5359cb42abe5fe883764d59e5e65e34",
+      "version": "0.10.18-beta.45"
+    },
+    "0.10.18-beta.450": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.450.json",
+      "sha256": "1aaf6b2a54fdc1b82196dc130ac2f30cb0b0f230d6a8c8dc386babe146842d93",
+      "version": "0.10.18-beta.450"
+    },
+    "0.10.18-beta.451": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.451.json",
+      "sha256": "95b7c2115074cad678fb26eaeb8594e48d88c90674b431128e7597523384d59d",
+      "version": "0.10.18-beta.451"
+    },
+    "0.10.18-beta.452": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.452.json",
+      "sha256": "d286e8c3ea426f831bc837ca2d400b8efb5473a2fe0efece45eeb9c58d3a0e8c",
+      "version": "0.10.18-beta.452"
+    },
+    "0.10.18-beta.453": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.453.json",
+      "sha256": "62083cee3d55dff46226af7560e694d89f929dfc87a844c83ccca06a7c9e4ada",
+      "version": "0.10.18-beta.453"
+    },
+    "0.10.18-beta.454": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.454.json",
+      "sha256": "52f839744807d609ab2240297e267fcd8fd442193bbc7c5acd8c93b36c2d9639",
+      "version": "0.10.18-beta.454"
+    },
+    "0.10.18-beta.455": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.455.json",
+      "sha256": "7e3ac69461073456e64367cbc1b2438a688d40f03d6710a450badba8e2255444",
+      "version": "0.10.18-beta.455"
+    },
+    "0.10.18-beta.456": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.456.json",
+      "sha256": "6ccaad7233e160ccb3f675b51a6f3f27244bda14ebc2a7ac0d99798e2cc7ef9e",
+      "version": "0.10.18-beta.456"
+    },
+    "0.10.18-beta.457": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.457.json",
+      "sha256": "de80c37ca1d92f15049c3a62e5728bc569f11bd7856c0d4aa57d6b38dfdefd5b",
+      "version": "0.10.18-beta.457"
+    },
+    "0.10.18-beta.458": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.458.json",
+      "sha256": "08b319498b42b72621eea271da41e002f1989b439d00929b8a2cb6a4773703d4",
+      "version": "0.10.18-beta.458"
+    },
+    "0.10.18-beta.459": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.459.json",
+      "sha256": "2ed2f5599bb41bd7237905e4c73990f945c9ff3766de3082b805a8b631a61eca",
+      "version": "0.10.18-beta.459"
+    },
+    "0.10.18-beta.46": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.46.json",
+      "sha256": "151221e8856f313e786568388ef8eda37e5150dba4a8c834cfc1dbb516dfec92",
+      "version": "0.10.18-beta.46"
+    },
+    "0.10.18-beta.47": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.47.json",
+      "sha256": "436b856f8efb5fefa571fdc35e2962f8fdc5443c3f5c3a552d3ecb8567daf471",
+      "version": "0.10.18-beta.47"
+    },
+    "0.10.18-beta.48": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.48.json",
+      "sha256": "ebed6abffcb5dd40a2b7409753992ae4093b564ee6b995ef167dfe15320a9005",
+      "version": "0.10.18-beta.48"
+    },
+    "0.10.18-beta.49": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.49.json",
+      "sha256": "c8d5afe30ac65b1f9e5cbb1bfbb77c514143fb7070c1edc8d3169f16592fa981",
+      "version": "0.10.18-beta.49"
+    },
+    "0.10.18-beta.5": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.5.json",
+      "sha256": "76e602d428dcc407704b3280d1859bf2e2080db294398b8d6b2551cdf5802e66",
+      "version": "0.10.18-beta.5"
+    },
+    "0.10.18-beta.50": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.50.json",
+      "sha256": "b809809ca2fe8d7315c5ef57d8391e36b7762774318902cd9fae980d3710121f",
+      "version": "0.10.18-beta.50"
+    },
+    "0.10.18-beta.51": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.51.json",
+      "sha256": "5acd7a07282445ecc43ecd1f05080edee0e8907606d06dc5f46c2ee908c70970",
+      "version": "0.10.18-beta.51"
+    },
+    "0.10.18-beta.52": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.52.json",
+      "sha256": "67387ba8b4a72fb735fff569f4e0beb9c8e7538f8c1f7f636c0483a9258341bc",
+      "version": "0.10.18-beta.52"
+    },
+    "0.10.18-beta.53": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.53.json",
+      "sha256": "dd7f8ae4bc6552d893163dfb25693290ff3aac85216a683a180ac335dde87199",
+      "version": "0.10.18-beta.53"
+    },
+    "0.10.18-beta.54": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.54.json",
+      "sha256": "c86c769c6428555e09ae6f9ae06856d3290132269c1bf56007409aa7558e39b6",
+      "version": "0.10.18-beta.54"
+    },
+    "0.10.18-beta.55": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.55.json",
+      "sha256": "003e6d5b91549b8a0ab12ff0a1c5769dd5967f52dd0acc07ee7f9c0dabe33070",
+      "version": "0.10.18-beta.55"
+    },
+    "0.10.18-beta.56": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.56.json",
+      "sha256": "22fab50e221c3eeaf246b3f5efd9b07b1cdf705a5d4adcf305f3b36219ba6d42",
+      "version": "0.10.18-beta.56"
+    },
+    "0.10.18-beta.57": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.57.json",
+      "sha256": "3dccb407e42a503ca8b743f8831b9a718b7ed8024db8e92924ddd464fd19a5e4",
+      "version": "0.10.18-beta.57"
+    },
+    "0.10.18-beta.58": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.58.json",
+      "sha256": "b3e82be6729d1821f5509ffa79ad0d2c5dec9670c8a1096efb4ec94ea6a5ebec",
+      "version": "0.10.18-beta.58"
+    },
+    "0.10.18-beta.59": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.59.json",
+      "sha256": "19b82258f330b85a8d254f1ed56e64d4d3dca81f75b3a5f1291e8db159e577a3",
+      "version": "0.10.18-beta.59"
+    },
+    "0.10.18-beta.6": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.6.json",
+      "sha256": "1cd573c694d10398723d6b10a1a600b14adb562875c1fed59ad1a9dc19c7d710",
+      "version": "0.10.18-beta.6"
+    },
+    "0.10.18-beta.60": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.60.json",
+      "sha256": "b17fb11281fd2330b0fa866437e04702c01703834387318ca73d7a3686225ae1",
+      "version": "0.10.18-beta.60"
+    },
+    "0.10.18-beta.61": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.61.json",
+      "sha256": "542343abed1045922f07d67585f78fe2c4f5d20c71ee05c79c82eca3154f8cdf",
+      "version": "0.10.18-beta.61"
+    },
+    "0.10.18-beta.62": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.62.json",
+      "sha256": "de811eafdfd002bc1fa6d54bb98d3fa1f433163a78cbf911f125b7962d2f3831",
+      "version": "0.10.18-beta.62"
+    },
+    "0.10.18-beta.63": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.63.json",
+      "sha256": "3d2866e34daec6ea251d63939f9f27d86ba3648f8c9040c00652c7a638b5874f",
+      "version": "0.10.18-beta.63"
+    },
+    "0.10.18-beta.64": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.64.json",
+      "sha256": "c8f88da4dc7175ad9d422c219e27a3da7c97d33b825e72f304c42068b2d10fa0",
+      "version": "0.10.18-beta.64"
+    },
+    "0.10.18-beta.65": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.65.json",
+      "sha256": "5322b69d7891acf3d843b2b107a0936386628559c71788d0810af0a26d99a976",
+      "version": "0.10.18-beta.65"
+    },
+    "0.10.18-beta.66": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.66.json",
+      "sha256": "0540fa6663e948a7f368df88e62062cc890dc43f2041a83dc967cec8e93d7cd5",
+      "version": "0.10.18-beta.66"
+    },
+    "0.10.18-beta.67": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.67.json",
+      "sha256": "182f08f4ade4bf44ffbe60dbfd318758ba53e1d783aa33329b25df8347df1ba7",
+      "version": "0.10.18-beta.67"
+    },
+    "0.10.18-beta.68": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.68.json",
+      "sha256": "133c560c2927f27d2f0f98a05269bcd4da3e8ca9c1e00f9fad828e77c44af7a9",
+      "version": "0.10.18-beta.68"
+    },
+    "0.10.18-beta.69": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.69.json",
+      "sha256": "cb317ca5f4638786105c1477c67a70bcc6dd6cc61a7eadcf17ff1961b8bb6d2c",
+      "version": "0.10.18-beta.69"
+    },
+    "0.10.18-beta.7": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.7.json",
+      "sha256": "b1711358fcf5b59e82d653f967b6910f69be6dc0615ba78f1cdb03cf40a98995",
+      "version": "0.10.18-beta.7"
+    },
+    "0.10.18-beta.70": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.70.json",
+      "sha256": "6c31caa613e417366e4d56c95e5f5c10c12c1c0e24c7c5960a106824c53b1aa9",
+      "version": "0.10.18-beta.70"
+    },
+    "0.10.18-beta.71": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.71.json",
+      "sha256": "733a2e168ca58d2dabcfd09ec27db5b199beb145a035d2393aafb695e8301034",
+      "version": "0.10.18-beta.71"
+    },
+    "0.10.18-beta.72": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.72.json",
+      "sha256": "8a0e8064287f6bee9f103c866ecbd6791851a572b5c3ef1323aec5e8d924dfda",
+      "version": "0.10.18-beta.72"
+    },
+    "0.10.18-beta.73": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.73.json",
+      "sha256": "3ab78fa9755026b9d33b2d69d3738238fec2380d9e6c43991a879ca6f5a97c2a",
+      "version": "0.10.18-beta.73"
+    },
+    "0.10.18-beta.74": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.74.json",
+      "sha256": "7efa8ed00040f2a00e4a769512105a24d65075f416d5624e2d2f29cee2dff07d",
+      "version": "0.10.18-beta.74"
+    },
+    "0.10.18-beta.75": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.75.json",
+      "sha256": "1e2acddbd0d6edfe9f02386ba3de2b717bf74ce36f52d92d66541e4bf4beb8f7",
+      "version": "0.10.18-beta.75"
+    },
+    "0.10.18-beta.76": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.76.json",
+      "sha256": "fee06a360a4c09f44e85be27fb0e76162e5abc8d31a144d2277a283405a829cd",
+      "version": "0.10.18-beta.76"
+    },
+    "0.10.18-beta.77": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.77.json",
+      "sha256": "4514e7296a0259c562c353bbc87d0f255ebc4dadd89682fc2212f07ce8f6e6c6",
+      "version": "0.10.18-beta.77"
+    },
+    "0.10.18-beta.78": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.78.json",
+      "sha256": "e4061130fc10d7cf58d50c9923a17525850af42dee353d4fab80599062358a72",
+      "version": "0.10.18-beta.78"
+    },
+    "0.10.18-beta.79": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.79.json",
+      "sha256": "2ada8fdd9e264cc4e859695a13e5e3db6c931bfeca5c38c38d6ffc74814b0d70",
+      "version": "0.10.18-beta.79"
+    },
+    "0.10.18-beta.8": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.8.json",
+      "sha256": "e8c46bf25e6e7148937ccba28f15b57c553fe9412c92ffddc1e62cf8a363c491",
+      "version": "0.10.18-beta.8"
+    },
+    "0.10.18-beta.80": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.80.json",
+      "sha256": "e1959726db875fbf39920cfb7a33913fe213c8b20134d5a735747bcff8583fe2",
+      "version": "0.10.18-beta.80"
+    },
+    "0.10.18-beta.81": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.81.json",
+      "sha256": "9c3112122fe21de12425f0d0a7d1f21bce535d8257d6ee09828f82ad5171c2af",
+      "version": "0.10.18-beta.81"
+    },
+    "0.10.18-beta.82": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.82.json",
+      "sha256": "03b3ef68981e041e80318977037d5defe6f4b5e1c33da0ea4025088a58bcb73f",
+      "version": "0.10.18-beta.82"
+    },
+    "0.10.18-beta.83": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.83.json",
+      "sha256": "7c5adb513f718adfb3debd73a2edb16acde16c7dceab00656b2a0825c9932e41",
+      "version": "0.10.18-beta.83"
+    },
+    "0.10.18-beta.84": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.84.json",
+      "sha256": "ecbb0713d4ddd02fd94b9aabf7606a5d14107662f05b33ea0cebd1446c113195",
+      "version": "0.10.18-beta.84"
+    },
+    "0.10.18-beta.85": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.85.json",
+      "sha256": "cce5cf59a07b76ec69222b69c095aa269efa354dc547dc1fbae177953cf748a9",
+      "version": "0.10.18-beta.85"
+    },
+    "0.10.18-beta.86": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.86.json",
+      "sha256": "1a149c10b6c7b4ae340846e80d2618ec89cb90ff7f20bc287f43614340993515",
+      "version": "0.10.18-beta.86"
+    },
+    "0.10.18-beta.87": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.87.json",
+      "sha256": "6a9e74a118161498ef7acc6a2afd346aaf0a8fee97d154557dbe4627685d87c5",
+      "version": "0.10.18-beta.87"
+    },
+    "0.10.18-beta.88": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.88.json",
+      "sha256": "f78b3092d7fb552584a9150657bd61577c9321e333dde27eeff5983413f97d4c",
+      "version": "0.10.18-beta.88"
+    },
+    "0.10.18-beta.89": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.89.json",
+      "sha256": "b269aa0c6413e14151d9270f43780572fd1ae9c623aa2f029beb141f2a2ee27d",
+      "version": "0.10.18-beta.89"
+    },
+    "0.10.18-beta.9": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.9.json",
+      "sha256": "5af9123b0b67a65fb4dc002c690aecea7bdef5d7385b8f5d83d7b0d288ebeb16",
+      "version": "0.10.18-beta.9"
+    },
+    "0.10.18-beta.90": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.90.json",
+      "sha256": "94809ec6534d3f79c8abe603bcd67f682c4b53b762baf16d40c4e80c15a5627a",
+      "version": "0.10.18-beta.90"
+    },
+    "0.10.18-beta.91": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.91.json",
+      "sha256": "5ec3e007ec50d9d8e7c912d06da0a551c9f47b229d5cc7d90526864c485bd4f4",
+      "version": "0.10.18-beta.91"
+    },
+    "0.10.18-beta.92": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.92.json",
+      "sha256": "275444fcd57572a15d9f5ef4cb8340b91d95184a094e4ac882e5452c3c0c14d8",
+      "version": "0.10.18-beta.92"
+    },
+    "0.10.18-beta.93": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.93.json",
+      "sha256": "20c467ffa3fb13a466fc27a590406c5f18b4282add0477ac84247b14c8b30d4e",
+      "version": "0.10.18-beta.93"
+    },
+    "0.10.18-beta.94": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.94.json",
+      "sha256": "18360a622138ddafae5bce4a7628111a4cdc36a53b58b68329d22c98c1ae73a8",
+      "version": "0.10.18-beta.94"
+    },
+    "0.10.18-beta.95": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.95.json",
+      "sha256": "244b1a1c3e30eee026031af39c2576bdd847c967ec1016ba77f0af287d3e7d9d",
+      "version": "0.10.18-beta.95"
+    },
+    "0.10.18-beta.96": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.96.json",
+      "sha256": "87d14e6b0abd417cc8f23ba651934d81d1b070963963687a89a4cccfb99f430f",
+      "version": "0.10.18-beta.96"
+    },
+    "0.10.18-beta.97": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.97.json",
+      "sha256": "f9c96e93592714cc1d0940372d3e14147dcb207e7fe107f6866e32b50f95dc0d",
+      "version": "0.10.18-beta.97"
+    },
+    "0.10.18-beta.98": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.98.json",
+      "sha256": "e7c4af07bff3d83104cb58e2735c42fe7476be47e547626b6cdb3dfa1f4fbea1",
+      "version": "0.10.18-beta.98"
+    },
+    "0.10.18-beta.99": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.99.json",
+      "sha256": "34e3b982012688c6b0821e47ded75ecc6f73429387712bb52fc783ae80611277",
+      "version": "0.10.18-beta.99"
+    },
+    "0.10.8": {
+      "channel": "stable",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.8.json",
+      "sha256": "c596cc17a7c71f3f1b02a5230ad7d8c7972f34a2ee66f8cf2c68dc59835f4c04",
+      "version": "0.10.8"
+    },
+    "0.10.9-beta.1": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.9-beta.1.json",
+      "sha256": "8fd98b8b56fb2cd168a0c3ac722553ff3c020ff9196f720ef0ce5798d99239e2",
+      "version": "0.10.9-beta.1"
+    },
+    "0.10.9-beta.2": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.9-beta.2.json",
+      "sha256": "f7769f85b9e00ada28f12e4e0a2611d23b898f4b9ca3ff0c43df90cd31a97dc6",
+      "version": "0.10.9-beta.2"
+    },
+    "0.10.9-beta.3": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.9-beta.3.json",
+      "sha256": "1a958ef0e2361b03c04b2b2a286392a6f32bbdc96bdb6cef8a49dd5c206b0c48",
+      "version": "0.10.9-beta.3"
+    },
+    "0.10.9-beta.4": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.9-beta.4.json",
+      "sha256": "a6f4adbd6eae2ac0dfb8538129accd074007d05bbf4d846ef8f46e2e77ca974e",
+      "version": "0.10.9-beta.4"
+    },
+    "0.10.9-beta.5": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.9-beta.5.json",
+      "sha256": "513c99e704d2a64434fc229ba4f5c7d6780ebefaaf72e3a806fb0be3bc5268d9",
+      "version": "0.10.9-beta.5"
+    },
+    "0.10.9-beta.6": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.9-beta.6.json",
+      "sha256": "247a1fc49f9fc8b7b846ce2c5bec1f0bb86b96bffcf8681a9937a825fb9e567e",
+      "version": "0.10.9-beta.6"
+    },
+    "0.10.9-beta.7": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.9-beta.7.json",
+      "sha256": "289f7f22202b009a78199890375d419da5152c0a31b395f1d737970369fe9ca1",
+      "version": "0.10.9-beta.7"
+    },
+    "0.10.9-beta.8": {
+      "channel": "beta",
+      "migrationRequired": false,
+      "minimumCompatibleVersion": "0.10.9",
+      "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.9-beta.8.json",
+      "sha256": "0259e7d8acfc1dd32650ce45b12f1f1dbca7201f921af12007925f7008cae306",
+      "version": "0.10.9-beta.8"
+    }
+  }
+}

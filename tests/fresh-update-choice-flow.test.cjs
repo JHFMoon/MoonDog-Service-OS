@@ -9,6 +9,7 @@ const source=fs.readFileSync(path.join(__dirname,"..","assets","moondog-update-s
 
 function harness(installerResult={status:"installed",version:"0.10.18-beta.382",backupName:"MoonDog-Update-Backup-synthetic"},options={}) {
   const listeners=new Map(),fields=new Map(),events=[],storageWrites=[];
+  const installedVersion=options.installedVersion||"0.10.18-beta.381";
   let record=options.journal??null,reads=0,journalFailure=options.journalFailure??null;
   const missing=()=>Object.assign(new Error("Missing synthetic directory"),{name:"NotFoundError"});
   const journalFolder={kind:"directory",getFileHandle:async name=>{
@@ -43,7 +44,7 @@ function harness(installerResult={status:"installed",version:"0.10.18-beta.382",
   }
   const card={innerHTML:"",querySelector:selector=>field(selector.slice(1))};
   const context=vm.createContext({
-    MoonDogInstalledVersion:options.installedVersion||"0.10.18-beta.381",
+    MoonDogInstalledVersion:installedVersion,
     location:options.location||{},
     __moondogSettingsModel:{applicationRoot:root},
     showDirectoryPicker:async()=>root,
@@ -53,10 +54,10 @@ function harness(installerResult={status:"installed",version:"0.10.18-beta.382",
     }},
     MoonDogUpdateCheck:{check:async()=>options.checkResult||({status:"newer-version",version:"0.10.18-beta.382",
       channel:"beta",packageUrl:"https://example.test/beta.json",sha256:"b".repeat(64)})},
-    MoonDogPackageVerification:{verify:async()=>{events.push(["verify"]);return {status:"verified",
-      version:"0.10.18-beta.382",channel:"beta",sha256:"b".repeat(64),
+    MoonDogPackageVerification:{verify:async options=>{const installed=options?.version!==undefined;if(!installed)events.push(["verify"]);return {status:"verified",
+      version:installed?installedVersion:"0.10.18-beta.382",channel:"beta",sha256:"b".repeat(64),
       minimumCompatibleVersion:"0.10.9",migrationRequired:false};}},
-    MoonDogPackagePlan:{dryRun:async()=>{events.push(["plan"]);return {add:[],replace:[],
+    MoonDogPackagePlan:{dryRun:async options=>{if(options?.verifiedPackage?.version!==installedVersion)events.push(["plan"]);return {add:[],replace:[],
       delete:[],unchanged:[],rejected:[]};}},
     MoonDogUpdateInstall:{listBackups:async()=>options.backups||[],
       ...(options.recoveryProof?{inspectRecovery:async()=>({status:options.recoveryProof})}:{}),

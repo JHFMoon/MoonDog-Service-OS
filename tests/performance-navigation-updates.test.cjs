@@ -20,9 +20,11 @@ test("Beta checks retry silent failures and refresh successful manifests every 3
     constructor(...args) { super(...(args.length ? args : [clock])); }
     static now() { return clock; }
   }
-  const root = { name: "Workspace", async getDirectoryHandle() {
-    throw Object.assign(new Error("No test asset"), { name: "NotFoundError" });
-  } };
+  const missing=()=>Object.assign(new Error("No test asset"),{name:"NotFoundError"});
+  const system={isSameEntry:async other=>other===system,getFileHandle:async name=>name==="index.html"?{kind:"file"}:Promise.reject(missing()),
+    getDirectoryHandle:async name=>name==="Workspace"?{kind:"directory"}:Promise.reject(missing())};
+  const root={name:"Workspace",resolve:async target=>target===system?["System Files"]:null,
+    getDirectoryHandle:async name=>name==="System Files"?system:Promise.reject(missing())};
   let calls = 0;
   const result = () => ++calls === 1 ? { status: "silent" } : {
     status: "newer-version", version: "0.10.18-beta.46", channel: "beta",
@@ -38,7 +40,11 @@ test("Beta checks retry silent failures and refresh successful manifests every 3
     },
     MoonDogInstalledVersion: "0.10.17",
     __moondogSettingsModel: { applicationRoot: root },
+    __moondogMaintenance:{runtimePaths:["index.html","assets/app.js"]},
     MoonDogUpdateCheck: { check: async () => result() },
+    MoonDogPackageVerification:{verify:async options=>({status:"verified",version:options.version,
+      channel:"stable",sha256:"a".repeat(64),minimumCompatibleVersion:"0.10.9",migrationRequired:false})},
+    MoonDogPackagePlan:{dryRun:async()=>({add:[],replace:[],delete:[],unchanged:[],rejected:[]})},
     MoonDogUpdateInstall: { listBackups: async () => [] },
     localStorage: { getItem: key => saved[key] || "{}", setItem: (key, value) => { saved[key] = value; } },
     Date: Clock,

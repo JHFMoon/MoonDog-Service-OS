@@ -46,7 +46,11 @@ test("connected workspace resolves System Files without a second app-folder pick
       createElement: () => card, addEventListener: (name, handler) => events.set(name, handler) },
     MoonDogInstalledVersion: "0.10.6-freshness",
     __moondogSettingsModel: { applicationRoot: root },
+    __moondogMaintenance:{runtimePaths:["index.html","assets/app.js"]},
     MoonDogUpdateCheck: { check: async options => { checks.push(options); return { status: "up-to-date", version: "0.10.7-beta.1" }; } },
+    MoonDogPackageVerification:{verify:async options=>({status:"verified",version:options.version,channel:"beta",
+      sha256:"a".repeat(64),minimumCompatibleVersion:"0.10.9",migrationRequired:false})},
+    MoonDogPackagePlan:{dryRun:async()=>({add:[],replace:[],delete:[],unchanged:[],rejected:[]})},
     MoonDogUpdateInstall: { listBackups: async () => [] },
     localStorage: { getItem: () => '{"channel":"beta","lastCheck":"2099-01-01T00:00:00Z"}', setItem: () => {} },
     showDirectoryPicker: () => { throw new Error("Application root must not be reselected"); },
@@ -68,6 +72,7 @@ test("connected workspace resolves System Files without a second app-folder pick
   assert.match(field("updateFolders").textContent, /Runtime: System Files\//);
   assert.match(field("updateFolders").textContent, /Dealership data: System Files\/Workspace\//);
   await listeners.get("checkMoonDogUpdate:click")();
+  assert.ok(checks.at(-1), field("updateStatus").textContent);
   assert.equal(checks.at(-1).currentVersion, "0.10.7-beta.1");
   assert.equal(checks.at(-1).channel, "beta");
 });
@@ -96,7 +101,12 @@ test("update offer and preview expire on channel/check changes; recovery reflect
       querySelector: () => ({ append: () => {} }) } : null,
       createElement: () => card, addEventListener: (name, handler) => documentListeners.set(name, handler) },
     MoonDogInstalledVersion: "0.10.6-freshness", __moondogSettingsModel: { applicationRoot: root },
+    __moondogMaintenance:{runtimePaths:["index.html","assets/app.js"]},
     MoonDogUpdateCheck: { check: async () => offered },
+    MoonDogPackageVerification:{verify:async options=>({status:"verified",version:options.version,
+      channel:options.version.includes("-beta.")?"beta":"stable",sha256:"a".repeat(64),
+      minimumCompatibleVersion:"0.10.9",migrationRequired:false})},
+    MoonDogPackagePlan:{dryRun:async()=>({add:[],replace:[],delete:[],unchanged:[],rejected:[]})},
     MoonDogUpdateInstall: { listBackups: async () => recoverable },
     localStorage: { getItem: () => '{"channel":"beta","lastCheck":"2099-01-01T00:00:00Z"}', setItem: () => {} },
     Date, setTimeout, requestAnimationFrame: fn => fn()

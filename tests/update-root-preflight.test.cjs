@@ -87,7 +87,12 @@ function harness(selected, updateStatus = "newer-version") {
     }) },
     MoonDogUpdateInstall: { listBackups: async () => [],
       apply: async () => { events.push("apply"); throw Error("unexpected write"); } },
-    MoonDogPackageVerification: { verify: async () => { events.push("package"); throw Error("unexpected network"); } },
+    MoonDogPackageVerification: { verify: async options => {
+      if (options?.version) return {status:"verified",version:options.version,channel:options.version.includes("-beta.")?"beta":"stable",
+        sha256:"a".repeat(64),minimumCompatibleVersion:"0.10.9",migrationRequired:false};
+      events.push("package"); throw Error("unexpected network");
+    } },
+    MoonDogPackagePlan: { dryRun: async () => ({add:[],replace:[],delete:[],unchanged:[],rejected:[]}) },
     localStorage: { getItem: () => JSON.stringify({ channel: "beta" }), setItem() {} },
     setTimeout(callback, delay) { timers.set(delay, callback); }, Date, requestAnimationFrame: fn => fn()
   });

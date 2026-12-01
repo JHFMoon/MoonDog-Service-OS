@@ -821,11 +821,14 @@ try{
 if(!secondary&&process.env.PWA_SAPR==='1'){
  await new Promise((resolve,reject)=>{
   const child=spawn(process.execPath,[fileURLToPath(import.meta.url),base,sha],{
-   env:{...process.env,PWA_SECOND_STORE:'1',PWA_BETA:'0',PWA_RECOVERY:'0'},stdio:'inherit'});
+   env:{...process.env,PWA_SECOND_STORE:'1',PWA_BETA:process.env.PWA_BETA||'0',
+    PWA_RECOVERY:process.env.PWA_RECOVERY||'0'},stdio:'inherit'});
   child.on('error',reject);
   child.on('exit',code=>code===0?resolve():reject(Error('Second independent synthetic store acceptance failed: '+code)));
  });
- console.log(JSON.stringify({twoIndependentStores:true,cleanProfiles:true,overlappingAdvisorIdentifiers:true,distinctStoreTotals:true}));
+ console.log(JSON.stringify({twoIndependentStores:true,cleanProfiles:true,overlappingAdvisorIdentifiers:true,
+  distinctStoreTotals:true,secondStoreUpdateRollback:process.env.PWA_BETA==='1',
+  secondStoreExternalBackupRecovery:process.env.PWA_RECOVERY==='1'}));
 }
 
 // Published advanced proof additionally exercises the explicitly enrolled path.
