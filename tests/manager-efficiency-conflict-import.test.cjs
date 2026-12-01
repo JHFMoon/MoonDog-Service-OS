@@ -70,6 +70,7 @@ function fixture(candidate) {
   let durable = structuredClone(model.operationalMetrics);
   let parsed = structuredClone(candidate);
   const events = [];
+  const history = [];
   const removed = [];
   const context = vm.createContext({
     model,
@@ -90,12 +91,15 @@ function fixture(candidate) {
     pruneDatedSnapshots: value => value,
     writeJson: async (_path, value) => { events.push("write"); durable = structuredClone(value); },
     readJson: async () => { events.push("readback"); return structuredClone(durable); },
-    addHistory: async () => { events.push("history"); },
+    addHistory: async (type, summary, details) => {
+      events.push("history");
+      history.push({ type, summary, details });
+    },
     removeSourceEntry: async name => { events.push("delete"); removed.push(name); }
   });
   vm.runInContext(managerImport + "\nthis.importManagerSource = importManagerSource;", context);
   return {
-    model, events, removed, durable: () => durable,
+    model, events, history, removed, durable: () => durable,
     run: (name = "synthetic-efficiency (1).xlsx") => context.importManagerSource(name, "efficiency", [], true)
   };
 }
@@ -108,6 +112,11 @@ test("equivalent Efficiency reimport ignores learned labels and derived metadata
   assert.equal(stored.store.efficiency, 0.9);
   assert.equal(stored.coverageDate, "2026-10-21", "coverage is recomputed from the verified report evidence");
   assert.equal(stored.sourceModifiedAt, "2026-10-22T00:00:00.000Z");
+  assert.equal(f.history[0].type, "efficiency-import");
+  assert.equal(f.history[0].details.importedAt, stored.importedAt,
+    "source history preserves the accepted import time");
+  assert.equal(f.history[0].details.sourceModifiedAt, stored.sourceModifiedAt,
+    "source history preserves file time separately from report coverage");
   assert.deepEqual(f.events, ["write", "readback", "history", "delete"]);
   assert.deepEqual(f.removed, ["synthetic-efficiency (1).xlsx"]);
 });
