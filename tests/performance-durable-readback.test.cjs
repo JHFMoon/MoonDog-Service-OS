@@ -18,9 +18,10 @@ function fixture(mode = "verified") {
   }, updatedAt: "previous"};
   const snapshot = {date: "2026-10-21", periodEnd: "2026-10-21", total: 20,
     advisors: {"101": {gross: 20}}, validation: {source: "synthetic"},
-    sourceStoreConfidence: "configured-destination-only"};
+    sourceStoreConfidence: "configured-destination-only", importedAt: "2026-10-21T12:00:00Z"};
   const model = {performance: structuredClone(previous)};
   const events = [];
+  const historyEvents = [];
   let disk = structuredClone(previous);
   const context = {
     model, structuredClone, sourceLocations: new Map(),
@@ -57,7 +58,7 @@ function fixture(mode = "verified") {
       }
       return structuredClone(disk);
     },
-    addHistory: async type => events.push("history:" + type),
+    addHistory: async (type, summary, details) => { events.push("history:" + type); historyEvents.push({type, summary, details}); },
     renderPerformance: () => events.push("render"),
     dailyPickedSources: new Set([name]),
     window: {confirm: () => {events.push("review-confirm"); return mode !== "review-denied";}},
@@ -69,7 +70,7 @@ function fixture(mode = "verified") {
   vm.runInNewContext(importer + "\nthis.productionImporter = importPerformanceFile;", context);
   return {
     run: deleteSource => context.productionImporter(name, deleteSource),
-    model, previous, snapshot, events,
+    model, previous, snapshot, events, historyEvents,
     disk: () => disk
   };
 }
@@ -79,6 +80,9 @@ test("production SAPR import verifies the full durable payload before reporting 
   await f.run(false);
   assert.deepEqual(f.disk().snapshots[f.snapshot.date], f.snapshot);
   assert.equal(f.model.performance.updatedAt, "2026-10-21T12:00:00Z");
+  assert.equal(f.historyEvents[0].type,"performance-import");
+  assert.equal(f.historyEvents[0].details.importedAt,f.disk().snapshots[f.snapshot.date].importedAt,
+    "history must retain the same import timestamp as the durable SAPR snapshot");
   assert.deepEqual(f.events, ["status:working", "review-confirm", "write", "readback", "history:performance-import", "render", "status:success"]);
 });
 
