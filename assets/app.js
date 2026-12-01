@@ -6863,8 +6863,16 @@ function ensureUnifiedMeetingShell() { const view = document.querySelector("#vie
   async function finishSavedOpenRo(record, before, proposed, origin, advance, nextId, submittedDraftRevision) {
     const warnings = [];
     try {
+      const source = model.state.source || {};
+      const sourceLineage = {
+        sourceFile: typeof source.fileName === "string" ? source.fileName : "",
+        reportDate: typeof source.reportDate === "string" ? source.reportDate : "",
+        importedAt: typeof source.importedAt === "string" ? source.importedAt : "",
+        sourceModifiedAt: typeof source.sourceModifiedAt === "string" ? source.sourceModifiedAt : "",
+        format: typeof source.format === "string" ? source.format : ""
+      };
       await addHistory("ro-update", "Updated RO "+record.ro,
-        {ro:record.ro,before,after:proposed,dailyFocus:origin==="focus"});
+        {ro:record.ro,before,after:proposed,dailyFocus:origin==="focus",sourceLineage});
     } catch(error) {
       recordDiagnostic("HISTORY WRITE FAILED",
         "Open RO update saved, but history could not be written ("+(error.name||"Error")+")");

@@ -41,7 +41,14 @@ const originalState = {
     }
   }],
   closedRecords: [],
-  source: { kind: "synthetic-fixture" }
+  source: {
+    kind: "synthetic-fixture",
+    fileName: "SYNTHETIC-OPEN-RO.xlsx",
+    reportDate: "2026-10-24",
+    importedAt: "2026-10-24T10:30:00.000Z",
+    sourceModifiedAt: "2026-10-24T10:00:00.000Z",
+    format: "Synthetic Open RO"
+  }
 };
 const hostCopy = value => JSON.parse(JSON.stringify(value));
 function harness(failPath = null, failOnce = false, productionDraftFlow = false, productionHistory = false) {
@@ -209,6 +216,13 @@ test("manual Open RO edit history is durably persisted after read-back with sour
     "history records the prior manager-authored state");
   assert.deepStrictEqual(audit.details.after, record.management,
     "history records the exact durable manager-authored state");
+  assert.deepStrictEqual(audit.details.sourceLineage, {
+    sourceFile: originalState.source.fileName,
+    reportDate: originalState.source.reportDate,
+    importedAt: originalState.source.importedAt,
+    sourceModifiedAt: originalState.source.sourceModifiedAt,
+    format: originalState.source.format
+  }, "manual-edit history identifies the exact imported source and period without copying source rows");
   assert.equal(audit.details.dailyFocus, false);
   assert.deepStrictEqual(record.sourceFields, originalState.records[0].sourceFields,
     "manual management edits do not replace imported report fields");
