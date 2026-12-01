@@ -330,3 +330,21 @@ test("compact metric confidence labels preserve blocked source-integrity states"
   }
   assert.equal(context.metricEvidenceText({status:"missing-source",verified:false},true),"MISSING SOURCE");
 });
+
+test("Meeting summary states distinguish integrity failures from ordinary update pending",()=>{
+  const start=app.indexOf("  function publicMetricState(");
+  const end=app.indexOf("\n  function ",start+3);
+  assert.ok(start>=0&&end>start,"production Meeting metric state formatter exists");
+  const context=vm.createContext({});
+  vm.runInContext(app.slice(start,end)+"\nthis.publicMetricState=publicMetricState;",context);
+  const cases={
+    conflicting:"SOURCE CONFLICT · REVIEW REQUIRED",
+    unsupported:"UNSUPPORTED SOURCE · REVIEW REQUIRED",
+    invalid:"INVALID SOURCE · REVIEW REQUIRED",
+    unverified:"UNVERIFIED SOURCE",
+    unknown:"SOURCE STATE UNKNOWN"
+  };
+  for(const [status,label] of Object.entries(cases)){
+    assert.equal(context.publicMetricState({status},"UPDATE PENDING"),label,status+" must remain visible in Meeting");
+  }
+});
