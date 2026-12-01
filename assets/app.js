@@ -2499,8 +2499,8 @@
     if (!authorityCurrent()) throw new Error("Workspace source data changed during Next Appointments verification. Reconnect and review before retry.");
     model.operationalMetrics = candidate;
     if (!snapshotDuplicate)
-      await addHistory("next-appointments-import", `${replacing ? "Replaced" : "Added"} Next Appointments ${snapshot.periodEnd ? `snapshot through ${snapshot.periodEnd}` : "import observation; period unverified"}`, { fileName: name, periodStart: snapshot.periodStart, periodEnd: snapshot.periodEnd, identityConflicts: snapshot.identityConflicts.length, sourceStoreConfidence:snapshot.sourceStoreConfidence||"unknown" });
-    if (supplemental) await addHistory("supplemental-report-import", `${existingSupplemental ? "Replaced" : "Retained"} Appointments Created service summary from the same report`, { fileName: name, family: supplemental.family, supplementalOnly: true, sourceStoreConfidence:supplemental.sourceStoreConfidence||"unknown" });
+      await addHistory("next-appointments-import", `${replacing ? "Replaced" : "Added"} Next Appointments ${snapshot.periodEnd ? `snapshot through ${snapshot.periodEnd}` : "import observation; period unverified"}`, { fileName: name, observationDate: snapshot.observationDate || null, importedAt: snapshot.importedAt, periodStart: snapshot.periodStart, periodEnd: snapshot.periodEnd, identityConflicts: snapshot.identityConflicts.length, sourceStoreConfidence:snapshot.sourceStoreConfidence||"unknown" });
+    if (supplemental) await addHistory("supplemental-report-import", `${existingSupplemental ? "Replaced" : "Retained"} Appointments Created service summary from the same report`, { fileName: name, family: supplemental.family, periodStart: supplemental.periodStart, periodEnd: supplemental.periodEnd, coverageDate: supplemental.coverageDate || null, importedAt: supplemental.importedAt, supplementalOnly: true, sourceStoreConfidence:supplemental.sourceStoreConfidence||"unknown" });
     if (deleteAfterSuccess) {
       if (model.root !== connectedRoot) throw new Error("Workspace changed before Next Appointments cleanup. The source was retained.");
       await removeSourceEntry(name);

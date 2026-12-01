@@ -65,6 +65,10 @@ test("manual same-period replacement requires confirmation and verifies durable 
   assert.equal(f.events[2].type,"next-appointments-import");
   assert.match(f.events[2].message,/^Replaced Next Appointments snapshot through 2026-10-20$/);
   assert.equal(f.events[2].details.fileName,"synthetic-next-appointments.csv");
+  assert.equal(f.events[2].details.observationDate,f.incoming.observationDate,
+    "audit history preserves report observation date independently of period end");
+  assert.equal(f.events[2].details.importedAt,f.incoming.importedAt,
+    "audit history preserves the accepted snapshot import time");
   assert.equal(f.events[2].details.sourceStoreConfidence,"configured-destination-only");
   assert.equal(f.events[3].type,"remove");
   assert.equal(f.events[3].name,"synthetic-next-appointments.csv");
@@ -125,6 +129,12 @@ test("paired daily summaries use advancing verified coverage instead of collidin
   assert.equal(saved.nextAppointments.snapshots["2026-10-23"].sourceStoreConfidence,"configured-destination-only");
   assert.equal(f.events[2].details.sourceStoreConfidence,"configured-destination-only");
   assert.equal(f.events[3].details.sourceStoreConfidence,"configured-destination-only");
+  assert.equal(f.events[3].details.importedAt,saved.supplementalReports.snapshots[newKey].importedAt,
+    "paired source history retains the accepted summary import time");
+  assert.equal(f.events[3].details.periodEnd,saved.supplementalReports.snapshots[newKey].periodEnd,
+    "paired source history retains the original report filter period");
+  assert.equal(f.events[3].details.coverageDate,saved.supplementalReports.snapshots[newKey].coverageDate,
+    "paired source history separately retains its effective coverage date");
   assert.deepEqual(f.events.slice(0,2),["write","read"]);
 });
 
