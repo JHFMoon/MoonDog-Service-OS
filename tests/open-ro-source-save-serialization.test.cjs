@@ -47,6 +47,8 @@ function harness(){
   let durable=copy(initial);
   let lockTail=Promise.resolve();
   const lockRequests=[];
+  const history=[];
+  const events=[];
   let signalPrepared,releaseImport;
   const prepared=new Promise(resolve=>{signalPrepared=resolve;});
   const importGate=new Promise(resolve=>{releaseImport=resolve;});
@@ -97,16 +99,16 @@ function harness(){
     visibleRecordIds:()=>["synthetic-ro-101"],visibleFocusIds:()=>["synthetic-ro-101"],
     dailySaveAdditions:null,
     dailyNotify:()=>{},
-    saveState:async(_label)=>{model.state.updatedAt="2026-10-26T10:05:00.000Z";durable=copy(model.state);},
+    saveState:async(_label)=>{model.state.updatedAt="2026-10-26T10:05:00.000Z";durable=copy(model.state);events.push("save-readback");},
     recordDiagnostic(){},status(){},renderAll(){},
-    addHistory:async()=>{},markSupervisorWorkbookStale:async()=>{},
+    addHistory:async(type,summary,details)=>{history.push({type,summary,details:copy(details)});events.push(`history:${type}`);},markSupervisorWorkbookStale:async()=>{},
     Promise,Map,Set,Object,Array,String,Boolean,JSON,Error,Date,console,
     setTimeout,clearTimeout
   });
   context.globalThis=context;
   vm.runInContext(lockSource+ownerSource+reconciliation+editorState+finishSource+saveSource+wrapperSource+
     "\nthis.withLock=withSupervisorWorkbookLock;this.mergeSource=mergeCompleteOpenRoRecords;this.save=saveRecord;this.openEditor=openEdit;this.closeEditor=closeEditDialog;this.confirmNav=confirmEditNavigation;this.markDraftDirty=markEditDraftDirty;this.isDirty=()=>editDraftDirty;this.isSaving=()=>model.openRoSaveInFlight;",context);
-  return{context,model,ui,prepared,releaseImport:()=>releaseImport(),signalPrepared:()=>signalPrepared(),lockRequests,durable:()=>copy(durable),importGate};
+  return{context,model,ui,prepared,releaseImport:()=>releaseImport(),signalPrepared:()=>signalPrepared(),lockRequests,durable:()=>copy(durable),importGate,history,events};
 }
 
 test("the production save wrapper preserves submitted RO data while queued behind source refresh",async()=>{
@@ -125,7 +127,7 @@ test("the production save wrapper preserves submitted RO data while queued behin
   const importing=h.context.withLock(async()=>{
     const merged=h.context.mergeSource(incoming,"2026-10-26T10:04:00.000Z","cdk-repair-orders");
     const next={...h.model.state,updatedAt:"2026-10-26T10:04:00.000Z",
-      source:{fileName:"synthetic-open-ro-after.xlsx",importedAt:"2026-10-26T10:04:00.000Z"},
+      source:{fileName:"synthetic-open-ro-after.xlsx",reportDate:"2026-10-25",importedAt:"2026-10-26T10:04:00.000Z",sourceModifiedAt:"2026-10-26T10:02:00.000Z",format:"synthetic-xlsx",sha256:"c".repeat(64),verification:"explicit-local-source-review; unsigned"},
       records:merged.records,closedRecords:merged.closedRecords};
     h.signalPrepared();
     await h.importGate;
@@ -164,6 +166,19 @@ test("the production save wrapper preserves submitted RO data while queued behin
   assert.equal(saved.records[0].management.manualAnnotation,"Synthetic annotation");
   assert.equal(saved.records[1].management.owner,"Synthetic Second Owner",
     "the second RO remains unchanged during the queued save");
+  const editEvent=h.history.find(event=>event.type==="ro-update");
+  assert.ok(editEvent,"a verified manager edit has a durable history event");
+  assert.deepEqual(editEvent.details.sourceLineage,{
+    sourceFile:"synthetic-open-ro-after.xlsx",
+    reportDate:"2026-10-25",
+    importedAt:"2026-10-26T10:04:00.000Z",
+    sourceModifiedAt:"2026-10-26T10:02:00.000Z",
+    format:"synthetic-xlsx",
+    sourceSha256:"c".repeat(64),
+    verification:"explicit-local-source-review; unsigned"
+  },"the edit audit binds manager changes to the verified source content and authority");
+  assert.ok(h.events.indexOf("history:ro-update")>h.events.indexOf("save-readback"),
+    "source-linked edit history is written only after the state save completes");
   assert.equal(h.ui.editOwner.value,"Synthetic Follow-up Owner",
     "post-submit edits remain in the editor for a later explicit save");
   assert.equal(h.context.isDirty(),true,"post-submit edits are still marked unsaved");
