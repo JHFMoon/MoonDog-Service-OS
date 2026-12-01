@@ -4434,6 +4434,10 @@
       scheduleAuthorityRevalidation(savedRoot);
     };
     if(folderWatch.busy||!eligible())return;
+    // Stability observations belong to the selected Workspace. A matching
+    // path, size, and timestamp in another store is a new first observation.
+    if(folderWatch.workspaceRoot===undefined)folderWatch.workspaceRoot=scanRoot;
+    else if(folderWatch.workspaceRoot!==scanRoot){folderWatch.pending.clear();folderWatch.workspaceRoot=scanRoot;}
     folderWatch.busy=true;watchStatus("CHECKING REPORT INBOX");
     try{
       const permissionState=await permission(scanRoot,false);
