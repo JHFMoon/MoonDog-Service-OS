@@ -102,6 +102,10 @@ test("explicit Open RO report date survives source persistence and import audit 
   assert.equal(event.type, "source-import");
   assert.equal(event.details.reportDate, "2026-10-21",
     "the durable source-import audit records the report date rather than import/file time");
+  assert.equal(event.details.importedAt, source.importedAt,
+    "the durable source-import audit records when this file was accepted");
+  assert.equal(event.details.sourceModifiedAt, source.sourceModifiedAt,
+    "the durable source-import audit preserves file time separately from the report date");
   assert.equal(report.coverageDate, "2026-10-21");
   assert.deepEqual(data.writes, ["stale", "backup", "raw-copy", "state", "workload"]);
 });
