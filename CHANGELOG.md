@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.10.18-beta.462 — current Beta
+
+- test(59-04): expose source integrity and confirm replacement. Verified automated Beta from reviewed source. No Workspace migration; Stable remains unchanged.
+- Snapshot verified canonical runtime; previously missing reviewed changes are restored.
+
+
 ## 0.10.18-beta.461 — current Beta
 
 - fix(59-04): guard same-date Arrivals source replacements. Verified automated Beta from reviewed source. No Workspace migration; Stable remains unchanged.
