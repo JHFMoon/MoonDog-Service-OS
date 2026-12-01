@@ -8,11 +8,11 @@
     "releaseNotes": "Removes the local owner-editing designation requirement. A connected dashboard folder can edit when the browser has read/write access. Removes owner recovery controls and keeps existing file, update, revision, and workspace protections. No workspace migration."
   },
   "beta": {
-    "version": "0.10.18-beta.459",
-    "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.459.json",
-    "sha256": "2ed2f5599bb41bd7237905e4c73990f945c9ff3766de3082b805a8b631a61eca",
+    "version": "0.10.18-beta.460",
+    "packageUrl": "https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-0.10.18-beta.460.json",
+    "sha256": "de94e439cb8fe1029cfce6af7126a16e6e6cdb6e158470de5b34bfc434ba4ebe",
     "minimumCompatibleVersion": "0.10.9",
     "migrationRequired": false,
-    "releaseNotes": "fix(899): complete first RO intake and private report downloads. Verified automated Beta from reviewed source. No Workspace migration; Stable remains unchanged."
+    "releaseNotes": "fix: retain Open RO source lineage in edit history. Verified automated Beta from reviewed source. No Workspace migration; Stable remains unchanged."
   }
 }
