@@ -5300,8 +5300,10 @@
     if (!window.confirm(`Review SAPR import: ${name}\n\nConfirm the original workbook is for ${model.settings?.store?.name||"this dealership"} (${model.settings?.store?.code||"configured store"}), and verify its complete date range and advisor detail before saving. This unsigned report cannot prove source dealership automatically. Continue?`))
       throw new Error("Needs Review: SAPR dealership and report period were not manually confirmed; source retained.");
     snapshot.sourceStoreConfidence="configured-destination-only";
-    const priorPerformance = structuredClone(model.performance);
     const replacing = Boolean(model.performance.snapshots[snapshot.date]);
+    if(replacing&&!window.confirm(`A SAPR snapshot for ${snapshot.date} already exists. Replacing it changes the saved daily trend and month-end evidence. Confirm replacement?`))
+      throw new Error("Needs Review: existing same-day SAPR snapshot was retained; replacement was not authorized.");
+    const priorPerformance = structuredClone(model.performance);
     model.performance.snapshots[snapshot.date] = snapshot;
     model.performance.snapshots = prunePerformanceSnapshots(model.performance.snapshots);
     model.performance.updatedAt = now();

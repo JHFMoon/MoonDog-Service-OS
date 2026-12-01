@@ -18,15 +18,16 @@ const dateAdapter = extract("  function usDateToIso(", "  const CONTROLLABLES ="
 const parser = extract("  function parsePerformanceWorkbook(", "  function prunePerformanceSnapshots(", "SAPR workbook parser");
 const importer = extract("  async function importPerformanceFile(", "  function performanceFormat(", "SAPR persistence importer");
 
-function harness(period, includeImporter = false) {
+function harness(period, includeImporter = false, { existingSnapshot = null, confirmationResponses = [] } = {}) {
   const store = { rows: [
     ["Service Advisor Performance From " + period],
     ["Synthetic store summary"]
   ] };
   const advisor = { rows: [["Synthetic advisor detail"]] };
   const book = { SheetNames: ["Store", "Advisor"], Sheets: { Store: store, Advisor: advisor } };
-  const writes = [];
-  const model = { performance: { snapshots: {}, updatedAt: "" } };
+  const writes = [], confirmations = [];
+  const model = { performance: { snapshots: existingSnapshot ? { [existingSnapshot.date]: existingSnapshot } : {}, updatedAt: "" } };
+  let durable = structuredClone(model.performance);
   const ctx = vm.createContext({
     freshness,
     XLSX: { read: () => book },
@@ -42,9 +43,12 @@ function harness(period, includeImporter = false) {
     now: () => "2026-11-01T13:00:00.000Z",
     model,
     ui: { performanceSourceSelect: { value: "synthetic-sapr.xlsx" } },
+    window: { confirm: message => { confirmations.push(message); return confirmationResponses.length ? confirmationResponses.shift() : true; } },
+    sourceLocations: new Map(),
     status: () => {},
-    writeJson: async () => { writes.push("write"); },
-    readJson: async () => { writes.push("read"); return null; },
+    writeJson: async (_path, value) => { writes.push("write"); durable = structuredClone(value); },
+    readJson: async () => { writes.push("read"); return structuredClone(durable); },
+    addHistory: async () => { writes.push("history"); },
     sourceFileHandle: async () => { throw new Error("Unexpected source handle access"); },
     PERFORMANCE_PATH: ["data", "performance.json"],
     structuredClone,
@@ -56,7 +60,7 @@ function harness(period, includeImporter = false) {
     (includeImporter ? "\n" + importer : "") +
     "\nthis.sapRParser = parsePerformanceWorkbook;" +
     (includeImporter ? "\nthis.sapRImporter = importPerformanceFile;" : ""), ctx);
-  return { ctx, model, writes, parse: () => ctx.sapRParser(new ArrayBuffer(1), "synthetic-sapr.xlsx") };
+  return { ctx, model, writes, confirmations, parse: () => ctx.sapRParser(new ArrayBuffer(1), "synthetic-sapr.xlsx") };
 }
 
 test("production SAPR parser retains exact valid month-to-date and leap-day scope", () => {
@@ -95,4 +99,24 @@ test("invalid production SAPR scope aborts import before any durable write or hi
   assert.deepEqual(writes, [], "invalid source must not reach durable persistence");
   assert.deepEqual(model.performance.snapshots, {}, "invalid source must not enter runtime authority");
   assert.equal(model.performance.updatedAt, "");
+});
+
+test("same-date SAPR replacement needs explicit authorization and preserves the existing snapshot when declined",async()=>{
+  const existing={date:"2026-10-21",periodStart:"2026-10-01",periodEnd:"2026-10-21",sourceFile:"prior-synthetic-sapr.xlsx",store:{totalGross:700},advisors:{"SYN-01":{totalGross:700}}};
+  const f=harness("10/01/2026 to 10/21/2026",true,{existingSnapshot:existing,confirmationResponses:[true,false]});
+  await assert.rejects(f.ctx.sapRImporter("synthetic-sapr.xlsx",false,new ArrayBuffer(1)),/existing same-day SAPR snapshot was retained/i);
+  assert.equal(f.confirmations.length,2,"source identity confirmation does not imply replacement authorization");
+  assert.match(f.confirmations[1],/already exists.*replace/i);
+  assert.strictEqual(f.model.performance.snapshots[existing.date],existing);
+  assert.deepEqual(f.writes,[],"declined replacement must not alter durable state or history");
+});
+
+test("explicitly approved SAPR replacement preserves the existing same-date update workflow",async()=>{
+  const existing={date:"2026-10-21",periodStart:"2026-10-01",periodEnd:"2026-10-21",sourceFile:"prior-synthetic-sapr.xlsx",store:{totalGross:700},advisors:{"SYN-01":{totalGross:700}}};
+  const f=harness("10/01/2026 to 10/21/2026",true,{existingSnapshot:existing,confirmationResponses:[true,true]});
+  await f.ctx.sapRImporter("synthetic-sapr.xlsx",false,new ArrayBuffer(1));
+  assert.equal(f.confirmations.length,2);
+  assert.match(f.confirmations[1],/already exists.*replace/i);
+  assert.equal(f.model.performance.snapshots[existing.date].sourceFile,"synthetic-sapr.xlsx");
+  assert.deepEqual(f.writes,["write","read","history"]);
 });
