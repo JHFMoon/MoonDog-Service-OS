@@ -141,6 +141,9 @@ test('equivalent same-date Arrivals reimport verifies the saved snapshot without
   assert.equal(result.duplicate, true);
   assert.deepEqual(f.model.appointments, f.original, 'duplicate import retains the manager-entered arrival state and original lineage');
   assert.deepEqual(f.durable(), f.original);
+  const duplicateHistory = f.events.find(event => event.type === 'appointments-duplicate');
+  assert.equal(duplicateHistory.details.sourceImportedAt, existing.importedAt,
+    'duplicate verification history must retain the original snapshot import time');
   assert.deepEqual(f.calls, ['read', 'appointments-duplicate'], 'equivalent source performs no backup or rewrite');
 });
 

@@ -4953,7 +4953,7 @@
           const verified=await readJson(APPOINTMENTS_PATH,null);
           if(JSON.stringify(verified)!==JSON.stringify(prior))throw new Error("The existing Arrivals snapshot could not be verified from durable storage; the source was retained.");
           model.appointments=verified;
-          await addHistory("appointments-duplicate",`Verified duplicate Arrivals source for ${date}; saved snapshot was unchanged`,{date,fileName:name,sourceStoreConfidence:existing.sourceStoreConfidence||"unknown"});
+          await addHistory("appointments-duplicate",`Verified duplicate Arrivals source for ${date}; saved snapshot was unchanged`,{date,fileName:name,sourceImportedAt:existing.importedAt||null,sourceStoreConfidence:existing.sourceStoreConfidence||"unknown"});
           renderArrivals();status(`The equivalent Arrivals report for ${date} was already saved and verified. The existing appointment states were preserved.`);return {saved:true,duplicate:true,deleted:false,date};
         }
         if(!window.confirm(`A different Arrivals report is already saved for ${date}. Replacing it may remove appointments omitted from the new report; manager arrival states are retained only for matching appointment IDs. Replace the saved report?`))
