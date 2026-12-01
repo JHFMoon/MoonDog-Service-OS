@@ -180,4 +180,8 @@ test("one synthetic VIR observation keeps its durable lineage consistent in Home
     "Home shows the actual source observation date, rather than file or import time");
   assert.equal(history[0].details.observationDate,"2026-10-22",
     "the import audit retains the same report date shown by Home and Meeting");
+  assert.equal(history[0].details.importedAt,snapshot.importedAt,
+    "history retains when the VIR snapshot was imported");
+  assert.equal(history[0].details.sourceModifiedAt,snapshot.sourceModifiedAt,
+    "history retains file time separately from the report observation date");
 });

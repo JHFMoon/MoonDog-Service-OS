@@ -2601,6 +2601,8 @@
       await addHistory("vir-import","Added independent VIR point-in-time observation",{
         fileName:snapshot.sourceFile,
         observationDate:virObservationDate(snapshot),
+        importedAt:snapshot.importedAt,
+        sourceModifiedAt:snapshot.sourceModifiedAt,
         totalROs:snapshot.store.totalROs,
         sourceStoreConfidence:snapshot.sourceStoreConfidence||"unknown"
       });

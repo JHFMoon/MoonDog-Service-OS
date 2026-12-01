@@ -114,7 +114,7 @@ test("synthetic VIR observation keeps its source date through durable storage an
   assert.deepEqual(history.map(([type, message, metadata]) => [type, message, { ...metadata }]), [[
     "vir-import",
     "Added independent VIR point-in-time observation",
-    { fileName: "synthetic-vir.csv", observationDate: "2026-10-22", totalROs: 4, sourceStoreConfidence: "unknown" }
+    { fileName: "synthetic-vir.csv", observationDate: "2026-10-22", importedAt: "2026-10-22T19:00:00.000Z", sourceModifiedAt: "2026-10-22T19:00:00.000Z", totalROs: 4, sourceStoreConfidence: "unknown" }
   ]], "VIR history must retain the source, observation date, calculation input, and explicit unknown store confidence");
 
   assert.equal(Object.hasOwn(stored, "effectiveDataThrough"), false);
