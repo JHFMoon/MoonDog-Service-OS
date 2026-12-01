@@ -625,8 +625,13 @@
     const previous=snapshots.filter(item=>item.periodStart===latest.periodStart&&
       item.periodEnd<latest.periodEnd&&item.saprDaysCompleted<latest.saprDaysCompleted).at(-1);
     if(!previous)return 'Improvement not verified: another comparable SAPR operating day is needed.';
-    const earlier=previous.store.cpGross/previous.saprDaysCompleted;
-    const current=latest.store.cpGross/latest.saprDaysCompleted;
+    const projection=globalThis.ServiceRefreshIntelligence?.workingProgress;
+    const pace=item=>{
+      const progress=projection?.(item,{today:today(),hour:businessHour(),closeHour:18});
+      return progress?.daysWorked>0&&Number.isFinite(item.store.cpGross)
+        ? item.store.cpGross/progress.daysWorked:null;
+    };
+    const earlier=pace(previous),current=pace(latest);
     if(!Number.isFinite(earlier)||!Number.isFinite(current))
       return 'Improvement not verified: comparable SAPR totals are unavailable.';
     const money=value=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0}).format(value);

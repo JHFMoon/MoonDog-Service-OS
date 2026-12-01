@@ -11,9 +11,9 @@ function harness(){
   assert.ok(start>=0&&end>start,'production manager evidence helpers are available');
   const synthetic={
     performance:{snapshots:{
-      early:{periodStart:'2026-10-01',periodEnd:'2026-10-19',saprDaysCompleted:15,
+      early:{periodStart:'2026-10-01',periodEnd:'2026-10-19',saprDaysCompleted:15,saprTotalDays:22,
         store:{cpGross:60000},validation:{saprDaysVerified:true,finalTotalsVerified:true}},
-      current:{periodStart:'2026-10-01',periodEnd:'2026-10-26',saprDaysCompleted:20,
+      current:{periodStart:'2026-10-01',periodEnd:'2026-10-26',saprDaysCompleted:20,saprTotalDays:22,
         store:{cpGross:100000},validation:{saprDaysVerified:true,finalTotalsVerified:true}}
     }}
   };
@@ -23,18 +23,21 @@ function harness(){
     setAttribute(name,value){this.attributes[name]=value;},
     append(...items){this.children.push(...items);}
   });
+  let hour=18;
   const context=vm.createContext({Date,Intl,model:synthetic,state,
     today:()=> '2026-10-26',now:()=>Date.parse('2026-10-26T18:00:00Z'),
+    businessHour:()=>hour,
     document:{createElement:element},
     button:(label,click)=>({tag:'button',label,click}),go:view=>navigation.push(view),
     allTasks:()=>currentTasks,
     __moondogFreshness:{sourceFreshness:()=>health}
   });
+  vm.runInContext(fs.readFileSync(path.join(__dirname,'../assets/freshness.js'),'utf8'),context);
   vm.runInContext(fs.readFileSync(path.join(__dirname,'../assets/daily-engine.js'),'utf8'),context);
   vm.runInContext('this.engine=MoonDogDailyEngine;',context);
   vm.runInContext(app.slice(start,end)+';this.pace=verifiedGrossPaceDirection;'+
     'this.deferred=managerDeferredCount;this.renderEvidence=renderManagerEvidence;',context);
-  return {context,state,synthetic,navigation,currentTasks,setHealth:value=>{health=value;},element};
+  return {context,state,synthetic,navigation,currentTasks,setHealth:value=>{health=value;},setHour:value=>{hour=value;},element};
 }
 
 test('Home improvement is derived only from comparable, validated, current SAPR periods',()=>{
@@ -50,6 +53,16 @@ test('Home improvement is derived only from comparable, validated, current SAPR 
   assert.match(h.context.pace(),/No verified improvement/);
   h.synthetic.performance.snapshots.current.validation.finalTotalsVerified=false;
   assert.match(h.context.pace(),/not verified/i);
+});
+
+test('Home CP gross pace shares the SAPR half-day basis during an in-progress operating day',()=>{
+  const h=harness();
+  const {early,current}=h.synthetic.performance.snapshots;
+  early.periodEnd='2026-10-23';early.saprDaysCompleted=10;early.store.cpGross=10000;
+  current.saprDaysCompleted=12;current.store.cpGross=11600;
+  h.setHour(10);
+  assert.match(h.context.pace(),/improved: \$1,000 to \$1,009/,
+    'the in-progress current report uses 11.5 working days, matching the Performance and Meeting projection');
 });
 
 test('manager-deferral count matches live eligibility and invalidates changed source or escalation',()=>{
