@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
-"""Run the trusted public-history scanner against a pending Git delta.
+"""Run the trusted public-history scanner against staged or outgoing content.
 
-The scanner and its policy remain unchanged. A temporary bare Git directory
-contains one tree made from staged or outgoing file contents; its object store
-borrows the current repository's immutable objects.
+The scanner and its policy remain unchanged. Temporary bare repositories borrow
+immutable source objects and contain only synthetic preflight refs.
 """
 
 from __future__ import annotations
@@ -144,18 +143,99 @@ def scan_entries(entries: list[bytes]) -> tuple[bool, str]:
 
 
 def scan_history(base: str, head: str) -> tuple[bool, str]:
-    if not re.fullmatch(r"[0-9a-fA-F]{40}", head):
+    resolved: list[str] = []
+    for ref in (base, head):
+        revision = git(["rev-parse", "--verify", "--end-of-options", f"{ref}^{{commit}}"])
+        if revision.returncode != 0:
+            return False, "Cannot identify the outgoing commit history."
+        resolved.append(revision.stdout.decode("ascii", "replace").strip())
+    base, head = resolved
+    if not re.fullmatch(r"[0-9a-fA-F]{40}", base) or not re.fullmatch(r"[0-9a-fA-F]{40}", head):
         return False, "Cannot identify the outgoing commit history."
     if git(["merge-base", "--is-ancestor", base, head]).returncode != 0:
         return False, "Cannot establish the outgoing commit history."
+    commits = git(["rev-list", "--reverse", f"{base}..{head}"])
+    if commits.returncode != 0:
+        return False, "Cannot enumerate outgoing commits."
+    outgoing: list[tuple[str, str | None, bytes]] = []
+    for commit_oid in commits.stdout.decode("ascii", "replace").splitlines():
+        commit = git(["cat-file", "commit", commit_oid])
+        if commit.returncode != 0:
+            return False, "Cannot inspect outgoing commit content."
+        headers, separator, message = commit.stdout.partition(b"\n\n")
+        tree_line = next((line for line in headers.splitlines() if line.startswith(b"tree ")), None)
+        if not separator or tree_line is None:
+            return False, "Cannot parse outgoing commit content."
+        parent_line = next((line for line in headers.splitlines() if line.startswith(b"parent ")), None)
+        parent = parent_line[7:].decode("ascii", "replace") if parent_line else None
+        if parent and not re.fullmatch(r"[0-9a-fA-F]{40}", parent):
+            return False, "Cannot identify an outgoing commit parent."
+        outgoing.append((commit_oid, parent, message))
     with tempfile.TemporaryDirectory(prefix="moondog-public-history-") as temp:
         _, env, error = create_scan_repository(temp)
         if error or env is None:
             return False, error or "Cannot create the temporary public-content scan."
         env.pop("GITHUB_STEP_SUMMARY", None)
         env.pop("PUBLIC_HISTORY_AUDIT_STATUS", None)
-        if git(["update-ref", "refs/heads/preflight", head], env=env).returncode != 0:
-            return False, "Cannot pin the outgoing commit history for scanning."
+        empty_blob = git(["hash-object", "-w", "--stdin"], env=env, input_bytes=b"")
+        if empty_blob.returncode != 0:
+            return False, "Cannot initialize the outgoing-content scan."
+        empty_oid = empty_blob.stdout.strip()
+        entries: list[bytes] = []
+        for commit_oid, parent, message in outgoing:
+            if parent:
+                changed = git(["diff-tree", "--no-commit-id", "--name-only", "-r", "-z", parent, commit_oid])
+            else:
+                changed = git(["diff-tree", "--root", "--no-commit-id", "--name-only", "-r", "-z", commit_oid])
+            if changed.returncode != 0:
+                return False, "Cannot enumerate outgoing file changes."
+            paths = [path for path in changed.stdout.split(b"\0") if path]
+            for path in paths:
+                pathspec = ":(literal)" + os.fsdecode(path)
+                snapshot = git(["ls-tree", "-r", "-z", "--full-tree", commit_oid, "--", pathspec])
+                if snapshot.returncode != 0:
+                    return False, "Cannot inspect an outgoing file version."
+                rows = [row for row in snapshot.stdout.split(b"\0") if row]
+                if not rows:
+                    entries.append(b"100644 " + empty_oid + b" 0\tpreflight-history/" + commit_oid.encode("ascii") + b"/" + path + b"\0")
+                for row in rows:
+                    metadata, separator, original_path = row.partition(b"\t")
+                    fields = metadata.split()
+                    if not separator or len(fields) != 3:
+                        return False, "Cannot parse an outgoing file version."
+                    mode, object_type, oid = fields
+                    if object_type != b"blob" or mode == b"160000":
+                        return False, "Submodule or non-blob changes require manual privacy review."
+                    staged_path = b"preflight-history/" + commit_oid.encode("ascii") + b"/" + original_path
+                    entries.append(mode + b" " + oid + b" 0\t" + staged_path + b"\0")
+            message_blob = git(["hash-object", "-w", "--stdin"], env=env, input_bytes=message)
+            if message_blob.returncode != 0:
+                return False, "Cannot prepare an outgoing commit message for scanning."
+            message_path = b"preflight-messages/" + commit_oid.encode("ascii")
+            entries.append(b"100644 " + message_blob.stdout.strip() + b" 0\t" + message_path + b"\0")
+
+        if git(["read-tree", "--empty"], env=env).returncode != 0:
+            return False, "Cannot initialize the outgoing-content scan."
+        if git(["update-index", "-z", "--index-info"], env=env, input_bytes=b"".join(entries)).returncode != 0:
+            return False, "Cannot assemble outgoing content for scanning."
+        tree = git(["write-tree"], env=env)
+        if tree.returncode != 0:
+            return False, "Cannot write the outgoing-content scan tree."
+        commit_env = env.copy()
+        commit_env.pop("GIT_INDEX_FILE", None)
+        commit_env.update({
+            "GIT_AUTHOR_NAME": "Synthetic public preflight",
+            "GIT_AUTHOR_EMAIL": "public-preflight@example.com",
+            "GIT_AUTHOR_DATE": "1700000000 +0000",
+            "GIT_COMMITTER_NAME": "Synthetic public preflight",
+            "GIT_COMMITTER_EMAIL": "public-preflight@example.com",
+            "GIT_COMMITTER_DATE": "1700000000 +0000",
+        })
+        preflight = git(["commit-tree", tree.stdout.decode("ascii").strip(), "-m", "Outgoing content preflight"], env=commit_env)
+        if preflight.returncode != 0:
+            return False, "Cannot prepare outgoing content for scanning."
+        if git(["update-ref", "refs/heads/preflight", preflight.stdout.decode("ascii", "replace").strip()], env=env).returncode != 0:
+            return False, "Cannot pin outgoing content for scanning."
         env.pop("GIT_INDEX_FILE", None)
         return run_audit(env)
 

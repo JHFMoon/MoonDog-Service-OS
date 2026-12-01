@@ -3,6 +3,9 @@
 from __future__ import annotations
 
 import sys
+import shutil
+import subprocess
+import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -115,6 +118,47 @@ class PushGuardTests(unittest.TestCase):
         ok, message = evaluate(private_email, safe_email)
         self.assertFalse(ok)
         self.assertNotIn(private_email, message)
+
+
+class HistoryScanTests(unittest.TestCase):
+    def test_scans_replaced_file_versions_without_revealing_matches(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="moondog-synthetic-history-") as temp:
+            repo = Path(temp)
+            scripts = repo / "scripts"
+            scripts.mkdir()
+            shutil.copy2(ROOT / "scripts" / "scan_public_git_delta.py", scripts)
+            shutil.copy2(ROOT / "scripts" / "audit_public_git_history.py", scripts)
+
+            def git(*args: str) -> subprocess.CompletedProcess[bytes]:
+                return subprocess.run(["git", *args], cwd=repo, capture_output=True, check=False)
+
+            self.assertEqual(git("init", "--quiet").returncode, 0)
+            self.assertEqual(git("config", "user.name", "synthetic-login").returncode, 0)
+            self.assertEqual(
+                git("config", "user.email", "synthetic-login@users.noreply.github.com").returncode, 0
+            )
+            self.assertEqual(git("commit", "--allow-empty", "-m", "synthetic baseline").returncode, 0)
+            base = git("rev-parse", "HEAD").stdout.decode().strip()
+
+            fixture = "synthetic-owner" + "@" + "example.test"
+            (repo / "synthetic-report.txt").write_text("Synthetic fixture " + fixture + "\n")
+            self.assertEqual(git("add", "synthetic-report.txt").returncode, 0)
+            self.assertEqual(git("commit", "-m", "synthetic introduce fixture").returncode, 0)
+            (repo / "synthetic-report.txt").write_text("Synthetic replacement\n")
+            self.assertEqual(git("add", "synthetic-report.txt").returncode, 0)
+            self.assertEqual(git("commit", "-m", "synthetic replace fixture").returncode, 0)
+            head = git("rev-parse", "HEAD").stdout.decode().strip()
+
+            scan = subprocess.run(
+                [sys.executable, str(scripts / "scan_public_git_delta.py"), "range", base, head],
+                cwd=repo,
+                capture_output=True,
+                check=False,
+            )
+            diagnostics = scan.stdout + scan.stderr
+            self.assertNotEqual(scan.returncode, 0)
+            self.assertIn(b"email_address", diagnostics)
+            self.assertNotIn(fixture.encode(), diagnostics)
 
 
 if __name__ == "__main__":
