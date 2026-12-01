@@ -293,6 +293,10 @@ try{
   });
   saprWorkbookBytes=Buffer.from(sourceBytes);
   await page.locator('#dailyTools input[type=file]').setInputFiles({name:'synthetic-sapr.xlsx',mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',buffer:saprWorkbookBytes});
+  // Performance is lazily rendered only while its view is active. Navigate
+  // there before waiting for the period that the import should populate.
+  await page.getByRole('button',{name:'Advisor Performance',exact:true}).click();
+  await page.locator('#view-performance.active').waitFor({state:'visible',timeout:30000});
   await page.waitForFunction(()=>document.querySelector('#performancePeriod').textContent.includes('2026'),{},{timeout:30000});
   await settledSnapshot(page);assertOperational(await readOperational(page));
   await page.getByRole('button',{name:'Tools',exact:true}).click();

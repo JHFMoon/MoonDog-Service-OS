@@ -24,3 +24,14 @@ test('browser predicate failures are not silently retried',async()=>{
  await assert.rejects(f.wait(async()=>{throw Error('real browser read failed');},null,{timeout:20,polling:10}),/real browser read failed/);
  assert.equal(f.evaluations(),1);assert.deepEqual(f.delays,[]);
 });
+
+test('SAPR import activates the lazy Performance view before waiting for its report period',()=>{
+ const upload=source.indexOf("setInputFiles({name:'synthetic-sapr.xlsx'");
+ const period=source.indexOf("await page.waitForFunction(()=>document.querySelector('#performancePeriod').textContent.includes('2026')",upload);
+ assert.ok(upload>=0&&period>upload,'Synthetic SAPR upload and period readiness wait must be present');
+ const afterUpload=source.slice(upload,period);
+ const activate=afterUpload.indexOf("await page.getByRole('button',{name:'Advisor Performance',exact:true}).click();");
+ const visible=afterUpload.indexOf("await page.locator('#view-performance.active').waitFor({state:'visible',timeout:30000});");
+ assert.ok(activate>=0&&visible>activate,
+  'Activate the lazily rendered Performance view and wait for it before reading imported period state');
+});
