@@ -29,6 +29,7 @@ const row=(store,created,appt,interaction="SERVICE_REMINDER")=>{
 function fixture(rows,opts={}){
   const sourceRows=[columns,...rows];
   const removedSources=[];
+  const history=[];
   let durable={};
   const model={operationalMetrics:{},settings:{}};
   const ctx={
@@ -60,7 +61,7 @@ function fixture(rows,opts={}){
     advisorDisplayName:x=>String(x),
     writeJson:async(_path,value)=>{durable=structuredClone(value);},
     readJson:async()=>structuredClone(durable),
-    addHistory:async()=>{},
+    addHistory:async(type,message,details)=>history.push({type,message,details}),
     removeSourceEntry:async name=>removedSources.push(name),
     ensurePreviousMonthSummary:async()=>{},renderAll:()=>{}
   };
@@ -75,7 +76,7 @@ function fixture(rows,opts={}){
     import:(deleteAfterSuccess=false,name="synthetic-appointments.xlsx")=>ctx.importManagerSource(name,"appointment-activity",[],deleteAfterSuccess),
     importSor:(deleteAfterSuccess=false,name="synthetic-sor.xlsx")=>ctx.importManagerSource(name,"sor",[],deleteAfterSuccess),
     setSorSnapshot(value){opts.sorSnapshot=value;},setLastModified(value){opts.lastModified=value;},
-    setRows(rows){sourceRows.splice(0,sourceRows.length,columns,...rows);},setDurable(value){durable=value;},removed:()=>removedSources.slice(),ctx,model,durable:()=>durable};
+    setRows(rows){sourceRows.splice(0,sourceRows.length,columns,...rows);},setDurable(value){durable=value;},removed:()=>removedSources.slice(),history,ctx,model,durable:()=>durable};
 }
 test("private Appointment Activity layout maps a renamed sheet, header row, aliases and reordered columns through the production parser",async()=>{
   const headers=["Narrative","Activity Date","Store","Scheduled Time","Created","Interaction Type","Appointment Day","Private Customer"];
@@ -178,6 +179,11 @@ test("import persists individually scoped daily observations and one overall agg
   assert.equal(family.dailySnapshots[one].dailyCounts,undefined,"Per-day snapshots must not clone all other days");
   assert.equal(family.dailySnapshots[serialDate(46311)],undefined,"Do not manufacture zero activity");
   assert.equal(family.snapshots[two].rowCount,2);
+  assert.equal(f.history[0].type,"appointment-activity-import");
+  assert.equal(f.history[0].details.importedAt,family.snapshots[two].importedAt,
+    "audit history retains when the Appointment Activity snapshot was imported");
+  assert.equal(f.history[0].details.sourceModifiedAt,family.snapshots[two].sourceModifiedAt,
+    "audit history retains source file time separately from the report period");
 });
 
 test("shared report comparison ignores derived metadata and canonicalizes maps for every guarded family",()=>{
