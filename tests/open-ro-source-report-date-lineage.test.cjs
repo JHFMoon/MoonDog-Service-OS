@@ -46,7 +46,7 @@ function fixture(rows) {
     legacyReport: () => null,
     findTable: () => ({ sheetName: "Synthetic", rows: [["SYN-601", "Working"]] }),
     rawRecord: () => ({ ...imported[0] }),
-    verifyCompleteRoImport: async () => ({ verified: true, sha256: "a".repeat(64) }),
+    verifyCompleteRoImport: async () => ({ verified: true, sha256: "a".repeat(64), verification: "explicit-local-source-review; unsigned" }),
     reconcileRecordSourceIdentity() {},
     now: () => "2026-10-26T12:00:00.000Z",
     mergeCompleteOpenRoRecords: incoming => ({
@@ -102,6 +102,10 @@ test("explicit Open RO report date survives source persistence and import audit 
   assert.equal(event.type, "source-import");
   assert.equal(event.details.reportDate, "2026-10-21",
     "the durable source-import audit records the report date rather than import/file time");
+  assert.equal(event.details.sourceSha256, "a".repeat(64),
+    "the source-import audit retains the digest verified before commit");
+  assert.equal(event.details.verification, "explicit-local-source-review; unsigned",
+    "the source-import audit retains the verification authority");
   assert.equal(event.details.importedAt, source.importedAt,
     "the durable source-import audit records when this file was accepted");
   assert.equal(event.details.sourceModifiedAt, source.sourceModifiedAt,

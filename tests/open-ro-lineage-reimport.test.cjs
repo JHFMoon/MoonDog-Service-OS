@@ -142,7 +142,7 @@ test("verified backup restore keeps manager-owned RO lineage authoritative throu
         reviewDate:"2026-10-27",communication:"Updated",note:"Synthetic backed-up plan",
         manualAnnotation:"Synthetic manager recovery marker",updatedAt:"2026-10-26T08:55:00.000Z"}
     }],
-    closedRecords:[],source:{fileName:"synthetic-open-ro-backup.xlsx",importedAt:"2026-10-26T08:50:00.000Z"}
+    closedRecords:[],source:{fileName:"synthetic-open-ro-backup.xlsx",reportDate:"2026-10-25",importedAt:"2026-10-26T08:50:00.000Z",sourceModifiedAt:"2026-10-26T08:45:00.000Z",format:"synthetic-xlsx",sha256:"b".repeat(64),verification:"explicit-local-source-review; unsigned"}
   };
   const liveState={
     schemaVersion:1,updatedAt:"2026-10-26T10:00:00.000Z",
@@ -274,6 +274,10 @@ test("verified backup restore keeps manager-owned RO lineage authoritative throu
   assert.deepEqual(restored.records[0].management,manualState.records[0].management,
     "the real verified restore path rehydrates all manager-owned fields from the selected backup");
   assert.equal(restored.source.fileName,"synthetic-open-ro-backup.xlsx");
+  assert.equal(restored.source.sha256,"b".repeat(64),
+    "the real restore path preserves the verified source digest with the manager-owned record");
+  assert.equal(restored.source.verification,"explicit-local-source-review; unsigned",
+    "the real restore path preserves source verification authority");
   assert.equal(restored.records[0].management.ownerAssignmentSource,"manager-cleared",
     "durable restore retains explicit manager-cleared owner authority");
   // The production backup restore must replace ALL canonical report families,
