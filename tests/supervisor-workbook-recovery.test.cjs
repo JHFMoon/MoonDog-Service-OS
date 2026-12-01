@@ -352,3 +352,54 @@ test("returned workbook keeps advisor commitments unchanged when state persisten
   assert.equal(record.management.reviewDate, "2026-10-20");
   assert.deepEqual(events, ["stale", "backup", "state"]);
 });
+
+test("returned workbook history shares the durable manager-update timestamp", async () => {
+  const events = [], record = {
+    id: "synthetic-ro", ro: "RO-SYNTHETIC", management: {
+      statusId: "waiting", status: "Waiting", nextAction: "Prior action", reviewDate: "2026-10-20",
+      communication: "Not contacted", owner: "Synthetic advisor", note: "Prior note", updatedAt: "baseline"
+    }
+  };
+  const initialState = { records: [record], reviewQueue: [], updatedAt: "prior" };
+  const row = {
+    "__MoonDog RO ID": record.id, RO: record.ro, "Management status": "In Progress",
+    "__MoonDog Status ID": "working", "Next action": "New action", "Commitment date": "2026-10-22",
+    "Customer communication": "Contacted", Owner: "Synthetic advisor", "Update note": "New note",
+    "__MoonDog Last Update": "baseline"
+  };
+  const context = load(`${returnedImport}\nglobalThis.importReturned = importReturnedWorkbookUnlocked;`, {
+    model: { state: initialState, recovery: {} },
+    STATE_PATH: ["data", "state.json"],
+    RETURN_ID_HEADER: "__MoonDog RO ID",
+    RETURN_BASELINE_HEADER: "__MoonDog Last Update",
+    RETURN_STATUS_ID_HEADER: "__MoonDog Status ID",
+    ui: { sourceSelect: { value: "synthetic-return.xlsx" } }, status() {},
+    sourceFileHandle: async () => ({ getFile: async () => ({ arrayBuffer: async () => new ArrayBuffer(1) }) }),
+    XLSX: { read: () => ({ SheetNames: ["Synthetic Advisor"], Sheets: { "Synthetic Advisor": {} } }), utils: { sheet_to_json: () => [row] } },
+    workbookHasReturnSchema: () => true,
+    validateReturnedWorkbookIssuance: async () => {},
+    validateReturnedWorkbookFreshness() {},
+    markSupervisorWorkbookStale: async () => events.push("stale"),
+    backupState: async () => events.push("backup"),
+    writeJson: async (_path, next) => { events.push("state"); context.model.state = next; },
+    addHistory: async (type, summary, details) => events.push({ type, summary, details }),
+    generateWorkbookUnlocked: async () => events.push("workbook"),
+    renderAll() {},
+    text: (value) => String(value ?? ""),
+    now: () => "2026-10-17T12:00:00.000Z",
+    resolveStatusId: (status, hidden) => hidden || status,
+    statusById: (id) => ({ name: id === "working" ? "In Progress" : id }),
+    workbookDate: (value) => value,
+    normalizeCommunication: (value) => value,
+    COMMUNICATION_STATUSES: ["Contacted", "Not contacted"],
+    isClosedManagement: () => false
+  });
+  await context.importReturned("synthetic-return.xlsx");
+  const savedRecord = context.model.state.records[0];
+  const history = events.find(event => typeof event === "object" && event.type === "returned-workbook-import");
+  assert.ok(history);
+  assert.equal(history.details.importedAt, context.model.state.updatedAt,
+    "history must share the commit timestamp for imported manager edits");
+  assert.equal(savedRecord.management.updatedAt, context.model.state.updatedAt,
+    "the manager edit and Workspace snapshot use the same transaction timestamp");
+});

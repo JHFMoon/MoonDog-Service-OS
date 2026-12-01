@@ -4863,11 +4863,12 @@
         if (reason) questions.push({ id, sheetName, row: rowIndex + 2, ro: record.ro, advisor: record.advisor, reason, proposed }); else clearUpdates.push({ record, proposed });
     });
     await backupState("before-returned-workbook");
+    const importedAt=now();
     const managementUpdates=new Map();
-    clearUpdates.forEach(({ record, proposed }) => { managementUpdates.set(record.id,{ ...record.management, ...proposed, clarification: null, updatedAt: now() }); });
-    questions.filter((item) => item.id && byId.has(item.id)).forEach((item) => { const current=managementUpdates.get(item.id)||byId.get(item.id).management;managementUpdates.set(item.id,{...current,clarification:{ sourceFile: name, flaggedAt: now(), reason: item.reason, proposed: item.proposed || null }}); });
-    const nextState={...model.state,records:model.state.records.map((record)=>managementUpdates.has(record.id)?{...record,management:managementUpdates.get(record.id)}:record),reviewQueue:questions.filter((item) => !item.id || !byId.has(item.id)).slice(-250),updatedAt:now()};
-    await writeJson(STATE_PATH,nextState);model.state=nextState;await addHistory("returned-workbook-import", `Processed returned workbook ${name}`, { fileName: name, applied: clearUpdates.length, questions: questions.length }); await generateWorkbookUnlocked(false); renderAll();
+    clearUpdates.forEach(({ record, proposed }) => { managementUpdates.set(record.id,{ ...record.management, ...proposed, clarification: null, updatedAt: importedAt }); });
+    questions.filter((item) => item.id && byId.has(item.id)).forEach((item) => { const current=managementUpdates.get(item.id)||byId.get(item.id).management;managementUpdates.set(item.id,{...current,clarification:{ sourceFile: name, flaggedAt: importedAt, reason: item.reason, proposed: item.proposed || null }}); });
+    const nextState={...model.state,records:model.state.records.map((record)=>managementUpdates.has(record.id)?{...record,management:managementUpdates.get(record.id)}:record),reviewQueue:questions.filter((item) => !item.id || !byId.has(item.id)).slice(-250),updatedAt:importedAt};
+    await writeJson(STATE_PATH,nextState);model.state=nextState;await addHistory("returned-workbook-import", `Processed returned workbook ${name}`, { fileName: name, importedAt, applied: clearUpdates.length, questions: questions.length }); await generateWorkbookUnlocked(false); renderAll();
     if (deleteAfterSuccess) { await removeSourceEntry(name); await addHistory("source-deleted", `Deleted processed returned workbook ${name}`, { fileName: name, retainedAuditCopy: false }); }
     status(`${clearUpdates.length} clear advisor update${clearUpdates.length === 1 ? " was" : "s were"} applied.${questions.length ? ` ${questions.length} item${questions.length === 1 ? " was" : "s were"} flagged to ask in person.` : " No clarification was needed."}`, questions.length ? "info" : "success");
   }
