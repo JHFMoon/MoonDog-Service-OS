@@ -159,6 +159,10 @@ test("reviewed standalone Appointments Created retains its destination-only conf
   assert.equal(observed.durable.supplementalReports.snapshots["created-2026-11-04"].sourceStoreConfidence,"configured-destination-only");
   assert.equal(observed.kind,"supplemental-report-import");
   assert.equal(observed.details.sourceStoreConfidence,"configured-destination-only");
+  assert.equal(observed.details.importedAt,durable.supplementalReports.snapshots["created-2026-11-04"].importedAt,
+    "history must retain the exact import timestamp of the durable supplemental snapshot");
+  assert.equal(observed.details.sourceModifiedAt,durable.supplementalReports.snapshots["created-2026-11-04"].sourceModifiedAt,
+    "history must retain the source file timestamp separately from import time");
 });
 
 test("Next Appointments and standalone summary cannot use an unnamed destination store",async()=>{
