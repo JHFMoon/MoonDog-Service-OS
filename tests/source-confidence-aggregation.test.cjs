@@ -312,3 +312,21 @@ test("production metric evidence suppresses zero when only temporarily unavailab
   assert.equal(blocked.status,"temporarily-unavailable");
   assert.equal(blocked.source,"CSI");
 });
+
+test("compact metric confidence labels preserve blocked source-integrity states",()=>{
+  const start=app.indexOf("  function metricEvidenceText(");
+  const end=app.indexOf("\n  function ",start+3);
+  assert.ok(start>=0&&end>start,"production metric confidence formatter exists");
+  const context=vm.createContext({});
+  vm.runInContext(app.slice(start,end)+"\nthis.metricEvidenceText=metricEvidenceText;",context);
+  const cases={
+    conflicting:"SOURCE CONFLICT · REVIEW REQUIRED",
+    unsupported:"UNSUPPORTED SOURCE · REVIEW REQUIRED",
+    invalid:"INVALID SOURCE · REVIEW REQUIRED",
+    unverified:"UNVERIFIED SOURCE"
+  };
+  for(const [status,label] of Object.entries(cases)){
+    assert.equal(context.metricEvidenceText({status,verified:false},true),label,status+" must remain distinguishable from missing data");
+  }
+  assert.equal(context.metricEvidenceText({status:"missing-source",verified:false},true),"MISSING SOURCE");
+});
