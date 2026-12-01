@@ -54,14 +54,14 @@ function fixture(options={}){
     zip:{file:p=>({async:async()=>new Uint8Array(incoming.get(p.slice("payload/".length)))})}
   };
   const actions=[],diagnostics=[],model={settings:{store:{name:"Synthetic Store",code:"9001"}},recovery:{status:"Ready",lastRestore:{sourceFile:"previous.zip"}}};
-  let disabled=0,historyStarted=0,safetyExists=false;
+  let disabled=0,historyStarted=0,safetyExists=false,tamperSafety=false;
   const context=vm.createContext({
     BACKUP_FILES:Object.fromEntries(keys.map(p=>[p,()=>null])),Date,crypto:{randomUUID:()=> "123e4567-e89b-42d3-a456-426614174000"},RECOVERY_PATH:["data","recovery.json"],
     model,ui:{restoreBackupSelect:{value:"source.zip"}},
     readFileBytes:async parts=>{
       const p=parts.join("/");
       if(p==="backups/source.zip")return encode("source");
-      if(p==="backups/safety.zip")return encode("safety");
+      if(p==="backups/safety.zip")return encode(tamperSafety?"synthetic-tampered-safety":"safety");
       if(!files.has(p))throw missing();
       return new Uint8Array(files.get(p));
     },
@@ -115,7 +115,7 @@ function fixture(options={}){
       actions.push(["restore-marker-removed"]);files.delete(p);
     }},
     writeAuthority:{
-      beginRestore:async restoreId=>{actions.push(["restore-begun",restoreId]);},
+      beginRestore:async restoreId=>{actions.push(["restore-begun",restoreId]);tamperSafety=Boolean(options.afterBeginRestore);},
       endRestore:()=>actions.push(["restore-ended"]),
       disable:()=>{disabled++;actions.push(["read-only"]);}
     },
@@ -137,6 +137,17 @@ function fixture(options={}){
     incoming
   };
 }
+
+test("safety backup changed after validation stops before restore marker or operational writes",async()=>{
+  const f=fixture({afterBeginRestore:true});
+  await assert.rejects(f.restore(),/safety backup changed after validation.*before changing operational files/i);
+  assert.equal(JSON.parse(decode(f.files.get(keys[0]))).records[0].id,"old");
+  assert.equal(JSON.parse(decode(f.files.get(keys[1]))).store.name,"Synthetic Store");
+  assert.equal(f.files.has("data/restore-in-progress.json"),false);
+  assert.equal(f.actions.filter(([action])=>action==="write").length,0);
+  assert.equal(f.disabled,0);
+  assert.equal(f.model.recovery.status,"Restore stopped before changing operational files");
+});
 
 test("an external writer changing a later file after preflight is never overwritten or blindly rolled back",async()=>{
   const f=fixture({afterWrite:(p,files)=>{

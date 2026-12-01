@@ -8436,7 +8436,9 @@ function ensureUnifiedMeetingShell() { const view = document.querySelector("#vie
     model.recovery.status="Creating restore safety backup";
     renderRecovery();
     const safety=await writeValidatedBackup(`Safety backup before restoring ${name}`,"MoonDog Restore Safety");
-    const safetySnapshot=await validateBackupBytes(await readFileBytes(safety.path.split("/")));
+    const safetyBytes=await readFileBytes(safety.path.split("/"));
+    const safetyArchiveSha256=await sha256(safetyBytes);
+    const safetySnapshot=await validateBackupBytes(safetyBytes);
     try{await preflightRestoreState(safetySnapshot);}
     catch(error){
       model.recovery.status="Restore stopped before changing operational files";
@@ -8449,6 +8451,8 @@ function ensureUnifiedMeetingShell() { const view = document.querySelector("#vie
     const restoreId=crypto.randomUUID();
     try{
       await writeAuthority.beginRestore(restoreId);
+      if(await sha256(await readFileBytes(safety.path.split("/")))!==safetyArchiveSha256)
+        throw new Error("Restore safety backup changed after validation; restore stopped before changing operational files.");
       // Persist an unmistakable interrupted-restore marker BEFORE touching any
       // operational file. Other tabs and reconnects must refuse edits until
       // the complete restore and its audit finish successfully.
