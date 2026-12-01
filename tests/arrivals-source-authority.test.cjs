@@ -14,6 +14,7 @@ function extract(first, last) {
   return app.slice(start, end);
 }
 const source = extract('  function isAppointmentPdf(signature)', '\n') +
+  '\n' + extract('  function comparableAppointmentSource(', '\n  async function scanAppointmentFiles(') +
   '\n' + extract('  async function importAppointmentFile(', '\n  let arrivalStatusWriteBusy');
 
 const sdlParser = extract('  function parseAppointments(bytes, date)', '  async function importAppointmentFile(');
@@ -25,9 +26,11 @@ const sdlRows = [
   ['08:00', 'Synthetic Guest', 'SHARED', 'SYN-CUSTOMER', '2025', 'Synthetic', 'Synthetic visit'],
 ];
 
-function fixture({ approved, picked = false, format = 'pdf', realParser = false, storeCode = 'SYN-B' } = {}) {
+function fixture({ approved, picked = false, format = 'pdf', realParser = false, storeCode = 'SYN-B',
+  existing = null, incoming = [{ id: 'synthetic-id', advisorCode: 'SHARED' }], replacementApproved = false,
+  failSnapshot = false } = {}) {
   const payload = new TextEncoder().encode(format === 'pdf' ? '%PDF-SYNTHETIC' : 'SYNTHETIC-XLSX');
-  const original = { days: {} };
+  const original = { days: existing ? { [date]: structuredClone(existing) } : {} };
   const model = {
     root: {},
     settings: { store: { code: storeCode, name: storeCode === 'SYN-B' ? 'Synthetic BMW' : 'Synthetic Dodge' } },
@@ -36,7 +39,7 @@ function fixture({ approved, picked = false, format = 'pdf', realParser = false,
   const name = 'synthetic.' + format;
   const calls = [];
   const prompts = [];
-  let durable;
+  let durable = structuredClone(original);
   const context = vm.createContext({
     model, ui: { status: { textContent: '' } },
     dailyPickedSources: new Map(picked ? [[name, {}]] : []),
@@ -57,14 +60,20 @@ function fixture({ approved, picked = false, format = 'pdf', realParser = false,
     },
     text: value => String(value ?? ''), ARRIVAL_ADVISOR_NAMES: { SHARED: 'Synthetic Advisor' },
     visitSummary: value => value, timeMinutes: () => 480,
-    parseAppointmentSource: async () => [{ id: 'synthetic-id', advisorCode: 'SHARED' }],
-    window: { confirm: message => { prompts.push(message); return prompts.length === 1 && approved; } },
+    parseAppointmentSource: async () => structuredClone(incoming),
+    window: { confirm: message => {
+      prompts.push(message);
+      return prompts.length === 1 ? Boolean(approved) : Boolean(replacementApproved);
+    } },
     structuredClone, stamp: () => 'synthetic', slug: value => value, now: () => '2026-11-04T16:00:00Z',
     APPOINTMENTS_PATH: ['data', 'appointments.json'],
     writeBytes: async () => calls.push('audit copy'),
     writeJson: async (target, value) => {
       calls.push(target.at(-1) === 'appointments.json' ? 'snapshot' : 'backup');
-      if (target.at(-1) === 'appointments.json') durable = structuredClone(value);
+      if (target.at(-1) === 'appointments.json') {
+        if (failSnapshot) throw new Error('Synthetic replacement write failure');
+        durable = structuredClone(value);
+      }
     },
     readJson: async () => durable,
     addHistory: async type => calls.push(type),
@@ -104,12 +113,69 @@ test('explicit review saves destination-only provenance before reconciling the I
   assert.deepEqual(f.calls, ['read', 'backup', 'audit copy', 'snapshot', 'appointments-import', 'ledger']);
 });
 
+test('different same-date Arrivals report requires an explicit replacement decision before writes', async () => {
+  const existing = { date, sourceFile: 'synthetic-saved-arrivals.xlsx', importedAt: '2026-11-04T15:00:00Z',
+    appointments: [{ id: 'synthetic-prior', arrivalStatus: 'Arrived', statusUpdatedAt: '2026-11-04T15:10:00Z' }] };
+  const f = fixture({ approved: true, picked: true, existing,
+    incoming: [{ id: 'synthetic-replacement', arrivalStatus: 'Scheduled' }], replacementApproved: false });
+  await assert.rejects(f.run(false), /Replacement canceled.*source were retained/);
+  assert.equal(f.prompts.length, 2, 'replacement requires a distinct confirmation after source/store/date review');
+  assert.match(f.prompts[1], /different Arrivals report/i);
+  assert.deepEqual(f.model.appointments, f.original, 'the saved report and manual arrival status remain authoritative');
+  assert.deepEqual(f.durable(), f.original, 'declining replacement performs no durable write');
+  assert.deepEqual(f.calls, ['read', 'appointments-import-failed']);
+});
+
+test('equivalent same-date Arrivals reimport verifies the saved snapshot without rewriting it', async () => {
+  const existing = { date, sourceFile: 'synthetic-saved-arrivals.xlsx', importedAt: '2026-11-04T15:00:00Z',
+    appointments: [{ id: 'synthetic-id', advisorCode: 'SHARED', guest: 'Synthetic Guest', request: 'Synthetic visit',
+      arrivalStatus: 'Arrived', statusUpdatedAt: '2026-11-04T15:10:00Z' }] };
+  const f = fixture({ approved: true, picked: true, existing,
+    incoming: [{ id: 'synthetic-id', advisorCode: 'SHARED', guest: 'Synthetic Guest', request: 'Synthetic visit',
+      arrivalStatus: 'Scheduled' }] });
+  const result = await f.run(false);
+  assert.equal(result.duplicate, true);
+  assert.deepEqual(f.model.appointments, f.original, 'duplicate import retains the manager-entered arrival state and original lineage');
+  assert.deepEqual(f.durable(), f.original);
+  assert.deepEqual(f.calls, ['read', 'appointments-duplicate'], 'equivalent source performs no backup or rewrite');
+});
+
+test('confirmed same-date replacement retains manual arrival status for matching appointment identity', async () => {
+  const id = `appt-${date}-08:00-SYN-CUSTOMER-SHARED`;
+  const existing = { date, sourceFile: 'synthetic-old-arrivals.xlsx', importedAt: '2026-11-04T15:00:00Z',
+    appointments: [{ id, time: '08:00', customerNumber: 'SYN-CUSTOMER', guest: 'Synthetic Guest',
+      advisorCode: 'SHARED', advisor: 'Synthetic Advisor', vehicle: '2025 Synthetic', created: '',
+      request: 'Prior synthetic visit', summary: 'Prior synthetic visit', arrivalStatus: 'Arrived',
+      statusUpdatedAt: '2026-11-04T15:10:00Z' }] };
+  const f = fixture({ approved: true, replacementApproved: true, picked: true, format: 'xlsx', realParser: true, existing });
+  const result = await f.run(false);
+  assert.equal(result.saved, true);
+  assert.equal(f.prompts.length, 2);
+  assert.deepEqual(f.calls.slice(0, 4), ['read', 'backup', 'audit copy', 'snapshot']);
+  const replacement = f.durable().days[date].appointments[0];
+  assert.equal(replacement.id, id);
+  assert.equal(replacement.request, 'Synthetic visit', 'the confirmed source replacement refreshes report-owned facts');
+  assert.equal(replacement.arrivalStatus, 'Arrived', 'manual state is retained for the same appointment identity');
+  assert.equal(replacement.statusUpdatedAt, '2026-11-04T15:10:00Z');
+});
+
+test('failed confirmed replacement leaves the previous durable Arrivals snapshot authoritative', async () => {
+  const existing = { date, sourceFile: 'synthetic-saved-arrivals.xlsx', importedAt: '2026-11-04T15:00:00Z',
+    appointments: [{ id: 'synthetic-prior', arrivalStatus: 'Arrived', statusUpdatedAt: '2026-11-04T15:10:00Z' }] };
+  const f = fixture({ approved: true, replacementApproved: true, picked: true, existing, failSnapshot: true,
+    incoming: [{ id: 'synthetic-replacement', arrivalStatus: 'Scheduled' }] });
+  await assert.rejects(f.run(false), /Synthetic replacement write failure/);
+  assert.deepEqual(f.model.appointments, f.original, 'failed replacement restores the trusted in-memory snapshot');
+  assert.deepEqual(f.durable(), f.original, 'write rejection leaves the prior durable snapshot intact');
+  assert.deepEqual(f.calls, ['read', 'backup', 'audit copy', 'snapshot', 'appointments-import-failed']);
+});
+
 test('reviewed SDL rows survive durable reload while the same advisor ID cannot authorize another store', async () => {
   const local = fixture({ approved: true, picked: true, format: 'xlsx', realParser: true });
   const other = fixture({ approved: false, picked: true, format: 'xlsx', realParser: true, storeCode: 'SYN-A' });
   await local.run(false);
   await assert.rejects(other.run(false), /were not confirmed/);
-  assert.equal(other.durable(), undefined);
+  assert.deepEqual(other.durable(), other.original);
   assert.deepEqual(other.model.appointments.days, {});
 
   const appointments = JSON.parse(JSON.stringify(local.durable()));
