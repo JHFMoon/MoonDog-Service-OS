@@ -26,7 +26,7 @@ const retained = Object.freeze({
   technicians: []
 });
 
-function harness(latestFamily = () => null) {
+function harness(latestFamily = () => null, latestOperationalSnapshot = () => retained) {
   const grid = {
     items: [],
     replaceChildren() { this.items = []; },
@@ -45,7 +45,7 @@ function harness(latestFamily = () => null) {
       }
     },
     sourceExpectation: () => "recommended",
-    latestOperationalSnapshot: () => retained,
+    latestOperationalSnapshot,
     latestFamily,
     performanceFormat: () => "synthetic-value",
     businessTimeZone: () => "America/Los_Angeles",
@@ -78,7 +78,8 @@ test("each reference family keeps an explicitly absent selected source missing, 
 });
 
 test("Manager Intelligence cards display their own selected source lineage, not an unrelated global fallback", () => {
-  const { api, grid } = harness(key => key === "sor" ? retained : null);
+  const selected = key => key === "sor" ? retained : null;
+  const { api, grid } = harness(selected, selected);
   api.renderManagerIntelligence();
   assert.equal(grid.items.length, 5, "five production Manager Intelligence cards");
   const descriptions = grid.items.map(card => {

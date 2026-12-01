@@ -33,6 +33,11 @@ function fixture(snapshot, { sourceModifiedAt, rows }) {
     ui: { managerSourceGrid: managerGrid },
     document: { createElement: () => ({ className: "", textContent: "", children: [], append(...items) { this.children.push(...items); } }) },
     model,
+    latestOperationalSnapshot: family => {
+      const snapshots = model.operationalMetrics?.[family]?.snapshots || {};
+      const keys = Object.keys(snapshots).sort();
+      return keys.length ? snapshots[keys.at(-1)] : null;
+    },
     structuredClone,
     OPERATIONAL_METRICS_PATH: ["data", "operational-metrics.json"],
     localDateKey: value => value && typeof value.toISOString === "function" ? value.toISOString().slice(0, 10) : "2026-10-24",
@@ -50,7 +55,7 @@ function fixture(snapshot, { sourceModifiedAt, rows }) {
     pruneDatedSnapshots: value => value,
     writeJson: async (_path, value) => { durable = structuredClone(value); },
     readJson: async () => structuredClone(durable),
-    addHistory: async (type, message, details) => { history.push({ type, message, details }); },
+    addHistory: async (type, message, details) => { history.push({ at: "2026-10-24T18:00:00.000Z", type, message, details }); },
     removeSourceEntry: async () => { throw new Error("This regression never deletes its synthetic source."); },
     sourceFreshness: () => ({ status: "historical-valid", loaded: true,
       reportPeriodVerified: true, periodStart: "2026-10-01", periodEnd: "2026-10-31",
@@ -95,6 +100,12 @@ test("SOR report observation date survives production import, durable readback, 
   assert.equal(f.durable().sor.dailySnapshots["2026-10-20"].coverageDate, "2026-10-20");
   assert.equal(f.context.api.dailyEvidenceDate("sor", saved), "2026-10-20");
   assert.deepEqual(f.history.map(item => item.type), ["sor-import"]);
+  assert.equal(f.history[0].at, "2026-10-24T18:00:00.000Z",
+    "the Workspace history event retains the import timestamp");
+  assert.equal(f.history[0].details.coverageDate, "2026-10-20",
+    "history must retain the report observation date separately from the financial period");
+  assert.equal(f.history[0].details.sourceModifiedAt, "2026-10-24T18:00:00.000Z",
+    "history must keep the source file timestamp separate from its report date");
   f.context.renderManagerIntelligence();
   assert.equal(f.managerGrid.children.length, 5, "Home renders its source summaries from durable operational metrics");
   assert.match(renderedText(f.managerGrid.children[0]), /2026-10/,
