@@ -9065,6 +9065,9 @@ function ensureUnifiedMeetingShell() { const view = document.querySelector("#vie
       if(!Array.isArray(relative)||relative.length!==2||
           relative[0]!=="System Files"||relative[1]!=="Workspace")
         throw new Error("Fresh Installation cannot establish the exact Workspace boundary.");
+      if(model.applicationRoot!==installation||connectedNativeRoot!==installation||
+          model.root!==activeWorkspace||!writeAuthority.canWrite)
+        throw new Error("The installation identity or write authority changed during Fresh reset.");
       return workspace;
     };
     // This error is only emitted before the durable Fresh hold or ANY delete.
@@ -9170,19 +9173,35 @@ function ensureUnifiedMeetingShell() { const view = document.querySelector("#vie
             model.root!==activeWorkspace||!writeAuthority.canWrite)
           throw new Error("The installation identity or write authority changed during deletion.");
         mutated=true;
-        await workspace.removeEntry(name,{recursive:true});
+        try{await workspace.removeEntry(name,{recursive:true});}
+        catch(error){
+          if(error?.name!=="NotFoundError")throw error;
+          // OneDrive or another same-folder writer may remove the enumerated
+          // entry before this delete reaches it. Count that as complete only
+          // after rereading the selected Workspace and proving the name is
+          // absent; if it remains or cannot be enumerated, keep the recovery hold.
+          let stillPresent=false;
+          for await(const [remainingName] of workspace.entries())
+            if(remainingName===name){stillPresent=true;break;}
+          if(stillPresent||model.applicationRoot!==installation||
+              connectedNativeRoot!==installation||model.root!==activeWorkspace||
+              !writeAuthority.canWrite)throw error;
+        }
         onProgress({phase:"fresh",percent:null,label:"Removing selected store data",
           detail:"Deleting selected Workspace entries; keep this window open"});
       }
       for await(const _ of workspace.entries())
         throw new Error("Workspace was modified during deletion. Fresh reset cannot be verified.");
+      await assertSameInstallation();
       const data=await workspace.getDirectoryHandle("data",{create:true});
+      await assertSameInstallation();
       const fresh=freshProductState();
       fresh["data/current-state.json"].appVersion=verifiedInstall.version;
       const recovery={schemaVersion:1,lastSuccessfulConnectionAt:"",lastBackup:null,lastRestore:null,
         status:"Fresh installation requires Guided Setup"};
       const records={...fresh,"data/recovery.json":recovery};
       for(const [path,value] of Object.entries(records)){
+        await assertSameInstallation();
         const parts=path.split("/");
         if(parts.length!==2||parts[0]!=="data")throw new Error("Invalid fresh state path.");
         const file=await data.getFileHandle(parts[1],{create:true});
@@ -9191,6 +9210,7 @@ function ensureUnifiedMeetingShell() { const view = document.querySelector("#vie
         try{await stream.write(content);await stream.close();}
         catch(error){try{await stream.abort();}catch(_){}throw error;}
         const readback=JSON.parse(await(await file.getFile()).text());
+        await assertSameInstallation();
         if(JSON.stringify(readback)!==JSON.stringify(value))
           throw new Error("Fresh installation durable readback failed for "+path+".");
       }
@@ -9204,16 +9224,18 @@ function ensureUnifiedMeetingShell() { const view = document.querySelector("#vie
       const expectedNames=Object.keys(records).map(path=>path.split("/")[1]).sort();
       if(JSON.stringify(dataNames.sort())!==JSON.stringify(expectedNames))
         throw new Error("Fresh Workspace contains unexpected data or missing state files.");
-      [model.state,model.settings,model.appointments,model.performance,model.assignNext,
-        model.autoImport,model.operationalMetrics,model.meetingCycle]=Object.values(fresh);
-      model.recovery=recovery;
-      clearSourceAdapter();
       // Remove the hold only after every fresh-state file is read back and
       // every unexpected Workspace entry is rejected.
+      await assertSameInstallation();
       await system.removeEntry(FRESH_RESET_MARKER);
       try{await system.getFileHandle(FRESH_RESET_MARKER,{create:false});
         throw new Error("Fresh reset hold removal could not be verified.");
       }catch(error){if(error?.name!=="NotFoundError")throw error;}
+      await assertSameInstallation();
+      [model.state,model.settings,model.appointments,model.performance,model.assignNext,
+        model.autoImport,model.operationalMetrics,model.meetingCycle]=Object.values(fresh);
+      model.recovery=recovery;
+      clearSourceAdapter();
       markerWritten=false;
       onProgress({phase:"complete",percent:100,label:"Fresh Installation complete",
         detail:"Workspace removal and empty state readback verified"});

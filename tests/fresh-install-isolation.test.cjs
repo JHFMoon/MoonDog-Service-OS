@@ -203,6 +203,22 @@ test("interrupted removal is not reported as a clean installation, and the other
   assert.equal(h.events.includes("navigate:setup"),false);
 });
 
+test("a verified vanished Workspace entry does not turn Fresh into a false recovery failure",async()=>{
+  const h=await harness(),normal=h.wsB.removeEntry;
+  h.wsB.removeEntry=async(name,options)=>{
+    if(name==="backups"){
+      await normal(name,options);
+      throw missing();
+    }
+    return normal(name,options);
+  };
+  const result=await h.reset();
+  assert.equal(result.status,"fresh");
+  assert.deepEqual([...h.wsB.children.keys()], ["data"]);
+  assert.equal(await get(h.storeA,prefix+"backups/internal.zip"),"synthetic-private-backup");
+  assert.equal(h.events.includes("navigate:setup"),true);
+});
+
 test("declining the first warning leaves both installations entirely untouched",async()=>{
   const h=await harness();
   h.setConfirmResponses([false,true]);
@@ -290,6 +306,27 @@ test("write authority revoked mid-delete leaves the selected copy locked and oth
   assert.equal(deleted,1);
   assert.match(await get(h.storeB,"System Files/MOONDOG_FRESH_RESET_PENDING.json"),/"status":"incomplete"/);
   assert.equal(await get(h.storeA,prefix+"backups/internal.zip"),"synthetic-private-backup");
+  assert.equal(h.events.includes("navigate:setup"),false);
+});
+
+test("Workspace switch during clean-state creation keeps the reset hold and never claims Fresh",async()=>{
+  const h=await harness(),original=h.wsB.getDirectoryHandle;
+  const replacementWorkspace=await h.storeA.getDirectoryHandle("System Files").then(system=>system.getDirectoryHandle("Workspace"));
+  let switched=false;
+  h.wsB.getDirectoryHandle=async(name,options)=>{
+    const handle=await original(name,options);
+    if(name==="data"&&options?.create&&!switched){
+      switched=true;
+      h.context.connectedNativeRoot=h.storeA;
+      h.context.model.applicationRoot=h.storeA;
+      h.context.model.root=replacementWorkspace;
+    }
+    return handle;
+  };
+  await assert.rejects(h.reset(),/durable recovery hold/);
+  assert.equal(switched,true,"the synthetic reconnect occurs at the first post-deletion Workspace write");
+  assert.match(await get(h.storeB,"System Files/MOONDOG_FRESH_RESET_PENDING.json"),/"status":"incomplete"/);
+  assert.equal(JSON.parse(await get(h.storeA,prefix+"data/settings.json")).store.name,"SYNTHETIC-A");
   assert.equal(h.events.includes("navigate:setup"),false);
 });
 
