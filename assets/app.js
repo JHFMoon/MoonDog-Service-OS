@@ -4218,7 +4218,9 @@
        actual.followup.completedAt!==completed.followup.completedAt)throw new Error("Verified update follow-up receipt read-back failed.");
   }
   async function auditInstalledRuntimeLayout(root, catalog = HANDOFF_RUNTIME_PATHS) {
-    const report = { missing: 0, misplacedReports: 0, unexpectedRuntime: 0, scanned: 0, compatibilityIndexPresent: false, needsReview: false };
+    const maxEntries=10000;
+    const report = { missing: 0, misplacedReports: 0, unexpectedRuntime: 0, scanned: 0,
+      entriesInspected:0,inventoryLimitExceeded:false,compatibilityIndexPresent: false, needsReview: false };
     if (!root || !Array.isArray(catalog) || !catalog.length) throw new Error("Trusted runtime inventory is unavailable.");
     const safeSegments = (value) => value.split("/").every((part) => part && part !== "." && part !== "..");
     if (!catalog.every((name) => typeof name === "string" && safeSegments(name) && (name === "index.html" || name.startsWith("assets/") || name.startsWith("vendor/")))) {
@@ -4256,7 +4258,10 @@
     const reportFile = /\.(?:csv|xlsx?|pdf|docx?|zip)$/i;
     async function examine(folder, prefix) {
       if (!folder || typeof folder.entries !== "function") throw new Error("Folder listing unavailable during verified update layout check.");
+      if(report.inventoryLimitExceeded)return;
       for await (const [name, handle] of folder.entries()) {
+        if(report.entriesInspected>=maxEntries){report.inventoryLimitExceeded=true;return;}
+        report.entriesInspected++;
         if (handle.kind !== "file") continue;
         const location = prefix ? prefix + "/" + name : name;
         if (reportFile.test(name)) report.misplacedReports++;
@@ -4269,7 +4274,7 @@
     await examine(system, "");
     await examine(asset, "assets");
     await examine(vendor, "vendor");
-    report.needsReview = report.missing > 0 || report.misplacedReports > 0 || report.unexpectedRuntime > 0;
+    report.needsReview = report.inventoryLimitExceeded || report.missing > 0 || report.misplacedReports > 0 || report.unexpectedRuntime > 0;
     return report;
   }
 
@@ -4308,7 +4313,8 @@
       const layout=await auditInstalledRuntimeLayout(connectedApplicationRoot);
       if(!selectedRootStillCurrent())return;
       if(layout.needsReview){
-        recordDiagnostic("VERIFIED UPDATE LAYOUT","Needs review · missing "+layout.missing+" · out-of-place reports "+layout.misplacedReports+" · unexpected runtime files "+layout.unexpectedRuntime+". No files were changed; update receipt retained.");
+        const limit=layout.inventoryLimitExceeded?" · inventory inspection stopped at "+layout.entriesInspected+" entries":"";
+        recordDiagnostic("VERIFIED UPDATE LAYOUT","Needs review · missing "+layout.missing+" · out-of-place reports "+layout.misplacedReports+" · unexpected runtime files "+layout.unexpectedRuntime+limit+". No files were changed; update receipt retained.");
         return;
       }
       recordDiagnostic("VERIFIED UPDATE LAYOUT","Verified "+layout.scanned+" runtime files against trusted catalog; compatibility index "+(layout.compatibilityIndexPresent?"retained":"not required")+"; no files moved or deleted.");

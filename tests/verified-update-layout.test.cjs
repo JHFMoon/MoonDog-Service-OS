@@ -92,6 +92,22 @@ test("permission denial is not treated as harmless missing file",async()=>{
   await assert.rejects(audit(root,CATALOG),/permission not granted/);
 });
 
+test("layout health inventory stops at its bounded inspection budget",async()=>{
+  const {root}=fixture();
+  let yielded=0;
+  root.entries=async function*(){
+    for(let index=0;index<20000;index++){
+      yielded++;
+      yield ["synthetic-entry-"+index,{kind:"file",name:"synthetic-entry-"+index}];
+    }
+  };
+  const result=await audit(root,CATALOG);
+  assert.equal(result.inventoryLimitExceeded,true);
+  assert.equal(result.entriesInspected,10000);
+  assert.equal(result.needsReview,true,"an incomplete inventory cannot be presented as healthy");
+  assert.ok(yielded<=10001,"the asynchronous iterator reads at most one sentinel beyond the budget");
+});
+
 test("runtime inventory rejects traversal or Workspace inspection targets",async()=>{
   const {root}=fixture();
   await assert.rejects(audit(root,["assets/../Workspace/private.json"]),/invalid path/);
