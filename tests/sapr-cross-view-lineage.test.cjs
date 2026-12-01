@@ -149,6 +149,7 @@ test("one synthetic SAPR snapshot keeps its period and working-day basis across 
     meetingEscape: value => String(value),
     console
   });
+  vm.runInContext(freshnessSource, context);
   vm.runInContext([
     saprParser, historyWriter, importer, entity, delta, plan, saprSnapshotSelector, performanceView, meeting,
     "this.api = { importPerformanceFile, performanceEntity, performancePlan, renderPerformance, meetingAdvisorTv };"
@@ -214,6 +215,22 @@ test("one synthetic SAPR snapshot keeps its period and working-day basis across 
     "Meeting must display the same imported synthetic gross used by Performance");
   assert.match(meetingHtml, /\$7K PROJECTED \(EST\.\)/,
     "Meeting forecast must use the imported gross and SAPR working-day denominator");
+
+  const inProgress = { ...persisted, periodEnd: "2026-10-22", saprDaysCompleted: 8 };
+  const inProgressEntity = context.api.performanceEntity(inProgress, "store");
+  const inProgressPlan = context.api.performancePlan(inProgress, inProgressEntity, null);
+  assert.equal(inProgressPlan.completed, 7.5,
+    "the current SAPR workday is half-counted before close in Performance");
+  assert.equal(inProgressPlan.pace, inProgressEntity.totalGross / 7.5 * inProgress.saprTotalDays);
+  const inProgressMeeting = context.api.meetingAdvisorTv(
+    "store", inProgress, inProgressEntity,
+    { configured: true, target: 4500, roundedDaily: 100, remainingDays: 5, achieved: false },
+    { current: { missingDates: [] } },
+    { label: "Synthetic next win", measure: "Synthetic measure" },
+    { responses: 0, nps: null }
+  );
+  assert.match(inProgressMeeting, /\$7K PROJECTED \(EST\.\)/,
+    "the Meeting forecast must use the same in-progress half-day denominator");
 
   const nextSynthetic = structuredClone(persisted);
   nextSynthetic.store.totalGross = 1217;
