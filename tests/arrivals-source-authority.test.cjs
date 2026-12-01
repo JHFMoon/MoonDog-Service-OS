@@ -111,7 +111,11 @@ test('explicit review saves destination-only provenance before reconciling the I
   assert.equal(outcome.deleted, false);
   assert.match(f.prompts[0], /Synthetic BMW \(SYN-B\)/);
   assert.equal(f.model.appointments.days['2026-11-04'].sourceStoreConfidence, 'configured-destination-only');
+  assert.equal(f.model.appointments.days['2026-11-04'].sourceModifiedAt, new Date(1).toISOString(),
+    'the durable Arrivals snapshot retains the source file modification time separately from its report date');
   assert.equal(f.events[0].type, 'appointments-import');
+  assert.equal(f.events[0].details.sourceModifiedAt, f.model.appointments.days['2026-11-04'].sourceModifiedAt,
+    'the import audit records the same source file modification time as the durable snapshot');
   assert.equal(f.events[0].details.importedAt, f.model.appointments.days['2026-11-04'].importedAt,
     'history must retain the same timestamp as the durable Arrivals snapshot');
   assert.deepEqual(f.calls, ['read', 'backup', 'audit copy', 'snapshot', 'appointments-import', 'ledger']);
@@ -221,6 +225,8 @@ test('reviewed Arrivals import survives backup validation and production Workspa
   const model = await hydrateWorkspace(app, files, { appointments: { days: {} } });
   assert.deepEqual(model.appointments, local.durable());
   assert.equal(model.appointments.days[date].sourceStoreConfidence, 'configured-destination-only');
+  assert.equal(model.appointments.days[date].sourceModifiedAt, new Date(1).toISOString(),
+    'backup validation and Workspace hydration preserve the independent source file time');
   const context = vm.createContext({
     model, freshness, sourceExpectation: () => 'recommended', businessTimeZone: () => 'America/Los_Angeles',
   });
