@@ -38,6 +38,7 @@ function fixture({ approved, picked = false, format = 'pdf', realParser = false,
   };
   const name = 'synthetic.' + format;
   const calls = [];
+  const events = [];
   const prompts = [];
   let durable = structuredClone(original);
   const context = vm.createContext({
@@ -76,7 +77,7 @@ function fixture({ approved, picked = false, format = 'pdf', realParser = false,
       }
     },
     readJson: async () => durable,
-    addHistory: async type => calls.push(type),
+    addHistory: async (type, summary, details) => { calls.push(type); events.push({ type, summary, details }); },
     completeExactReviewedInboxSource: async () => calls.push('ledger'),
     renderArrivals: () => {},
     recordDiagnostic: () => {},
@@ -84,7 +85,7 @@ function fixture({ approved, picked = false, format = 'pdf', realParser = false,
   });
   if (realParser) context.parseAppointmentSource = vm.runInContext(sdlParser + '\nparseAppointments', context);
   const importFile = vm.runInContext(source + '\nimportAppointmentFile', context);
-  return { model, original, calls, prompts, durable: () => durable, run: automatic => importFile(name, automatic, payload) };
+  return { model, original, calls, events, prompts, durable: () => durable, run: automatic => importFile(name, automatic, payload) };
 }
 
 for (const format of ['pdf', 'xlsx']) {
@@ -110,6 +111,9 @@ test('explicit review saves destination-only provenance before reconciling the I
   assert.equal(outcome.deleted, false);
   assert.match(f.prompts[0], /Synthetic BMW \(SYN-B\)/);
   assert.equal(f.model.appointments.days['2026-11-04'].sourceStoreConfidence, 'configured-destination-only');
+  assert.equal(f.events[0].type, 'appointments-import');
+  assert.equal(f.events[0].details.importedAt, f.model.appointments.days['2026-11-04'].importedAt,
+    'history must retain the same timestamp as the durable Arrivals snapshot');
   assert.deepEqual(f.calls, ['read', 'backup', 'audit copy', 'snapshot', 'appointments-import', 'ledger']);
 });
 

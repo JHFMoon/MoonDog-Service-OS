@@ -4960,9 +4960,9 @@
       }
       const candidate=structuredClone(prior);await writeJson(["backups",`${stamp()}-appointments-before-import.json`],prior);
       const sourceExtension=name.toLowerCase().endsWith(".pdf")?".pdf":".xlsx",auditName=`${stamp()}-appointments-${slug(name.replace(/\.(xlsx|pdf)$/i,""))}${sourceExtension}`;
-      await writeBytes(["imports",auditName],new Uint8Array(bytes));candidate.days[date]={date,sourceFile:name,sourceStoreConfidence:"configured-destination-only",importedAt:now(),appointments};candidate.updatedAt=now();await writeJson(APPOINTMENTS_PATH,candidate);
+      await writeBytes(["imports",auditName],new Uint8Array(bytes));const importedAt=now();candidate.days[date]={date,sourceFile:name,sourceStoreConfidence:"configured-destination-only",importedAt,appointments};candidate.updatedAt=importedAt;await writeJson(APPOINTMENTS_PATH,candidate);
       const verified=await readJson(APPOINTMENTS_PATH,null);if(JSON.stringify(verified)!==JSON.stringify(candidate))throw new Error("Appointment read-back verification failed; keep the source and retry.");model.appointments=verified;saved=true;
-      await addHistory("appointments-import",`Imported ${appointments.length} appointments for ${date}`,{date,fileName:name,auditName,rawCopyRetained:true,sourceStoreConfidence:"configured-destination-only"});
+      await addHistory("appointments-import",`Imported ${appointments.length} appointments for ${date}`,{date,fileName:name,auditName,importedAt,rawCopyRetained:true,sourceStoreConfidence:"configured-destination-only"});
       if(!dailyPickedSources.has(name)){
         try{await completeExactReviewedInboxSource(name,"appointments",bytes,requestedRoot);}
         catch(error){recordDiagnostic("REPORT INBOX",`Completed appointment import but source review marker was retained (${error.name||"Error"})`);}
