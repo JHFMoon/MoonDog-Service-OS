@@ -4905,6 +4905,14 @@
   function preRoRequest(lines) { const start = lines.findIndex((line) => /^LINE\s+OP\s+CODE\s+DESCRIPTION/i.test(line)); if (start < 0) return "Pre-workorder appointment"; const blocks = []; let current = ""; for (const line of lines.slice(start + 1)) { if (/^(NOTE: BY LAW|CALL\/TEXT AUTHORIZATION|AND YOU MAY OPT OUT)/i.test(line)) break; if (/^#\s*[A-Z]\s+/i.test(line)) { if (current) blocks.push(current); current = line.replace(/^#\s*[A-Z]\s+\S+\s*/i, "").replace(/\s+0\.00$/, "").trim(); } else if (current && !/^(service appointment for|\(?time\)?\.|If you choose to reschedule|call prior to|You will receive)/i.test(line)) current += ` ${line}`; } if (current) blocks.push(current); const useful = blocks.filter((block) => !/Your Service Advisor has set your vehicle's next/i.test(block)); return useful.join(" · ").trim() || "Pre-workorder appointment"; }
   async function parsePreRos(bytes, selectedDate) { return withLocalPdf(bytes,async pdf=>{ const prior = new Map((model.appointments.days[selectedDate]?.appointments || []).map((item) => [item.id, item])), appointments = []; for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber += 1) { const page = await pdf.getPage(pageNumber), lines = pdfTextLines(await page.getTextContent()), joined = lines.join("\n"), opened = joined.match(/\d{1,2}\/\d{1,2}\/\d{4}\s+\d{1,2}:\d{2}\s*(?:AM|PM)/i); if (!opened || isoDateFromUs(opened[0]) !== selectedDate) continue; const advisorFull = text(joined.match(/SERVICE ADVISOR:\s*([^\n]+)/i)?.[1]).trim(), advisorMatch = PRERO_ADVISORS[norm(advisorFull)]; if (!advisorMatch) continue; const customerNumber = text(joined.match(/CUSTOMER\s*#:\s*([^\n]+)/i)?.[1]).trim(), titleIndex = lines.findIndex((line) => /PRE-WORKORDER/i.test(line)), guest = lines.slice(titleIndex + 1, titleIndex + 7).find((line) => !(/^(Page \d|\d+\s|.*@|.*\bCA\b)/i.test(line) || (sourceAdapter.preRoHeaderPrefixes || []).some(prefix => line.toLowerCase().startsWith(String(prefix).toLowerCase())))) || `Customer ${customerNumber}`; const vehicleHeader = lines.findIndex((line) => /COLOR\s+YEAR\s+MAKE\/MODEL\s+VIN/i.test(line)), vehicleLine = lines[vehicleHeader + 1] || "", year = vehicleLine.match(/\b(?:19|20)\d{2}\b/)?.[0] || "", vin = vehicleLine.match(/\b[A-HJ-NPR-Z0-9]{17}\b/i)?.[0] || "", between = year && vin ? vehicleLine.slice(vehicleLine.indexOf(year) + 4, vehicleLine.indexOf(vin)).trim() : "", vehicle = `${year} ${between}`.trim(), time = to24HourTime(opened[0]), request = preRoRequest(lines), advisorCode = advisorMatch[0], advisor = advisorMatch[1], id = `appt-${slug(selectedDate)}-${slug(time)}-${slug(customerNumber || guest)}-${slug(advisorCode)}`; appointments.push({ id, time, customerNumber, guest, advisorCode, advisor, vehicle, vin, created: "", request, summary: visitSummary(request), arrivalStatus: prior.get(id)?.arrivalStatus || "Scheduled", statusUpdatedAt: prior.get(id)?.statusUpdatedAt || null, sourcePage: pageNumber }); } if (!appointments.length) throw new Error(`No configured-advisor appointments dated ${selectedDate} were found in this PreRO PDF.`); return appointments.sort((a, b) => timeMinutes(a.time) - timeMinutes(b.time)); }); }
   async function parseAppointmentSource(bytes, date) { return String.fromCharCode(...new Uint8Array(bytes).slice(0, 4)) === "%PDF" ? parsePreRos(bytes, date) : parseAppointments(bytes, date); }
+  function comparableAppointmentSource(appointments) {
+    return JSON.stringify((appointments || []).map(item => {
+      const source = { ...item };
+      delete source.arrivalStatus;
+      delete source.statusUpdatedAt;
+      return source;
+    }).sort((a, b) => String(a.id || "").localeCompare(String(b.id || ""))));
+  }
   async function scanAppointmentFiles(inboxSnapshot=null) {
     const files = [];
     const inboxEntries=Array.isArray(inboxSnapshot)?inboxSnapshot:await reportInboxEntries();
@@ -4934,7 +4942,19 @@
       if(!date||date>localDateKey())throw new Error("The appointment report needs a verified non-future report/observation date.");
       if(!window.confirm(`Confirm the original Arrivals source is for ${store.name} (${store.code}) and verify its report date (${date}). This export does not authenticate its originating dealership. Continue?`))
         throw new Error("Needs Review: Arrivals dealership and report date were not confirmed.");
-      const appointments=await parseAppointmentSource(bytes,date),candidate=structuredClone(prior);await writeJson(["backups",`${stamp()}-appointments-before-import.json`],prior);
+      const appointments=await parseAppointmentSource(bytes,date),existing=prior.days?.[date];
+      if(existing){
+        if(comparableAppointmentSource(existing.appointments)===comparableAppointmentSource(appointments)){
+          const verified=await readJson(APPOINTMENTS_PATH,null);
+          if(JSON.stringify(verified)!==JSON.stringify(prior))throw new Error("The existing Arrivals snapshot could not be verified from durable storage; the source was retained.");
+          model.appointments=verified;
+          await addHistory("appointments-duplicate",`Verified duplicate Arrivals source for ${date}; saved snapshot was unchanged`,{date,fileName:name,sourceStoreConfidence:existing.sourceStoreConfidence||"unknown"});
+          renderArrivals();status(`The equivalent Arrivals report for ${date} was already saved and verified. The existing appointment states were preserved.`);return {saved:true,duplicate:true,deleted:false,date};
+        }
+        if(!window.confirm(`A different Arrivals report is already saved for ${date}. Replacing it may remove appointments omitted from the new report; manager arrival states are retained only for matching appointment IDs. Replace the saved report?`))
+          throw new Error("Replacement canceled; the previous Arrivals report and new source were retained.");
+      }
+      const candidate=structuredClone(prior);await writeJson(["backups",`${stamp()}-appointments-before-import.json`],prior);
       const sourceExtension=name.toLowerCase().endsWith(".pdf")?".pdf":".xlsx",auditName=`${stamp()}-appointments-${slug(name.replace(/\.(xlsx|pdf)$/i,""))}${sourceExtension}`;
       await writeBytes(["imports",auditName],new Uint8Array(bytes));candidate.days[date]={date,sourceFile:name,sourceStoreConfidence:"configured-destination-only",importedAt:now(),appointments};candidate.updatedAt=now();await writeJson(APPOINTMENTS_PATH,candidate);
       const verified=await readJson(APPOINTMENTS_PATH,null);if(JSON.stringify(verified)!==JSON.stringify(candidate))throw new Error("Appointment read-back verification failed; keep the source and retry.");model.appointments=verified;saved=true;
@@ -6863,8 +6883,16 @@ function ensureUnifiedMeetingShell() { const view = document.querySelector("#vie
   async function finishSavedOpenRo(record, before, proposed, origin, advance, nextId, submittedDraftRevision) {
     const warnings = [];
     try {
+      const source = model.state.source || {};
+      const sourceLineage = {
+        sourceFile: typeof source.fileName === "string" ? source.fileName : "",
+        reportDate: typeof source.reportDate === "string" ? source.reportDate : "",
+        importedAt: typeof source.importedAt === "string" ? source.importedAt : "",
+        sourceModifiedAt: typeof source.sourceModifiedAt === "string" ? source.sourceModifiedAt : "",
+        format: typeof source.format === "string" ? source.format : ""
+      };
       await addHistory("ro-update", "Updated RO "+record.ro,
-        {ro:record.ro,before,after:proposed,dailyFocus:origin==="focus"});
+        {ro:record.ro,before,after:proposed,dailyFocus:origin==="focus",sourceLineage});
     } catch(error) {
       recordDiagnostic("HISTORY WRITE FAILED",
         "Open RO update saved, but history could not be written ("+(error.name||"Error")+")");
