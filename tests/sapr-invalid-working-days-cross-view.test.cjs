@@ -10,6 +10,10 @@ const begin=app.indexOf("  function performancePlan(");
 const end=app.indexOf("  function currentCsiSurveys(",begin);
 assert.ok(begin>=0&&end>begin,"production Performance plan selector exists");
 const production=app.slice(begin,end);
+const trendBegin=app.indexOf("  function trendSummary(");
+const trendEnd=app.indexOf("  function trendScale(",trendBegin);
+assert.ok(trendBegin>=0&&trendEnd>trendBegin,"production Performance trend summary exists");
+const trendSummary=app.slice(trendBegin,trendEnd);
 const freshness=fs.readFileSync(path.join(__dirname,"..","assets","freshness.js"),"utf8");
 const entity={totalGross:2400,cpGross:1600,totalRevenue:9000};
 
@@ -26,8 +30,26 @@ function plan(snapshot,{helper=true}={}){
   vm.runInContext(production+"\nthis.makePlan=performancePlan;",context);
   return context.makePlan(snapshot,entity,10000);
 }
+function crossView(snapshot,hour){
+  const context=vm.createContext({
+    Date,Intl,
+    localDateKey:()=>"2026-10-06",
+    businessTimeZone:()=>"UTC",
+    freshness:{timeParts:()=>({hour})},
+    lastDayOfMonth:month=>month+"-31",
+    configuredNumber:target=>Number.isFinite(target)?target:null,
+    validCoverageDate:value=>/^20\d{2}-\d{2}-\d{2}$/.test(String(value||""))?String(value):""
+  });
+  vm.runInContext(freshness,context);
+  vm.runInContext(production+"\n"+trendSummary+"\nthis.makePlan=performancePlan;this.makeTrendSummary=trendSummary;",context);
+  const planResult=context.makePlan(snapshot,entity,10000);
+  const point={date:snapshot.periodEnd,value:entity.totalGross,
+    periodStart:snapshot.periodStart,periodEnd:snapshot.periodEnd,periodVerified:true,
+    completed:snapshot.saprDaysCompleted,totalDays:snapshot.saprTotalDays};
+  return {plan:planResult,trend:context.makeTrendSummary({family:"sapr",volume:true},[point])};
+}
 const sample=(days,end="2026-10-06")=>({
-  periodEnd:end,saprDaysCompleted:days,saprTotalDays:22,
+  periodStart:"2026-10-01",periodEnd:end,saprDaysCompleted:days,saprTotalDays:22,
   validation:{saprDaysVerified:true,finalTotalsVerified:true}
 });
 
@@ -72,4 +94,12 @@ test("legacy no-helper fallback rejects impossible day counts while preserving v
   assert.equal(healthy.completed,8);
   assert.equal(healthy.totalDays,22);
   assert.equal(healthy.pace,6600);
+});
+
+test("Performance plan and trend summary use the same SAPR half-day pace before close",()=>{
+  const {plan:performance,trend}=crossView(sample(8),12);
+  assert.equal(performance.completed,7.5,"the current in-progress SAPR day counts as one half day");
+  assert.equal(performance.pace,7040);
+  assert.equal(trend.pace,performance.pace,
+    "the Performance trend projection must use the same SAPR workday calculation as the plan");
 });
