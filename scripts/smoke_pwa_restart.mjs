@@ -292,7 +292,15 @@ try{
    return Array.from(new Uint8Array(await(await(await d.getFileHandle('synthetic-sapr.xlsx')).getFile()).arrayBuffer()));
   });
   saprWorkbookBytes=Buffer.from(sourceBytes);
+  const saprReviewPromise=page.waitForEvent('dialog');
   await page.locator('#dailyTools input[type=file]').setInputFiles({name:'synthetic-sapr.xlsx',mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',buffer:saprWorkbookBytes});
+  const saprReview=await saprReviewPromise;
+  const expectedSaprReview=`Review SAPR import: synthetic-sapr.xlsx\n\nConfirm the original workbook is for ${STORE_NAME} (${STORE_CODE}), and verify its complete date range and advisor detail before saving. This unsigned report cannot prove source dealership automatically. Continue?`;
+  if(saprReview.type()!=='confirm'||saprReview.message()!==expectedSaprReview){
+   await saprReview.dismiss();
+   throw new Error('Unexpected SAPR source review in the synthetic acceptance run.');
+  }
+  await saprReview.accept();
   // Performance is lazily rendered only while its view is active. Navigate
   // there before waiting for the period that the import should populate.
   await page.getByRole('button',{name:'Advisor Performance',exact:true}).click();

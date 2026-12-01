@@ -30,6 +30,13 @@ test('SAPR import activates the lazy Performance view before waiting for its rep
  const period=source.indexOf("await page.waitForFunction(()=>document.querySelector('#performancePeriod').textContent.includes('2026')",upload);
  assert.ok(upload>=0&&period>upload,'Synthetic SAPR upload and period readiness wait must be present');
  const afterUpload=source.slice(upload,period);
+ const reviewWait=source.indexOf("const saprReviewPromise=page.waitForEvent('dialog');");
+ const review=afterUpload.indexOf('const saprReview=await saprReviewPromise;');
+ const accept=afterUpload.indexOf('await saprReview.accept();');
+ assert.ok(reviewWait>=0&&reviewWait<upload&&review>0&&accept>review,
+  'Register and explicitly accept the expected SAPR dealership review before waiting for import completion');
+ assert.match(afterUpload,/saprReview\.type\(\)!=='confirm'\|\|saprReview\.message\(\)!==expectedSaprReview/,
+  'Only the exact synthetic SAPR review may be accepted');
  const activate=afterUpload.indexOf("await page.getByRole('button',{name:'Advisor Performance',exact:true}).click();");
  const visible=afterUpload.indexOf("await page.locator('#view-performance.active').waitFor({state:'visible',timeout:30000});");
  assert.ok(activate>=0&&visible>activate,
