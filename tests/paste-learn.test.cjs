@@ -186,13 +186,14 @@ test("partial clipboard commit keeps missing active ROs and every manual managem
  const incoming={...prior,sourceStatus:"Working",customer:"Synthetic",management:undefined};
  const model={root,state:{updatedAt:"before",records:[prior,missing],closedRecords:[],source:{fileName:"Verified Complete Snapshot",importedAt:"verified"}}};
  let writes=0,backups=0,history=0,workloadWrites=0,rendered=0;
+ const historyEvents=[];
  const preview={nonce:"reviewed",root,updatedAt:"before",priorIds:model.state.records.map(x=>x.id).join("|"),
    parsed:{records:[incoming]},diff:{errors:[],counts:{new:0,updated:1,unchanged:0}}};
  const cx={model,pastePreview:preview,pasteCommitBusy:false,folderWatch:{busy:false},
    dailyImportBusy:false,appointmentImportBusy:false,workspaceConnectionBusy:false,postConnectionScanBusy:false,
    withSupervisorWorkbookLock:async operation=>operation(),writeAuthority:{requireWrite:()=>{}},
    pasteDiff:()=>({errors:[]}),now:()=>new Date().toISOString(),backupState:async()=>backups++,
-   writeJson:async()=>writes++,addHistory:async()=>history++,markSupervisorWorkbookStale:async()=>{},
+   writeJson:async()=>writes++,addHistory:async(...event)=>{history++;historyEvents.push(event);},markSupervisorWorkbookStale:async()=>{},
    renderAll:()=>rendered++,defaultManagementFor:()=>({}),operationalStatusFromImport:()=>null,
    recordDiagnostic:()=>{},STATE_PATH:["data","current-state.json"]};
  vm.runInNewContext(commit+"\nthis.commit=commitPasteLearning",cx);
@@ -203,6 +204,11 @@ test("partial clipboard commit keeps missing active ROs and every manual managem
  assert.equal(model.state.records.find(x=>x.ro==="123456").management,management);
  assert.equal(model.state.source.fileName,"Verified Complete Snapshot","partial import must not advance verified source");
  assert.equal(history,1);assert.equal(rendered,1);assert.equal(workloadWrites,0);
+ assert.equal(historyEvents[0][0],"source-import");
+ assert.equal(historyEvents[0][1],"Verified partial CDK clipboard update");
+ assert.equal(historyEvents[0][2].importedAt,model.state.clipboardIntake.lastImportedAt,
+   "durable partial clipboard evidence and history need the same import timestamp");
+ assert.equal(historyEvents[0][2].scope,"partial");
 });
 test("stale preview and failed durable writes cannot report success",async()=>{
  const begin=app.indexOf("  async function commitPasteLearning("),end=app.indexOf("  async function savePasteLearningRule(",begin);

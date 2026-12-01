@@ -9754,7 +9754,7 @@ function ensureUnifiedMeetingShell() { const view = document.querySelector("#vie
       let followupWarning="";
       try{
         await addHistory("source-import","Verified partial CDK clipboard update",
-          {source:"CDK Repair Orders — Clipboard",added:added.length,updated:changed.length,
+          {source:"CDK Repair Orders — Clipboard",importedAt,added:added.length,updated:changed.length,
             missingClosed:0,scope:"partial",rawTextRetained:false});
         await markSupervisorWorkbookStale("Open RO source fields changed from verified clipboard records");
       }catch(error){
