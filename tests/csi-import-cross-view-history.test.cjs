@@ -96,6 +96,8 @@ test("synthetic CSI import keeps period and lineage aligned through durable stor
   assert.equal(durable.csi.imports[0].dailySummary.nps,100);
   assert.deepEqual(history.map(entry=>entry.type),["csi-import"]);
   assert.equal(history[0].details.fileName,"synthetic-csi.csv");
+  assert.equal(history[0].details.importedAt,durable.csi.imports[0].importedAt,
+    "CSI audit history retains the same accepted import time as its durable source ledger");
   assert.equal(history[0].details.scoringSurveys,1);
 
   const archive=backupFunctions(app,model,"2026-10-07");

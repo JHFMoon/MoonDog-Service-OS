@@ -2939,6 +2939,7 @@
     if (model.root !== connectedRoot) throw new Error("CSI Workspace changed after verification. Reconnect and review before recording history.");
     await addHistory("csi-import", `Merged CSI surveys through ${parsed.coverageEnd}${revisionNote}`, {
       fileName: name,
+      importedAt: refreshAt,
       sourcePeriodStart: parsed.scopeStart || parsed.coverageStart,
       sourcePeriodEnd: parsed.scopeEnd || parsed.coverageEnd,
       sourceScopeVerified: Boolean(parsed.scopeVerified),
