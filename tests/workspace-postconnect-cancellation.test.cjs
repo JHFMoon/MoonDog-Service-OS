@@ -64,6 +64,75 @@ test("post-connection jobs cancel before starting when the Workspace changes dur
     "no queued task may run against a different Workspace after the idle yield");
 });
 
+test("duplicate same-Workspace completions share one active post-connection scan queue", async () => {
+  const connectedRoot = { name: "Synthetic Workspace A" };
+  const connectedAutoImport = { ledger: "synthetic-ledger" };
+  const model = { root: connectedRoot, autoImport: connectedAutoImport };
+  const callbacks = [];
+  let firstScanStarted;
+  const started = new Promise(resolve => { firstScanStarted = resolve; });
+  let releaseFirstScan;
+  const blockedScan = new Promise(resolve => { releaseFirstScan = resolve; });
+  const calls = [];
+
+  const context = vm.createContext({
+    model,
+    writeAuthority: { canWrite: true },
+    workspaceConnectionBusy: false,
+    workspaceRecoveryBusy: false,
+    folderWatch: { busy: false },
+    dailyImportBusy: false,
+    appointmentImportBusy: false,
+    postConnectionScanBusy: false,
+    permissionWasPending: false,
+    folderWatchScan: async () => {
+      calls.push("Report inbox");
+      if (calls.length === 1) firstScanStarted();
+      await blockedScan;
+    },
+    ensurePreviousMonthSummary: async () => calls.push("Month-end summary"),
+    ensureDailyFocus: async () => calls.push("Daily focus"),
+    scanAppointmentAndPerformanceFiles: async () => calls.push("Appointment and performance sources"),
+    ensureMeetingCycleBaseline: async () => calls.push("Meeting baseline"),
+    scanRecoveryBackups: async () => calls.push("Recovery backups"),
+    runVerifiedUpdateFollowup: async () => calls.push("Verified update follow-up"),
+    recordDiagnostic: () => {},
+    renderRecovery: () => {},
+    setTimeout: (callback, delay) => {
+      if (delay === 1200) {
+        callbacks.push(callback);
+        return callbacks.length;
+      }
+      if (delay === 350) {
+        setImmediate(callback);
+        return 99;
+      }
+      throw new Error("Unexpected scheduler delay: " + delay);
+    },
+    Promise, setImmediate, console
+  });
+
+  // Each invocation gets its own function scope, as separate connection completions do.
+  vm.runInContext("(function(){" + postConnectJobs + "}).call(this);", context);
+  vm.runInContext("(function(){" + postConnectJobs + "}).call(this);", context);
+  assert.equal(callbacks.length, 2, "both completion callbacks are pending initially");
+
+  const firstQueue = callbacks[0]();
+  await started;
+  const duplicateQueue = callbacks[1]();
+  await new Promise(resolve => setImmediate(resolve));
+  await new Promise(resolve => setImmediate(resolve));
+
+  assert.deepEqual(calls, ["Report inbox"],
+    "a duplicate completion must not start a second queue while the first owns this Workspace snapshot");
+  releaseFirstScan();
+  await Promise.all([firstQueue, duplicateQueue]);
+  assert.deepEqual(calls, [
+    "Report inbox", "Month-end summary", "Daily focus", "Appointment and performance sources",
+    "Meeting baseline", "Recovery backups", "Verified update follow-up"
+  ], "the single active queue still completes every ordered maintenance task");
+});
+
 
 const guardStart=app.indexOf("  let workspaceConnectionBusy=false;");
 const finishStart=app.indexOf("  async function finishConnection(",guardStart);
