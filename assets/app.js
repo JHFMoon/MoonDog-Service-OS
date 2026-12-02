@@ -4058,7 +4058,7 @@
     if (typeof autoSourceDeleteContext !== "undefined" && guardXlsxDelete && deleteAfterSuccess && candidate.location === "inbox" && kind !== "disposable-greeter")
       autoSourceDeleteContext.set(candidate.name, {signature:candidate.signature,relativePath:candidate.relativePath,kind,bytes});
     try {
-      if (kind === "performance") await importPerformanceFile(candidate.name, deleteAfterSuccess, bytes);
+      if (kind === "performance") await importPerformanceFile(candidate.name, deleteAfterSuccess, bytes, false, candidate.file?.lastModified);
       else if (kind === "next-appointments") await importNextAppointmentsFile(candidate.name, deleteAfterSuccess, candidate.location === "picked");
       else if (kind === "vir") await importVirFile(candidate.name, deleteAfterSuccess);
       else if (kind === "menu-sales") await importMenuSalesFile(candidate.name, deleteAfterSuccess, bytes, layoutOverride);
@@ -5312,7 +5312,7 @@
   function additionalVinsNeeded(sold, eligible, target) { if (![sold, eligible, target].every(Number.isFinite) || target <= 0 || target >= 100) return null; const rate = target / 100; if (eligible > 0 && sold / eligible * 100 >= target) return 0; if (eligible === 0 && sold === 0) return 1; return Math.max(0, Math.ceil((rate * eligible - sold) / (1 - rate) - 1e-9)); }
   function parsePerformanceWorkbook(bytes, fileName) { const book = XLSX.read(bytes, { type: "array", raw: true }), storeSheet = book.Sheets[book.SheetNames[0]]; if (!storeSheet) throw new Error("The workbook has no readable worksheets."); const storeRows = performanceRows(storeSheet), heading = storeRows.slice(0, 4).flat().map(text).find((value) => /Service Advisor Performance/i.test(value)); if (!heading) throw new Error("This is not a Service Advisor Performance report."); const dates = heading.match(/From\s+(\d{1,2}\/\d{1,2}\/20\d{2})\s+to\s+(\d{1,2}\/\d{1,2}\/20\d{2})/i); if (!dates) throw new Error("The performance reporting period could not be read."); const periodStart = usDateToIso(dates[1]), periodEnd = usDateToIso(dates[2]); if (!freshness.validDateKey(periodStart) || !freshness.validDateKey(periodEnd) || periodStart > periodEnd || periodStart.slice(0, 7) !== periodEnd.slice(0, 7)) throw new Error("The SAPR reporting period must have valid, ordered month-to-date dates. The report was not saved."); const sourceDays = performanceDays(storeRows); if (!sourceDays) throw new Error("SAPR Days Completed and total days could not be verified."); const advisors = {}; for (const sheetName of book.SheetNames.slice(1)) { const rows = performanceRows(book.Sheets[sheetName]), code = performanceDetailCode(rows); if (!ADVISOR_NAMES[code]) continue; if (advisors[code]) throw new Error(`Advisor ${code} appears on more than one SAPR detail worksheet. The report was not saved.`); const sheetDays = performanceDays(rows); if (!sheetDays || sheetDays.completed !== sourceDays.completed || sheetDays.total !== sourceDays.total) throw new Error(`SAPR Days Completed does not reconcile for advisor ${code}.`); const metrics = performanceMetrics(rows); validateAdvisorPerformance(metrics, code, sheetName); advisors[code] = { code, name: ADVISOR_NAMES[code], sourceSheet: sheetName, ...metrics }; } if (!Object.keys(advisors).length) throw new Error("No configured advisor detail worksheets were found in this performance report."); const store = { code: "store", name: "Store total", sourceSheet: book.SheetNames[0], ...performanceMetrics(storeRows) }, controllables = parseControllableBenchmarks(book, store, advisors); return { date: periodEnd, periodStart, periodEnd, saprDaysCompleted: sourceDays.completed, saprTotalDays: sourceDays.total, sourceFile: fileName, importedAt: now(), validation: { advisorDetailSheets: Object.keys(advisors).length, parser: "strict-detail-v8-cp-ro-vin-denominator", finalTotalsVerified: true, saprDaysVerified: true, controllables: CONTROLLABLES.length,controllableVinDenominator:"cp-ro" }, store, advisors, controllables }; }
   function prunePerformanceSnapshots(snapshots) { const dates = Object.keys(snapshots).sort(); if (!dates.length) return snapshots; const cutoff=freshness.addDays(dates.at(-1),-PERFORMANCE_RETENTION_DAYS),kept={};dates.forEach((date)=>{if(date>=cutoff)kept[date]=snapshots[date];});return kept; }
-  async function importPerformanceFile(selectedName = null, deleteAfterSuccess = false, providedBytes = null, keepOriginalOnSuccess = false) {
+  async function importPerformanceFile(selectedName = null, deleteAfterSuccess = false, providedBytes = null, keepOriginalOnSuccess = false, providedSourceModifiedAtMs = null) {
     const name = selectedName || ui.performanceSourceSelect.value;
     if (!name) throw new Error("Choose a Service Advisor Performance XLSX.");
     status(`Reading advisor performance from ${name}…`, "working");
@@ -5322,6 +5322,9 @@
     const bytes = providedBytes || await sourceFile.arrayBuffer();
     if (typeof prepareXlsxWorkbook === "function") await prepareXlsxWorkbook(bytes, { type: "array", raw: true });
     const snapshot = parsePerformanceWorkbook(bytes, name);
+    const sourceModifiedAtDate = new Date(Number(providedSourceModifiedAtMs ?? sourceFile?.lastModified));
+    if (Number.isFinite(sourceModifiedAtDate.getTime()) && sourceModifiedAtDate.getTime() > 0)
+      snapshot.sourceModifiedAt = sourceModifiedAtDate.toISOString();
     // The current SAPR parser has no source-store marker: verified structure,
     // period and advisor overlap cannot establish dealership origin.
     if (!window.confirm(`Review SAPR import: ${name}\n\nConfirm the original workbook is for ${model.settings?.store?.name||"this dealership"} (${model.settings?.store?.code||"configured store"}), and verify its complete date range and advisor detail before saving. This unsigned report cannot prove source dealership automatically. Continue?`))
@@ -5358,7 +5361,7 @@
       await writeJson(AUTO_IMPORT_PATH,next);
       model.autoImport=next;
     }
-    await addHistory("performance-import", `${replacing ? "Replaced" : "Added"} performance snapshot for ${snapshot.date}`, { date: snapshot.date, periodStart: snapshot.periodStart, periodEnd: snapshot.periodEnd, fileName: name, importedAt: snapshot.importedAt, sourceStoreConfidence:snapshot.sourceStoreConfidence||"unknown", advisors: Object.keys(snapshot.advisors).length, rawCopyRetained: false });
+    await addHistory("performance-import", `${replacing ? "Replaced" : "Added"} performance snapshot for ${snapshot.date}`, { date: snapshot.date, periodStart: snapshot.periodStart, periodEnd: snapshot.periodEnd, fileName: name, importedAt: snapshot.importedAt, sourceModifiedAt:snapshot.sourceModifiedAt||null, sourceStoreConfidence:snapshot.sourceStoreConfidence||"unknown", advisors: Object.keys(snapshot.advisors).length, rawCopyRetained: false });
     renderPerformance();
     let deleted = false;
     if (deleteAfterSuccess || (!keepOriginalOnSuccess && !dailyPickedSources.has(name) && window.confirm(`Performance import complete and verified.\n\nDelete the original source file "${name}" from the Report Inbox?\n\nThe compact daily metrics are saved; no extra workbook copy was created.`))) {

@@ -27,7 +27,7 @@ function fixture(mode = "verified") {
     model, structuredClone, sourceLocations: new Map(),
     ui: {performanceSourceSelect: {value: name}},
     PERFORMANCE_PATH: ["data", "performance.json"],
-    sourceFileHandle: async () => ({getFile: async () => ({arrayBuffer: async () => new ArrayBuffer(2)})}),
+    sourceFileHandle: async () => ({getFile: async () => ({arrayBuffer: async () => new ArrayBuffer(2), lastModified: Date.parse("2026-10-21T11:00:00Z")})}),
     parsePerformanceWorkbook: () => structuredClone(snapshot),
     prunePerformanceSnapshots: value => value,
     now: () => "2026-10-21T12:00:00Z",
@@ -69,7 +69,7 @@ function fixture(mode = "verified") {
   };
   vm.runInNewContext(importer + "\nthis.productionImporter = importPerformanceFile;", context);
   return {
-    run: deleteSource => context.productionImporter(name, deleteSource),
+    run: (deleteSource, bytes, sourceModifiedAtMs) => context.productionImporter(name, deleteSource, bytes, false, sourceModifiedAtMs),
     model, previous, snapshot, events, historyEvents,
     disk: () => disk
   };
@@ -78,13 +78,17 @@ function fixture(mode = "verified") {
 test("production SAPR import verifies the full durable payload before reporting success", async () => {
   const f = fixture();
   await f.run(false);
-  assert.deepEqual(f.disk().snapshots[f.snapshot.date], f.snapshot);
+  assert.deepEqual(f.disk().snapshots[f.snapshot.date], {...f.snapshot,sourceModifiedAt:"2026-10-21T11:00:00.000Z"});
   assert.equal(f.model.performance.updatedAt, "2026-10-21T12:00:00Z");
   assert.equal(f.historyEvents[0].type,"performance-import");
   assert.equal(f.historyEvents[0].details.importedAt,f.disk().snapshots[f.snapshot.date].importedAt,
     "history must retain the same import timestamp as the durable SAPR snapshot");
   assert.equal(f.historyEvents[0].details.sourceStoreConfidence,f.disk().snapshots[f.snapshot.date].sourceStoreConfidence,
     "history must preserve the same source-store confidence as the durable SAPR snapshot");
+  assert.equal(f.disk().snapshots[f.snapshot.date].sourceModifiedAt,"2026-10-21T11:00:00.000Z",
+    "durable SAPR snapshot must retain when its source file was modified");
+  assert.equal(f.historyEvents[0].details.sourceModifiedAt,f.disk().snapshots[f.snapshot.date].sourceModifiedAt,
+    "history must preserve source modification time separately from import time");
   assert.deepEqual(f.events, ["status:working", "review-confirm", "write", "readback", "history:performance-import", "render", "status:success"]);
 });
 
@@ -93,6 +97,13 @@ test("source removal is allowed only after a successful verified readback", asyn
   await f.run(true);
   assert.deepEqual(f.events, ["status:working", "review-confirm", "write", "readback", "history:performance-import", "render",
     "delete-source", "history:source-deleted", "scan-files", "scan-appointments", "scan-performance", "status:success"]);
+});
+
+test("automatic SAPR import retains the observed source modification time with supplied bytes", async () => {
+  const f=fixture();
+  await f.run(false,new Uint8Array([1,2,3]),Date.parse("2026-10-21T10:30:00Z"));
+  assert.equal(f.disk().snapshots[f.snapshot.date].sourceModifiedAt,"2026-10-21T10:30:00.000Z");
+  assert.equal(f.historyEvents[0].details.sourceModifiedAt,"2026-10-21T10:30:00.000Z");
 });
 
 for (const [mode, pattern] of [

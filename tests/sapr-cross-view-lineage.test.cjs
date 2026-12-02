@@ -171,7 +171,7 @@ test("one synthetic SAPR snapshot keeps its period and working-day basis across 
     at: "2026-10-22T12:00:00Z",
     type: "performance-import",
     summary: "Added performance snapshot for 2026-10-21",
-    details: { date: "2026-10-21", periodStart: "2026-10-01", periodEnd: "2026-10-21", fileName: "synthetic-sapr.xlsx", importedAt: "2026-10-22T12:00:00Z", sourceStoreConfidence: "configured-destination-only", advisors: 1, rawCopyRetained: false }
+    details: { date: "2026-10-21", periodStart: "2026-10-01", periodEnd: "2026-10-21", fileName: "synthetic-sapr.xlsx", importedAt: "2026-10-22T12:00:00Z", sourceModifiedAt:null, sourceStoreConfidence: "configured-destination-only", advisors: 1, rawCopyRetained: false }
   }], "the actual production history writer must persist report date, exact source period, import time, source identity, and copy policy only after durable performance read-back");
   const archive = backupFunctions(app, model, "2026-10-22");
   const { bytes } = await archive.createBackupBytes("Synthetic SAPR");
