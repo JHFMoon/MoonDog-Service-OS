@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import sys
+import os
 import shutil
 import subprocess
 import tempfile
@@ -159,6 +160,68 @@ class HistoryScanTests(unittest.TestCase):
             self.assertNotEqual(scan.returncode, 0)
             self.assertIn(b"email_address", diagnostics)
             self.assertNotIn(fixture.encode(), diagnostics)
+
+
+class HookInstallerTests(unittest.TestCase):
+    def clean_git_env(self) -> dict[str, str]:
+        env = os.environ.copy()
+        env.update({"GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_COUNT": "0"})
+        return env
+
+    def make_checkout(self, root: Path) -> dict[str, str]:
+        env = self.clean_git_env()
+        subprocess.run(["git", "init", "--quiet", str(root)], check=True, env=env)
+        hooks = root / ".githooks"
+        hooks.mkdir()
+        for name in ("pre-commit", "commit-msg", "pre-push"):
+            path = hooks / name
+            path.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
+            path.chmod(0o755)
+        return env
+
+    def run_installer(self, root: Path, env: dict[str, str]) -> subprocess.CompletedProcess[str]:
+        return subprocess.run(
+            [sys.executable, str(ROOT / "scripts" / "install_git_hooks.py")],
+            cwd=root,
+            check=False,
+            capture_output=True,
+            text=True,
+            env=env,
+            timeout=10,
+        )
+
+    def configured_hooks_path(self, root: Path, env: dict[str, str]) -> subprocess.CompletedProcess[str]:
+        return subprocess.run(
+            ["git", "config", "--local", "--get", "core.hooksPath"],
+            cwd=root,
+            check=False,
+            capture_output=True,
+            text=True,
+            env=env,
+        )
+
+    def test_installer_sets_repository_hooks_when_no_custom_path_exists(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="moondog-hook-install-") as directory:
+            root = Path(directory)
+            env = self.make_checkout(root)
+            result = self.run_installer(root, env)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(self.configured_hooks_path(root, env).stdout.strip(), ".githooks")
+
+    def test_installer_refuses_to_replace_custom_hooks_path(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="moondog-hook-custom-") as directory:
+            root = Path(directory)
+            env = self.make_checkout(root)
+            subprocess.run(
+                ["git", "config", "--local", "core.hooksPath", ".custom-hooks"],
+                cwd=root,
+                check=True,
+                env=env,
+            )
+            result = self.run_installer(root, env)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertNotIn(".custom-hooks", result.stdout + result.stderr)
+            self.assertEqual(self.configured_hooks_path(root, env).stdout.strip(), ".custom-hooks")
 
 
 if __name__ == "__main__":
