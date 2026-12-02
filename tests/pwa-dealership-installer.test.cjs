@@ -21,20 +21,20 @@ async function stablePlan(){
  value.files=[];for(const file of plan.files)if(file!==manifest)value.files.push({path:file.path,size:file.bytes.length,sha256:await f.hash(file.bytes)});
  manifest.bytes=f.bytes(JSON.stringify(value));return plan;
 }
-async function transport(wrongHash=false){
+async function transport(wrongHash=false,version=VERSION){
  const names=['index.html','assets/app.js','assets/styles.css','assets/freshness.js','vendor/xlsx.full.min.js'],files=[];
  for(const name of names){const bytes=f.bytes('SYNTHETIC verified Beta '+name);files.push({path:name,action:'put',sha256:await f.hash(bytes),contentBase64:Buffer.from(bytes).toString('base64')});}
- const pkg=f.bytes(JSON.stringify({formatVersion:1,version:VERSION,approvedFiles:names,files})),prefix='https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/'+COMMIT+'/';
- const manifest=f.bytes(JSON.stringify({stable:{version:'0.10.17'},beta:{version:VERSION,sha256:wrongHash?'0'.repeat(64):await f.hash(pkg),migrationRequired:false,minimumCompatibleVersion:'0.10.9',packageUrl:'https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-'+VERSION+'.json'}}));
- const responses=new Map([[SITE+'site-version.json',f.bytes(JSON.stringify({mainSha:COMMIT}))],[prefix+'updates/manifest.json',manifest],[prefix+'updates/packages/moondog-'+VERSION+'.json',pkg]]),calls=[];
+ const pkg=f.bytes(JSON.stringify({formatVersion:1,version:version,approvedFiles:names,files})),prefix='https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/'+COMMIT+'/';
+ const manifest=f.bytes(JSON.stringify({stable:{version:'0.10.17'},beta:{version:version,sha256:wrongHash?'0'.repeat(64):await f.hash(pkg),migrationRequired:false,minimumCompatibleVersion:'0.10.9',packageUrl:'https://raw.githubusercontent.com/JHFMoon/MoonDog-Service-OS/main/updates/packages/moondog-'+version+'.json'}}));
+ const responses=new Map([[SITE+'site-version.json',f.bytes(JSON.stringify({mainSha:COMMIT}))],[prefix+'updates/manifest.json',manifest],[prefix+'updates/packages/moondog-'+version+'.json',pkg]]),calls=[];
  return {calls,async fetch(url,options){
   assert.equal(options.redirect,'error');assert.equal(options.credentials,'omit');calls.push(url);
   const bytes=responses.get(url);if(!bytes)throw Error('Unexpected synthetic transport request');
   return {ok:true,url,type:'cors',redirected:false,headers:{get:()=>String(bytes.length)},body:{getReader(){let sent=false;return {async read(){if(sent)return {done:true};sent=true;return {done:false,value:bytes};},async cancel(){}};}}};
  }};
 }
-async function harness({profile=PROFILE,consent=true,quota=10**9,wrongHash=false,storage=f.storage(),saved=new Map()}={}){
- const plan=await stablePlan(),network=await transport(wrongHash),nodes=new Map(),messages=[];
+async function harness({profile=PROFILE,consent=true,quota=10**9,wrongHash=false,version=VERSION,storage=f.storage(),saved=new Map()}={}){
+ const plan=await stablePlan(),network=await transport(wrongHash,version),nodes=new Map(),messages=[];
  storage.estimate=async()=>({quota,usage:0});storage.persist=async()=>false;
  const $=id=>{if(!nodes.has(id))nodes.set(id,{value:'',checked:false,handlers:{},addEventListener(type,fn){this.handlers[type]=fn;}});return nodes.get(id);};
  $('workspaceMode').value='operational';$('consent').checked=consent;
@@ -244,4 +244,80 @@ test('two installed synthetic stores keep production SAPR import, Home lineage, 
  assert.match(rejected.messages.at(-1),/different dealership/);
  assert.equal(JSON.parse(await f.saved(dataA,'advisor-performance.json')).snapshots['2026-10-21'].store.totalGross,2437);
  assert.equal(JSON.parse(await f.saved(dataB,'advisor-performance.json')).snapshots['2026-10-20'].store.totalGross,4901);
+});
+
+test('updating and rolling back one synthetic store preserves the other store software and both Workspaces',async()=>{
+ const storageA=f.storage(),storageB=f.storage(),savedA=new Map(),savedB=new Map();
+ const profileA={...PROFILE,code:'9001',brand:'Dodge'},profileB={...PROFILE,code:'9001',brand:'BMW'};
+ const a=await harness({profile:profileA,storage:storageA,saved:savedA}),b=await harness({profile:profileB,storage:storageB,saved:savedB});
+ await a.install();await b.install();const pointerA=a.pointer(),pointerB=b.pointer();
+ assert.notEqual(pointerA.storeId,pointerB.storeId);
+ assert.notEqual(pointerA.workspaceId,pointerB.workspaceId);
+ const {openExistingStore}=await import('../src/pwa/opfs-store.mjs');
+ const dataFor=async(storage,pointer)=>{
+  const opened=await openExistingStore({storage,storeId:pointer.storeId});
+  const system=await opened.store.getDirectoryHandle('System Files');
+  return (await system.getDirectoryHandle('Workspace')).getDirectoryHandle('data');
+ };
+ const workspaceFor=async(storage,pointer)=>{
+  const opened=await openExistingStore({storage,storeId:pointer.storeId});
+  return (await opened.store.getDirectoryHandle('System Files')).getDirectoryHandle('Workspace');
+ };
+ const dataA=await dataFor(storageA,pointerA),dataB=await dataFor(storageB,pointerB);
+ await importSaprIntoInstalledStore(dataA,profileA,2437,'21');
+ await importSaprIntoInstalledStore(dataB,profileB,4901,'20');
+ const saveSyntheticManualEdit=async(data,brand)=>{
+  const handle=await data.getFileHandle('current-state.json',{create:true});
+  const writer=await handle.createWritable({keepExistingData:false});
+  await writer.write(JSON.stringify({schemaVersion:1,records:[{id:'synthetic-overlap',ro:'SYN-301',management:{owner:`Synthetic ${brand} Manager`,nextAction:`Preserve ${brand}`}}],closedRecords:[]}));
+  await writer.close();
+ };
+ await saveSyntheticManualEdit(dataA,'Dodge');await saveSyntheticManualEdit(dataB,'BMW');
+ const workspaceA=await workspaceFor(storageA,pointerA),workspaceB=await workspaceFor(storageB,pointerB);
+ const digestWorkspace=async root=>{
+  const files=[];
+  async function walk(dir,prefix=''){
+   for await(const [name,handle] of dir.entries()){
+    const full=prefix+name;
+    if(handle.kind==='directory')await walk(handle,full+'/');
+    else files.push([full,await f.hash(new Uint8Array(await(await handle.getFile()).arrayBuffer()))]);
+   }
+  }
+  await walk(root);return files.sort((x,y)=>x[0].localeCompare(y[0]));
+ };
+ const beforeA=await digestWorkspace(workspaceA),beforeB=await digestWorkspace(workspaceB);
+ const updateNetwork=await transport(false,'0.10.18-beta.457');
+ const {stageVerifiedBetaBrowserSoftware}=await import('../src/pwa/browser_software_candidates.mjs');
+ const {activateStagedBrowserSoftware,rollbackBrowserSoftware,inspectActiveBrowserSoftware}=await import('../src/pwa/browser_software_selection.mjs');
+ await rollbackBrowserSoftware({storage:storageA,crypto:f.webcrypto,locks:f.locks,
+  storeId:pointerA.storeId,originalVersion:pointerA.version,originalManifestHash:pointerA.manifestHash});
+ assert.equal(await inspectActiveBrowserSoftware({storage:storageA,crypto:f.webcrypto,storeId:pointerA.storeId}),null);
+ assert.equal((await inspectActiveBrowserSoftware({storage:storageB,crypto:f.webcrypto,storeId:pointerB.storeId})).version,VERSION,
+  'preparing Store A for a newer Beta must leave Store B on its selected Beta');
+ assert.deepEqual(await digestWorkspace(workspaceA),beforeA);
+ assert.deepEqual(await digestWorkspace(workspaceB),beforeB);
+ const candidate=await stageVerifiedBetaBrowserSoftware({storage:storageA,crypto:f.webcrypto,locks:f.locks,
+  storeId:pointerA.storeId,installedVersion:pointerA.version,installedManifestHash:pointerA.manifestHash,
+  fetchImpl:updateNetwork.fetch,siteUrl:SITE});
+ assert.equal(candidate.version,'0.10.18-beta.457');
+ const authority={storage:storageA,crypto:f.webcrypto,locks:f.locks,storeId:pointerA.storeId,
+  originalVersion:pointerA.version,originalManifestHash:pointerA.manifestHash,
+  version:candidate.version,zipHash:candidate.zipHash,manifestHash:candidate.manifestHash};
+ const activated=await activateStagedBrowserSoftware(authority);
+ assert.equal(activated.active,true);
+ assert.equal((await inspectActiveBrowserSoftware({storage:storageA,crypto:f.webcrypto,storeId:pointerA.storeId})).version,'0.10.18-beta.457');
+ assert.equal((await inspectActiveBrowserSoftware({storage:storageB,crypto:f.webcrypto,storeId:pointerB.storeId})).version,VERSION,
+  'updating Store A must leave Store B on its previously selected Beta');
+ assert.deepEqual(await digestWorkspace(workspaceA),beforeA,'software update preserves every Store A Workspace byte');
+ assert.deepEqual(await digestWorkspace(workspaceB),beforeB,'software update preserves every Store B Workspace byte');
+ const rolledBack=await rollbackBrowserSoftware({storage:storageA,crypto:f.webcrypto,locks:f.locks,
+  storeId:pointerA.storeId,originalVersion:pointerA.version,originalManifestHash:pointerA.manifestHash});
+ assert.equal(rolledBack.rolledBack,true);
+ assert.equal(await inspectActiveBrowserSoftware({storage:storageA,crypto:f.webcrypto,storeId:pointerA.storeId}),null);
+ assert.equal((await inspectActiveBrowserSoftware({storage:storageB,crypto:f.webcrypto,storeId:pointerB.storeId})).version,VERSION,
+  'rolling Store A back must leave Store B software selection unchanged');
+ assert.deepEqual(await digestWorkspace(workspaceA),beforeA,'rollback preserves every Store A Workspace byte');
+ assert.deepEqual(await digestWorkspace(workspaceB),beforeB,'rollback preserves every Store B Workspace byte');
+ assert.equal(JSON.parse(await f.saved(dataA,'current-state.json')).records[0].management.owner,'Synthetic Dodge Manager');
+ assert.equal(JSON.parse(await f.saved(dataB,'current-state.json')).records[0].management.owner,'Synthetic BMW Manager');
 });
