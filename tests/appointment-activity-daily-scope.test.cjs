@@ -15,6 +15,7 @@ assert.ok(rulesStart>=0&&rulesEnd>rulesStart,"production private layout rules ac
 const layoutRules=app.slice(rulesStart,rulesEnd);
 const importer=source("  async function importManagerSource(","  async function classifyImportFile(");
 const comparator=source("  function comparableManagerSnapshot(","  async function importManagerSource(");
+const historyWriter=source("  async function addHistory(","\n  function migrateOpenRoFieldIdentity(");
 const columns=["S. No.","Store Code","Store Name","ASD Market","ASD","Interaction","Customer No.",
   "First Name","Last Name","VIN","Make","Model","Year","Contacted Date",
   "Appt Creation Date","Appt Set Date","Appt Time","Appt Notes"];
@@ -29,6 +30,7 @@ const row=(store,created,appt,interaction="SERVICE_REMINDER")=>{
 function fixture(rows,opts={}){
   const sourceRows=[columns,...rows];
   const removedSources=[];
+  const historyFiles=new Map();
   let durable={};
   const model={operationalMetrics:{},settings:{}};
   const ctx={
@@ -58,9 +60,15 @@ function fixture(rows,opts={}){
     pruneDatedSnapshots:s=>s,
     learnTechnicians:()=>{},
     advisorDisplayName:x=>String(x),
-    writeJson:async(_path,value)=>{durable=structuredClone(value);},
+    writeJson:async(path,value)=>{
+      const key=Array.isArray(path)?path.join("/"):String(path);
+      if(key.startsWith("data/history/"))historyFiles.set(key,new TextEncoder().encode(JSON.stringify(value)+"\n"));
+      else durable=structuredClone(value);
+    },
     readJson:async()=>structuredClone(durable),
-    addHistory:async()=>{},
+    stamp:()=>"20261020-120000",
+    slug:value=>String(value).toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,""),
+    recordDiagnostic:()=>{},
     removeSourceEntry:async name=>removedSources.push(name),
     ensurePreviousMonthSummary:async()=>{},renderAll:()=>{}
   };
@@ -69,13 +77,14 @@ function fixture(rows,opts={}){
   assert.ok(layoutBegin>=0&&layoutFinish>layoutBegin,"production declarative layout validator exists");
   const layoutEngine=app.slice(layoutBegin,layoutFinish+"))(globalThis);".length);
   const dispatcher=source("  async function processClassifiedCandidate(","\n  async function reconcileLearnedFiles(");
-  vm.runInNewContext(layoutEngine+parser+layoutRules+comparator+importer+dispatcher,ctx);
+  vm.runInNewContext(layoutEngine+parser+layoutRules+comparator+importer+dispatcher+historyWriter,ctx);
   return{parse:()=>ctx.parseAppointmentActivityWorkbook([],"synthetic-appointments.xlsx"),
     retry:rule=>ctx.processClassifiedCandidate({name:"synthetic-appointments.xlsx",location:"learn"},"appointment-activity",new Uint8Array([1]).buffer,false,rule),
     import:(deleteAfterSuccess=false,name="synthetic-appointments.xlsx")=>ctx.importManagerSource(name,"appointment-activity",[],deleteAfterSuccess),
     importSor:(deleteAfterSuccess=false,name="synthetic-sor.xlsx")=>ctx.importManagerSource(name,"sor",[],deleteAfterSuccess),
     setSorSnapshot(value){opts.sorSnapshot=value;},setLastModified(value){opts.lastModified=value;},
-    setRows(rows){sourceRows.splice(0,sourceRows.length,columns,...rows);},setDurable(value){durable=value;},removed:()=>removedSources.slice(),ctx,model,durable:()=>durable};
+    setRows(rows){sourceRows.splice(0,sourceRows.length,columns,...rows);},setDurable(value){durable=value;},removed:()=>removedSources.slice(),
+    history:()=>[...historyFiles.entries()],ctx,model,durable:()=>durable};
 }
 test("private Appointment Activity layout maps a renamed sheet, header row, aliases and reordered columns through the production parser",async()=>{
   const headers=["Narrative","Activity Date","Store","Scheduled Time","Created","Interaction Type","Appointment Day","Private Customer"];
@@ -178,6 +187,15 @@ test("import persists individually scoped daily observations and one overall agg
   assert.equal(family.dailySnapshots[one].dailyCounts,undefined,"Per-day snapshots must not clone all other days");
   assert.equal(family.dailySnapshots[serialDate(46311)],undefined,"Do not manufacture zero activity");
   assert.equal(family.snapshots[two].rowCount,2);
+  const history=f.history();
+  assert.equal(history.length,1,"the production import writes one durable source-history event");
+  assert.equal(history[0][0],"data/history/20261020-120000-appointment-activity-import.json");
+  const audit=JSON.parse(new TextDecoder().decode(history[0][1]));
+  assert.equal(audit.type,"appointment-activity-import");
+  assert.deepEqual(audit.details,{fileName:"synthetic-appointments.xlsx",periodStart:one,periodEnd:two,compact:true},
+    "the persisted audit binds the accepted source file and verified coverage period");
+  assert.doesNotMatch(JSON.stringify(audit),/Synthetic Private|SYNTHETIC-ONLY|Synthetic note/,
+    "source-history evidence contains no customer-like report cells");
 });
 
 test("shared report comparison ignores derived metadata and canonicalizes maps for every guarded family",()=>{
