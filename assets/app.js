@@ -2941,6 +2941,7 @@
     await addHistory("csi-import", `Merged CSI surveys through ${parsed.coverageEnd}${revisionNote}`, {
       fileName: name,
       importedAt: refreshAt,
+      sourceStoreConfidence:candidate.csi.imports.at(-1)?.sourceStoreConfidence||"unknown",
       sourcePeriodStart: parsed.scopeStart || parsed.coverageStart,
       sourcePeriodEnd: parsed.scopeEnd || parsed.coverageEnd,
       sourceScopeVerified: Boolean(parsed.scopeVerified),
