@@ -192,7 +192,8 @@ test("import persists individually scoped daily observations and one overall agg
   assert.equal(history[0][0],"data/history/20261020-120000-appointment-activity-import.json");
   const audit=JSON.parse(new TextDecoder().decode(history[0][1]));
   assert.equal(audit.type,"appointment-activity-import");
-  assert.deepEqual(audit.details,{fileName:"synthetic-appointments.xlsx",periodStart:one,periodEnd:two,compact:true},
+  assert.deepEqual(audit.details,{fileName:"synthetic-appointments.xlsx",periodStart:one,periodEnd:two,
+    observationDate:two,coverageDate:two,sourceModifiedAt:new Date(Date.UTC(2026,9,20)).toISOString(),compact:true},
     "the persisted audit binds the accepted source file and verified coverage period");
   assert.doesNotMatch(JSON.stringify(audit),/Synthetic Private|SYNTHETIC-ONLY|Synthetic note/,
     "source-history evidence contains no customer-like report cells");

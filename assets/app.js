@@ -2425,12 +2425,17 @@
   function pruneDatedSnapshots(snapshots, limit = 730) { const dates = Object.keys(snapshots).sort(); return Object.fromEntries(dates.slice(-limit).map((date) => [date, snapshots[date]])); }
   async function importNextAppointmentsFile(name, deleteAfterSuccess = false, allowInteractiveReplacement = false) {
     const connectedRoot = model.root, original = model.operationalMetrics;
+    const snapshotDigest = async value => sha256(new TextEncoder().encode(JSON.stringify(value)));
     const originalBytes = JSON.stringify(original);
     const authorityCurrent = () => model.root === connectedRoot && model.operationalMetrics === original &&
       JSON.stringify(original) === originalBytes;
     const file = await (await sourceFileHandle(name)).getFile(), source = await file.text();
     if (!authorityCurrent()) throw new Error("Workspace source data changed during Next Appointments preparation. Reconnect and retry.");
     const snapshot = parseNextAppointmentsCsv(source, name), key = snapshot.periodEnd || `observation-${snapshot.observationDate}`;
+    // Keep the file's timestamp as provenance only; parser-verified report
+    // period and observation fields remain the source of date authority.
+    const modifiedDate=new Date(Number(file.lastModified)),sourceModifiedAt=Number.isFinite(modifiedDate.getTime())&&modifiedDate.getTime()>0?modifiedDate.toISOString():"";
+    if(sourceModifiedAt)snapshot.sourceModifiedAt=sourceModifiedAt;
     const existingSnapshot = original.nextAppointments.snapshots[key], replacing = Boolean(existingSnapshot);
     snapshot.sourceStoreConfidence="configured-destination-only";
     const comparable = value => {
@@ -2451,7 +2456,7 @@
     try {
       supplemental = parseAppointmentsCreatedSummaryCsv(source, name);
       supplemental.sourceStoreConfidence="configured-destination-only";
-      supplemental.sourceModifiedAt = new Date(file.lastModified).toISOString();
+      if(sourceModifiedAt)supplemental.sourceModifiedAt = sourceModifiedAt;
       // The paired summary's filter end may remain month-wide while NSA coverage advances daily.
       supplemental.coverageDate = snapshot.periodEnd || supplemental.periodEnd || supplemental.asOfDate || "";
     } catch (_) { /* The NSA report may not contain the supplemental service section. */ }
@@ -2472,11 +2477,13 @@
       if (comparable(check?.nextAppointments?.snapshots?.[key]) !== comparable(existingSnapshot) || supplemental && comparable(check?.supplementalReports?.snapshots?.[supplementalKey]) !== comparable(existingSupplemental))
         throw new Error("The existing Appointments snapshots could not be verified from durable storage; the source was retained.");
       if (!authorityCurrent()) throw new Error("Workspace source data changed during Next Appointments verification. Reconnect and review before retry.");
-      await addHistory("next-appointments-duplicate", `Verified duplicate Next Appointments source for ${snapshot.periodEnd || "unverified period"}; saved snapshot was unchanged`, { fileName: name, periodStart: snapshot.periodStart, periodEnd: snapshot.periodEnd, sourceStoreConfidence:existingSnapshot?.sourceStoreConfidence||"unknown" });
+      const sourceSnapshotSha256 = await snapshotDigest(check.nextAppointments.snapshots[key]);
+      if (!authorityCurrent()) throw new Error("Workspace source data changed during Next Appointments history preparation. Reconnect and review before retry.");
+      await addHistory("next-appointments-duplicate", `Verified duplicate Next Appointments source for ${snapshot.periodEnd || "unverified period"}; saved snapshot was unchanged`, { fileName: name, periodStart: snapshot.periodStart, periodEnd: snapshot.periodEnd, sourceModifiedAt, sourceStoreConfidence:existingSnapshot?.sourceStoreConfidence||"unknown", sourceSnapshotSha256 });
       if (deleteAfterSuccess) {
         if (model.root !== connectedRoot) throw new Error("Workspace changed before Next Appointments cleanup. The source was retained.");
         await removeSourceEntry(name);
-        await addHistory("source-deleted", `Deleted verified duplicate Next Appointments source file ${name}`, { fileName: name, compactSnapshotRetained: true });
+        await addHistory("source-deleted", `Deleted verified duplicate Next Appointments source file ${name}`, { fileName: name, sourceModifiedAt, compactSnapshotRetained: true });
       }
       renderOverviewIntelligence();
       return;
@@ -2497,14 +2504,17 @@
     if (JSON.stringify(check) !== JSON.stringify(candidate))
       throw new Error("The Appointments Created snapshots could not be verified after saving.");
     if (!authorityCurrent()) throw new Error("Workspace source data changed during Next Appointments verification. Reconnect and review before retry.");
+    const sourceSnapshotSha256 = !snapshotDuplicate ? await snapshotDigest(check.nextAppointments.snapshots[key]) : "";
+    const supplementalSnapshotSha256 = supplemental ? await snapshotDigest(check.supplementalReports.snapshots[supplementalKey]) : "";
+    if (!authorityCurrent()) throw new Error("Workspace source data changed during Next Appointments history preparation. Reconnect and review before retry.");
     model.operationalMetrics = candidate;
     if (!snapshotDuplicate)
-      await addHistory("next-appointments-import", `${replacing ? "Replaced" : "Added"} Next Appointments ${snapshot.periodEnd ? `snapshot through ${snapshot.periodEnd}` : "import observation; period unverified"}`, { fileName: name, periodStart: snapshot.periodStart, periodEnd: snapshot.periodEnd, identityConflicts: snapshot.identityConflicts.length, sourceStoreConfidence:snapshot.sourceStoreConfidence||"unknown" });
-    if (supplemental) await addHistory("supplemental-report-import", `${existingSupplemental ? "Replaced" : "Retained"} Appointments Created service summary from the same report`, { fileName: name, family: supplemental.family, supplementalOnly: true, sourceStoreConfidence:supplemental.sourceStoreConfidence||"unknown" });
+      await addHistory("next-appointments-import", `${replacing ? "Replaced" : "Added"} Next Appointments ${snapshot.periodEnd ? `snapshot through ${snapshot.periodEnd}` : "import observation; period unverified"}`, { fileName: name, periodStart: snapshot.periodStart, periodEnd: snapshot.periodEnd, sourceModifiedAt, identityConflicts: snapshot.identityConflicts.length, sourceStoreConfidence:snapshot.sourceStoreConfidence||"unknown", sourceSnapshotSha256 });
+    if (supplemental) await addHistory("supplemental-report-import", `${existingSupplemental ? "Replaced" : "Retained"} Appointments Created service summary from the same report`, { fileName: name, family: supplemental.family, sourceModifiedAt, supplementalOnly: true, sourceStoreConfidence:supplemental.sourceStoreConfidence||"unknown", sourceSnapshotSha256:supplementalSnapshotSha256 });
     if (deleteAfterSuccess) {
       if (model.root !== connectedRoot) throw new Error("Workspace changed before Next Appointments cleanup. The source was retained.");
       await removeSourceEntry(name);
-      await addHistory("source-deleted", `Deleted imported Next Appointments source file ${name}`, { fileName: name, compactSnapshotRetained: true });
+      await addHistory("source-deleted", `Deleted imported Next Appointments source file ${name}`, { fileName: name, sourceModifiedAt, compactSnapshotRetained: true });
     }
     renderOverviewIntelligence();
   }
@@ -2910,14 +2920,20 @@
       if (!prior || keepLaterSurvey(prior, survey)) return count;
       return count + (["surveyDate", "score", "classification", "advisorCode"].some((field) => prior[field] !== survey[field]) ? 1 : 0);
     }, 0);
+    const authorityCurrent = () => model.root === connectedRoot &&
+      model.operationalMetrics === priorMetrics &&
+      JSON.stringify(priorMetrics) === priorSignature;
+    if(!authorityCurrent())throw new Error("CSI source authority changed during report preparation. Reconnect and retry.");
+    if(revisedMetricSurveyCount>0){
+      const approved=window.confirm(`This cumulative CSI export would revise ${revisedMetricSurveyCount} previously imported scoring response${revisedMetricSurveyCount===1?"":"s"}. This updates saved CSI metrics. No survey identifiers or response values are shown. Continue with this correction?`);
+      if(!approved)throw new Error("Needs Review: CSI metric corrections were not approved; source retained.");
+      if(!authorityCurrent())throw new Error("CSI source authority changed during correction review. Reconnect and retry.");
+    }
     Object.values(parsed.surveys).forEach((survey) => { const prior = existing[survey.id]; existing[survey.id] = keepLaterSurvey(prior, survey) ? prior : { ...prior, ...survey, extensionRecordIds: [...new Set([...(prior?.extensionRecordIds || []), ...survey.extensionRecordIds])], lastSeenAt: now() }; });
     const newest = Object.values(existing).map((survey) => survey.surveyDate).sort().at(-1); if (newest) { const cutoff = freshness.addDays(newest,-730); Object.keys(existing).forEach((id) => { if (existing[id].surveyDate < cutoff) delete existing[id]; }); }
     candidate.csi.surveys = existing; candidate.csi.imports ||= []; candidate.csi.imports.push({ sourceFile: name, sourceStoreConfidence:"configured-destination-only", importedAt: refreshAt, refreshDate, coverageStart: parsed.coverageStart, coverageEnd: parsed.coverageEnd, scopeStart:parsed.scopeStart,scopeEnd:parsed.scopeEnd,scopeVerified:parsed.scopeVerified, metricSnapshotSha256, dailySummary:npsSummary(parsed.surveys), rows: Object.keys(parsed.surveys).length, unresolvedAdvisorCount: parsed.unresolvedAdvisorCount, format: /\.xlsx$/i.test(name) ? "xlsx" : "csv" }); candidate.csi.imports = candidate.csi.imports.slice(-250); candidate.csi.lastSuccessfulRefreshAt = refreshAt; candidate.csi.lastSuccessfulRefreshDate = refreshDate; candidate.updatedAt = refreshAt; try {
       // Import data and its source lineage must not become visible to Home,
       // Meeting or reports before the entire durable candidate is verified.
-      const authorityCurrent = () => model.root === connectedRoot &&
-        model.operationalMetrics === priorMetrics &&
-        JSON.stringify(priorMetrics) === priorSignature;
       if (!authorityCurrent()) throw new Error("CSI source authority changed during report preparation. Reconnect and retry.");
       await writeJson(OPERATIONAL_METRICS_PATH, candidate);
       const check = await readJson(OPERATIONAL_METRICS_PATH, null);
@@ -3256,7 +3272,8 @@
     model.operationalMetrics = candidate;
     await addHistory(`${kind}-import`, `Saved verified ${kind} snapshot`, {
       fileName: name, periodStart: snapshot.periodStart || snapshot.period,
-      periodEnd: snapshot.periodEnd || snapshot.period, compact: true,
+      periodEnd: snapshot.periodEnd || snapshot.period, observationDate:snapshot.observationDate||snapshot.date||snapshot.coverageDate||"", coverageDate:snapshot.coverageDate||"",
+      sourceModifiedAt:snapshot.sourceModifiedAt||"", compact: true,
     });
     if (deleteAfterSuccess) await removeSourceEntry(name);
   }
@@ -3993,13 +4010,13 @@
     await addHistory("non-service-source-retired","Recognized "+documentType+"; no Service Operations Dashboard data retained",{fileName:candidate.name,documentType,reason:"Administrative/claims/collision record is outside Service Operations Dashboard operational data"});if(deleteAfterSuccess)await removeSourceEntry(candidate.name);return{retired:true,documentType,deleted:deleteAfterSuccess};
   }
 
-  async function importSupplementalSource(candidate,kind,bytes,deleteAfterSuccess=false,layoutOverride=null) {
+  async function importSupplementalSource(candidate,kind,bytes,deleteAfterSuccess=false,layoutOverride=null,allowInteractiveReplacement=false) {
     if(kind==="supplemental-workbook")if (typeof prepareXlsxWorkbook === "function") await prepareXlsxWorkbook(bytes, { type: "array", raw: true, cellDates: true });
     let snapshot;if(kind==="supplemental-pdf"){const signature=await pdfSignatureText(bytes),family=supplementalPdfFamily(signature,candidate.name),pages=family==="controllable-ranking"?80:family==="service-consulting-audit"?20:4;snapshot=parseSupplementalPdfReport(await pdfReportText(bytes,pages),candidate.name,{storeCode:model.settings.store?.code||""});}
     else if(kind==="supplemental-csv"){snapshot=parseAppointmentsCreatedSummaryCsv(new TextDecoder().decode(new Uint8Array(bytes)),candidate.name);snapshot.sourceStoreConfidence="configured-destination-only";}
     else if(kind==="supplemental-workbook")snapshot=parseSupplementalWorkbook(bytes,candidate.name,layoutOverride);
     else if(kind==="supplemental-docx")snapshot=parseSupplementalDocxReport(await docxText(bytes),candidate.name);
-    if(!snapshot)throw new Error("The supplemental report structure could not be verified.");sourceLocations.set(candidate.name,candidate.location);const sourceFile=await(await sourceFileHandle(candidate.name)).getFile();snapshot.sourceModifiedAt=new Date(sourceFile.lastModified).toISOString();model.operationalMetrics.supplementalReports||={snapshots:{}};const key=supplementalSnapshotKey(snapshot),replacing=Boolean(model.operationalMetrics.supplementalReports.snapshots[key]),prior=structuredClone(model.operationalMetrics.supplementalReports);model.operationalMetrics.supplementalReports.snapshots[key]=snapshot;model.operationalMetrics.supplementalReports.snapshots=pruneSupplementalSnapshots(model.operationalMetrics.supplementalReports.snapshots);model.operationalMetrics.updatedAt=now();
+    if(!snapshot)throw new Error("The supplemental report structure could not be verified.");sourceLocations.set(candidate.name,candidate.location);const sourceFile=await(await sourceFileHandle(candidate.name)).getFile();snapshot.sourceModifiedAt=new Date(sourceFile.lastModified).toISOString();model.operationalMetrics.supplementalReports||={snapshots:{}};const key=supplementalSnapshotKey(snapshot),existing=model.operationalMetrics.supplementalReports.snapshots[key],replacing=Boolean(existing),conflicting=Boolean(existing&&comparableManagerSnapshot(existing,"supplemental")!==comparableManagerSnapshot(snapshot,"supplemental"));if(conflicting){const reason=`A conflicting supplemental report for ${snapshot.coverageDate||snapshot.periodEnd||snapshot.asOfDate||"unverified period"} already exists.`;if(!allowInteractiveReplacement)throw new Error(`${reason} The saved snapshot was retained; select the source manually and confirm an intentional replacement.`);if(!window.confirm(`${reason}\n\nReplace the saved snapshot after verifying the supplemental source and report period? Cancel keeps the saved data and original report unchanged.`))throw new Error("Replacement canceled. The saved snapshot and original report were retained.");}const prior=structuredClone(model.operationalMetrics.supplementalReports);model.operationalMetrics.supplementalReports.snapshots[key]=snapshot;model.operationalMetrics.supplementalReports.snapshots=pruneSupplementalSnapshots(model.operationalMetrics.supplementalReports.snapshots);model.operationalMetrics.updatedAt=now();
     try{await writeJson(OPERATIONAL_METRICS_PATH,model.operationalMetrics);const check=await readJson(OPERATIONAL_METRICS_PATH,null);if(JSON.stringify(check?.supplementalReports?.snapshots?.[key])!==JSON.stringify(snapshot))throw new Error("The supplemental report snapshot could not be verified after saving.");}catch(error){model.operationalMetrics.supplementalReports=prior;throw error;}
     if(snapshot.family==="ato-task-performance"){invalidateNavigationRenders();if(ui["view-performance"]?.classList.contains("active"))renderAtoTaskPerformance();}
     await addHistory("supplemental-report-import",(replacing?"Replaced ":"Added ")+snapshot.family+" supplemental report",{fileName:candidate.name,family:snapshot.family,periodStart:snapshot.periodStart,periodEnd:snapshot.periodEnd,asOfDate:snapshot.asOfDate||"",supplementalOnly:true,sourceStoreConfidence:snapshot.sourceStoreConfidence||"unknown"});if(deleteAfterSuccess)await removeSourceEntry(candidate.name);
@@ -4060,7 +4077,7 @@
       else if (["sor", "appointment-activity", "efficiency", "media-asr", "media-asr-tech", "open-ro-summary"].includes(kind)) await importManagerSource(candidate.name, kind, bytes, deleteAfterSuccess, layoutOverride);
       else if (kind === "open-ro-docx") return await importCdkRepairOrdersDocx(candidate,bytes,deleteAfterSuccess);
       else if (kind === "known-non-service") return await retireKnownNonServiceSource(candidate,bytes,deleteAfterSuccess);
-      else if (["supplemental-pdf","supplemental-csv","supplemental-workbook","supplemental-docx"].includes(kind)) await importSupplementalSource(candidate,kind,bytes,deleteAfterSuccess,layoutOverride);
+      else if (["supplemental-pdf","supplemental-csv","supplemental-workbook","supplemental-docx"].includes(kind)) await importSupplementalSource(candidate,kind,bytes,deleteAfterSuccess,layoutOverride,candidate.location==="picked");
       else if (kind === "appointments") appointmentOutcome=await importAppointmentFile(candidate.name, deleteAfterSuccess, bytes);
       else if (kind === "disposable-greeter") {
         // Reconnect after removal must not append the old store's history to the new store.
@@ -4937,6 +4954,8 @@
     appointmentImportBusy=true;const reading=`Reading today’s appointments from ${name}…`,prior=model.appointments;let saved=false;status(reading,"working");
     try{
       const file=await boundedPdfRead(async()=> (await sourceFileHandle(name)).getFile(),"Appointment source read"),bytes=providedBytes||await boundedPdfRead(()=>file.arrayBuffer(),"Appointment source bytes"),isPdf=String.fromCharCode(...new Uint8Array(bytes).slice(0,4))==="%PDF",signature=isPdf?await pdfSignatureText(bytes):""; if(/\.xlsx$/i.test(name))if (typeof prepareXlsxWorkbook === "function") await prepareXlsxWorkbook(bytes,{type:"array",cellDates:true});
+      // Preserve file time as provenance only; the reviewed report date stays authoritative.
+      const modifiedDate=new Date(Number(file.lastModified)),sourceModifiedAt=Number.isFinite(modifiedDate.getTime())&&modifiedDate.getTime()>0?modifiedDate.toISOString():"";
       if(isPdf&&!isAppointmentPdf(signature))throw new Error("This PDF is not a verified PreRO appointment report. Keep it in Files To Learn for review.");
       if (!isPdf) if (typeof prepareXlsxWorkbook === "function") await prepareXlsxWorkbook(bytes,{type:"array",raw:true,cellDates:true}); const date=isPdf?strictReportDate(signature.match(/(\d{1,2}\/\d{1,2}\/20\d{2})\s+\d{1,2}:\d{2}\s*(?:AM|PM)/i)?.[1]):internalObservationDate(workbookGrid(bytes).rows)||coverageTimestamp(new Date(file.lastModified).toISOString());
       if(!date||date>localDateKey())throw new Error("The appointment report needs a verified non-future report/observation date.");
@@ -4948,7 +4967,7 @@
           const verified=await readJson(APPOINTMENTS_PATH,null);
           if(JSON.stringify(verified)!==JSON.stringify(prior))throw new Error("The existing Arrivals snapshot could not be verified from durable storage; the source was retained.");
           model.appointments=verified;
-          await addHistory("appointments-duplicate",`Verified duplicate Arrivals source for ${date}; saved snapshot was unchanged`,{date,fileName:name,sourceStoreConfidence:existing.sourceStoreConfidence||"unknown"});
+          await addHistory("appointments-duplicate",`Verified duplicate Arrivals source for ${date}; saved snapshot was unchanged`,{date,fileName:name,sourceModifiedAt,sourceStoreConfidence:existing.sourceStoreConfidence||"unknown"});
           renderArrivals();status(`The equivalent Arrivals report for ${date} was already saved and verified. The existing appointment states were preserved.`);return {saved:true,duplicate:true,deleted:false,date};
         }
         if(!window.confirm(`A different Arrivals report is already saved for ${date}. Replacing it may remove appointments omitted from the new report; manager arrival states are retained only for matching appointment IDs. Replace the saved report?`))
@@ -4956,15 +4975,15 @@
       }
       const candidate=structuredClone(prior);await writeJson(["backups",`${stamp()}-appointments-before-import.json`],prior);
       const sourceExtension=name.toLowerCase().endsWith(".pdf")?".pdf":".xlsx",auditName=`${stamp()}-appointments-${slug(name.replace(/\.(xlsx|pdf)$/i,""))}${sourceExtension}`;
-      await writeBytes(["imports",auditName],new Uint8Array(bytes));candidate.days[date]={date,sourceFile:name,sourceStoreConfidence:"configured-destination-only",importedAt:now(),appointments};candidate.updatedAt=now();await writeJson(APPOINTMENTS_PATH,candidate);
+      await writeBytes(["imports",auditName],new Uint8Array(bytes));candidate.days[date]={date,sourceFile:name,sourceStoreConfidence:"configured-destination-only",importedAt:now(),appointments};if(sourceModifiedAt)candidate.days[date].sourceModifiedAt=sourceModifiedAt;candidate.updatedAt=now();await writeJson(APPOINTMENTS_PATH,candidate);
       const verified=await readJson(APPOINTMENTS_PATH,null);if(JSON.stringify(verified)!==JSON.stringify(candidate))throw new Error("Appointment read-back verification failed; keep the source and retry.");model.appointments=verified;saved=true;
-      await addHistory("appointments-import",`Imported ${appointments.length} appointments for ${date}`,{date,fileName:name,auditName,rawCopyRetained:true,sourceStoreConfidence:"configured-destination-only"});
+      await addHistory("appointments-import",`Imported ${appointments.length} appointments for ${date}`,{date,fileName:name,auditName,sourceModifiedAt,rawCopyRetained:true,sourceStoreConfidence:"configured-destination-only"});
       if(!dailyPickedSources.has(name)){
         try{await completeExactReviewedInboxSource(name,"appointments",bytes,requestedRoot);}
         catch(error){recordDiagnostic("REPORT INBOX",`Completed appointment import but source review marker was retained (${error.name||"Error"})`);}
       }
       renderArrivals();let deleted=false,retainedReason="";
-      if(!dailyPickedSources.has(name)&&window.confirm(`Appointment import complete and verified.\n\nDelete the original source file "${name}" from the Report Inbox?\n\nA timestamped audit copy remains in imports.`)){try{const current=await(await sourceFileHandle(name)).getFile();if(current.size!==file.size||current.lastModified!==file.lastModified)throw new Error("The source changed during intake and was retained for the next scan.");if (typeof removeSourceEntryWithByteGuard === "function") await removeSourceEntryWithByteGuard(name, bytes); else await removeSourceEntry(name);deleted=true;await addHistory("source-deleted",`Deleted imported appointment source file ${name}`,{fileName:name,retainedAuditCopy:true});await scanFiles();await scanAppointmentFiles();}catch(error){if(/changed while/i.test(error.message||""))throw error;retainedReason=error.message||String(error);await recordDiagnostic("APPOINTMENT INTAKE",`Verified save; source retained: ${error.name}: ${retainedReason}`);}}
+      if(!dailyPickedSources.has(name)&&window.confirm(`Appointment import complete and verified.\n\nDelete the original source file "${name}" from the Report Inbox?\n\nA timestamped audit copy remains in imports.`)){try{const current=await(await sourceFileHandle(name)).getFile();if(current.size!==file.size||current.lastModified!==file.lastModified)throw new Error("The source changed during intake and was retained for the next scan.");if (typeof removeSourceEntryWithByteGuard === "function") await removeSourceEntryWithByteGuard(name, bytes); else await removeSourceEntry(name);deleted=true;await addHistory("source-deleted",`Deleted imported appointment source file ${name}`,{fileName:name,sourceModifiedAt,retainedAuditCopy:true});await scanFiles();await scanAppointmentFiles();}catch(error){if(/changed while/i.test(error.message||""))throw error;retainedReason=error.message||String(error);await recordDiagnostic("APPOINTMENT INTAKE",`Verified save; source retained: ${error.name}: ${retainedReason}`);}}
       status(`${appointments.length} appointments are ready for ${date}. ${deleted?"Source removed after verification.":"Source retained."}${retainedReason?" Removal failed: "+retainedReason:""}`,retainedReason?"info":"success");return {saved:true,deleted,retainedReason,date};
     }catch(error){if(!saved)model.appointments=prior;status(`Appointments were ${saved?"saved; follow-up failed":"not imported"}: ${error.message||error}. Source kept for retry/review.`,"error");recordDiagnostic("APPOINTMENT INTAKE",error.name+": "+(error.message||error));try{await addHistory("appointments-import-failed","Appointment intake failed; source preserved",{fileName:name,saved,errorName:error.name,reason:error.message||String(error)});}catch(historyError){console.error("Appointment failure history could not be saved:",historyError);}throw error;}
     finally{appointmentImportBusy=false;if(ui.status.textContent===reading)status("Appointment intake stopped. Source kept; check diagnostics and retry.","error");}
@@ -5297,7 +5316,7 @@
   function parseControllableBenchmarks(book, store, advisors) {
     const rows = book.SheetNames.map((name) => performanceRows(book.Sheets[name])).find((data) => data[1]?.some((value) => text(value).trim() === "Tires") && data[1]?.some((value) => text(value).trim() === "Brakes")); if (!rows) throw new Error("The SAPR controllables table was not found.");
     const output = { store: {}, advisors: {} };
-    rows.slice(5).forEach((row) => { const label = text(row[0]).trim(), code = label.match(/\[([^\]]+)\]/)?.[1]?.trim(), scope = storeRowPattern("sapr").test(label) ? "store" : ADVISOR_NAMES[code] ? code : null; if (!scope) return; const target = scope === "store" ? output.store : (output.advisors[scope] ||= {}), cpRO = scope === "store" ? store?.cpRO : advisors[scope]?.cpRO;
+    rows.slice(5).forEach((row) => { const label = text(row[0]).trim(), code = label.match(/\[([^\]]+)\]/)?.[1]?.trim(), scope = storeRowPattern("sapr").test(label) ? "store" : advisors[code] ? code : null; if (!scope) return; const target = scope === "store" ? output.store : (output.advisors[scope] ||= {}), cpRO = scope === "store" ? store?.cpRO : advisors[scope]?.cpRO;
       CONTROLLABLES.forEach((definition) => { const actual = performanceNumber(row[definition.actual]), brandAverage = performanceNumber(row[definition.brand]), bic = performanceNumber(row[definition.bic]); if (!Number.isFinite(actual) || !Number.isFinite(brandAverage)) throw new Error(`${definition.label} is missing SAPR penetration or Brand Average for ${scope}.`); if(!Number.isFinite(cpRO))throw new Error(`${definition.label} is missing the authoritative SAPR CP RO denominator for ${scope}.`);const{soldVins,eligibleVins}=controllableVinCounts(actual,cpRO);target[definition.key] = { key: definition.key, label: definition.label, actual, brandAverage, bic: Number.isFinite(bic) ? bic : null, soldVins, eligibleVins }; });
     });
     if (Object.keys(output.store).length !== CONTROLLABLES.length || Object.keys(output.advisors).length !== Object.keys(advisors).length) throw new Error("The SAPR controllables table does not contain the expected store and advisor rows."); return output;
@@ -5320,8 +5339,10 @@
     if (!window.confirm(`Review SAPR import: ${name}\n\nConfirm the original workbook is for ${model.settings?.store?.name||"this dealership"} (${model.settings?.store?.code||"configured store"}), and verify its complete date range and advisor detail before saving. This unsigned report cannot prove source dealership automatically. Continue?`))
       throw new Error("Needs Review: SAPR dealership and report period were not manually confirmed; source retained.");
     snapshot.sourceStoreConfidence="configured-destination-only";
-    const priorPerformance = structuredClone(model.performance);
     const replacing = Boolean(model.performance.snapshots[snapshot.date]);
+    if(replacing&&!window.confirm(`A SAPR snapshot for ${snapshot.date} already exists. Replacing it changes the saved daily trend and month-end evidence. Confirm replacement?`))
+      throw new Error("Needs Review: existing same-day SAPR snapshot was retained; replacement was not authorized.");
+    const priorPerformance = structuredClone(model.performance);
     model.performance.snapshots[snapshot.date] = snapshot;
     model.performance.snapshots = prunePerformanceSnapshots(model.performance.snapshots);
     model.performance.updatedAt = now();
@@ -5543,7 +5564,7 @@
     if(status==="current")return evidence.key==="openRo"&&!evidence.reportPeriodVerified?"Recently imported · Report period not verified":"Current";
     if(status==="historical-valid")return "Historical · valid for stated period";
     if(status==="missing")return "Missing";
-    if(status==="stale"&&evidence.loaded)return "Loaded but stale · Needs updating";
+    if(status==="stale")return evidence.loaded?"Loaded but stale · Needs updating":"Unverified · Review required";
     if(status==="temporarily-unavailable")return "Temporarily unavailable";
     if(status==="not-used")return "Not used";
     if(status==="invalid"||status==="conflicting"||status==="unsupported"){
@@ -5972,8 +5993,8 @@ function ensureUnifiedMeetingShell() { const view = document.querySelector("#vie
   function meetingWindowKeys(endDate, length = 14) { return Array.from({ length }, (_, index) => freshness.addDays(endDate,-length+1+index)); }
   function meetingClosedGrossPoint(date, advisorCode = "") { if (isSunday(date)) return { date, value: 0, closed: true, available: true }; const snapshots = model.performance.snapshots || {}, current = snapshots[date]; if (!current) return { date, value: null, available: false }; const entity = advisorCode ? current.advisors?.[advisorCode] : current.store; if (!entity || !Number.isFinite(entity.totalGross)) return { date, value: null, available: false }; if (date === current.periodStart) return { date, value: entity.totalGross, available: true }; const priorDate=previousOperatingDateKey(date),prior = snapshots[priorDate], priorEntity = advisorCode ? prior?.advisors?.[advisorCode] : prior?.store; if (!prior || prior.periodStart !== current.periodStart || !Number.isFinite(priorEntity?.totalGross)) return { date, value: null, available: false }; return { date, value: entity.totalGross - priorEntity.totalGross, available: true }; }
   function metricEvidence({ value = null, status = "verified", source = "", period = "", importedDate = "", freshness = "", comparisonPeriod = "", reason = "", requiredAction = "", calculation = "", reconciliation = "" } = {}) { const verified = ["verified", "known", "known-zero"].includes(status) && Number.isFinite(value), normalized = status === "known" ? (value === 0 ? "known-zero" : "verified") : status; return { value: verified ? value : null, lastVerifiedValue: Number.isFinite(value) ? value : null, status: normalized, source, period, importedDate, freshness, comparisonPeriod, reason, requiredAction, calculation, reconciliation, verified }; }
-  function metricEvidenceText(evidence, compact = false) { if (evidence?.verified) return ""; const labels = { stale: "STALE", "missing-source": "MISSING SOURCE", "missing-period": "MISSING PERIOD", "missing-dependency": "MISSING DEPENDENCY", "not-used": "SOURCE NOT USED", "temporarily-unavailable": "SOURCE TEMPORARILY UNAVAILABLE", "not-applicable": "NOT APPLICABLE", "waiting-dependency": "WAITING FOR VERIFIED DEPENDENCY", "data-mismatch": "DATA MISMATCH", "parser-error": "PARSER / CALCULATION ERROR", "configuration-error": "CONFIGURATION ERROR" }, heading = labels[evidence?.status] || "MISSING DATA"; return compact ? `${heading}${evidence?.period ? ` · ${evidence.period}` : ""}` : [heading, evidence?.reason, evidence?.requiredAction].filter(Boolean).join(" · "); }
-  function publicMetricState(evidence, fallback = "UPDATE PENDING") { const map = { stale: "UPDATE PENDING", "missing-source": "UPDATE PENDING", "missing-period": "UPDATE PENDING", "missing-dependency": "UPDATE PENDING", "waiting-dependency": "UPDATE PENDING", "data-mismatch": "CURRENT RESULT NOT VERIFIED", "parser-error": "CURRENT RESULT NOT VERIFIED", "configuration-error": "SETUP NEEDED", "not-used": "NOT USED", "temporarily-unavailable": "UPDATE TEMPORARILY UNAVAILABLE", "not-applicable": "NOT APPLICABLE" }; return map[evidence?.status] || fallback; }
+  function metricEvidenceText(evidence, compact = false) { if (evidence?.verified) return ""; const labels = { stale: "STALE", "missing-source": "MISSING SOURCE", "missing-period": "MISSING PERIOD", "missing-dependency": "MISSING DEPENDENCY", conflicting: "SOURCE CONFLICT · REVIEW REQUIRED", unsupported: "UNSUPPORTED SOURCE · REVIEW REQUIRED", invalid: "INVALID SOURCE · REVIEW REQUIRED", unverified: "UNVERIFIED SOURCE", unknown: "SOURCE STATE UNKNOWN", "not-used": "SOURCE NOT USED", "temporarily-unavailable": "SOURCE TEMPORARILY UNAVAILABLE", "not-applicable": "NOT APPLICABLE", "waiting-dependency": "WAITING FOR VERIFIED DEPENDENCY", "data-mismatch": "DATA MISMATCH", "parser-error": "PARSER / CALCULATION ERROR", "configuration-error": "CONFIGURATION ERROR" }, heading = labels[evidence?.status] || "MISSING DATA"; return compact ? `${heading}${evidence?.period ? ` · ${evidence.period}` : ""}` : [heading, evidence?.reason, evidence?.requiredAction].filter(Boolean).join(" · "); }
+  function publicMetricState(evidence, fallback = "UPDATE PENDING") { const map = { stale: "UPDATE PENDING", "missing-source": "UPDATE PENDING", "missing-period": "UPDATE PENDING", "missing-dependency": "UPDATE PENDING", conflicting: "SOURCE CONFLICT · REVIEW REQUIRED", unsupported: "UNSUPPORTED SOURCE · REVIEW REQUIRED", invalid: "INVALID SOURCE · REVIEW REQUIRED", unverified: "UNVERIFIED SOURCE", unknown: "SOURCE STATE UNKNOWN", "waiting-dependency": "UPDATE PENDING", "data-mismatch": "CURRENT RESULT NOT VERIFIED", "parser-error": "PARSER / CALCULATION ERROR", "configuration-error": "SETUP NEEDED", "not-used": "NOT USED", "temporarily-unavailable": "UPDATE TEMPORARILY UNAVAILABLE", "not-applicable": "NOT APPLICABLE" }; return map[evidence?.status] || fallback; }
   function expectedMenuWeek(today = localDateKey()) { return mondayFor(today); }
   function latestPendingVir() { return null; }
   function meetingVirRosterCodes() { return [...new Set(configuredAdvisors("advisorMeeting").filter((advisor) => validAdvisorIdentity(advisor.number, advisorDisplayName(advisor.number, advisor))).map((advisor) => text(advisor.number)))]; }
@@ -6889,6 +6910,7 @@ function ensureUnifiedMeetingShell() { const view = document.querySelector("#vie
         reportDate: typeof source.reportDate === "string" ? source.reportDate : "",
         importedAt: typeof source.importedAt === "string" ? source.importedAt : "",
         sourceModifiedAt: typeof source.sourceModifiedAt === "string" ? source.sourceModifiedAt : "",
+        sourceStoreConfidence: typeof source.sourceStoreConfidence === "string" ? source.sourceStoreConfidence : "unknown",
         format: typeof source.format === "string" ? source.format : ""
       };
       await addHistory("ro-update", "Updated RO "+record.ro,
@@ -9474,7 +9496,7 @@ function ensureUnifiedMeetingShell() { const view = document.querySelector("#vie
   document.addEventListener("keydown", (event) => { if (event.key === "/" && !ui.editDialog.open && ui["view-open-ro"].classList.contains("active") && !["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement?.tagName)) { event.preventDefault(); ui.searchInput.focus(); ui.searchInput.select(); } });
   window.addEventListener("focus",()=>folderWatchScan("focus"));document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")folderWatchScan("visible");});
   syncArrivalDate(); setInterval(() => { if (ui.appointmentDate.value !== localDateKey()) { syncArrivalDate(); renderArrivals(); } }, 60000); setInterval(() => { if (model.root && model.meetingCycle?.cycleStart !== meetingCycleInfo().cycleStart) run(async () => { await ensureMeetingCycleBaseline(); renderMeeting(); }); }, 60000); renderAll(); run(restoreConnection);
-  function installProductizedParser(){const legacy=parsePerformanceWorkbook;parsePerformanceWorkbook=function(bytes,fileName){const book=XLSX.read(bytes,{type:"array",raw:true}),storeSheet=book.Sheets[book.SheetNames[0]];if(!storeSheet)throw new Error("The workbook has no readable worksheets.");const storeRows=performanceRows(storeSheet),heading=storeRows.slice(0,4).flat().map(text).find((value)=>/Service Advisor Performance/i.test(value)),dates=heading?.match(/From\s+(\d{1,2}\/\d{1,2}\/20\d{2})\s+to\s+(\d{1,2}\/\d{1,2}\/20\d{2})/i),sourceDays=performanceDays(storeRows);if(!heading||!dates||!sourceDays)return legacy(bytes,fileName);const advisors={};for(const sheetName of book.SheetNames.slice(1)){const rows=performanceRows(book.Sheets[sheetName]),code=performanceDetailCode(rows);if(!code)continue;const name=performanceDetailName(rows,code);if(!name)throw new Error(`Advisor ${code} has no readable SAPR identity.`);if(advisors[code])throw new Error(`Advisor ${code} appears on more than one SAPR detail worksheet.`);const sheetDays=performanceDays(rows);if(!sheetDays||sheetDays.completed!==sourceDays.completed||sheetDays.total!==sourceDays.total)throw new Error(`SAPR Days Completed does not reconcile for advisor ${code}.`);const metrics=performanceMetrics(rows);validateAdvisorPerformance(metrics,code,sheetName);advisors[code]={code,name,sourceSheet:sheetName,...metrics};}if(!Object.keys(advisors).length)return legacy(bytes,fileName);const periodStart=usDateToIso(dates[1]),periodEnd=usDateToIso(dates[2]),store={code:"store",name:"Store total",sourceSheet:book.SheetNames[0],...performanceMetrics(storeRows)},known=Object.fromEntries(Object.entries(advisors).filter(([code])=>ADVISOR_NAMES[code])),controllables=parseControllableBenchmarks(book,store,known);return{date:periodEnd,periodStart,periodEnd,saprDaysCompleted:sourceDays.completed,saprTotalDays:sourceDays.total,sourceFile:fileName,importedAt:now(),validation:{advisorDetailSheets:Object.keys(advisors).length,parser:"strict-detail-v8-cp-ro-vin-denominator",finalTotalsVerified:true,saprDaysVerified:true,controllables:CONTROLLABLES.length,controllableVinDenominator:"cp-ro"},store,advisors,controllables};};}
+  function installProductizedParser(){const legacy=parsePerformanceWorkbook;parsePerformanceWorkbook=function(bytes,fileName){const book=XLSX.read(bytes,{type:"array",raw:true}),storeSheet=book.Sheets[book.SheetNames[0]];if(!storeSheet)throw new Error("The workbook has no readable worksheets.");const storeRows=performanceRows(storeSheet),heading=storeRows.slice(0,4).flat().map(text).find((value)=>/Service Advisor Performance/i.test(value)),dates=heading?.match(/From\s+(\d{1,2}\/\d{1,2}\/20\d{2})\s+to\s+(\d{1,2}\/\d{1,2}\/20\d{2})/i),sourceDays=performanceDays(storeRows);if(!heading||!dates||!sourceDays)return legacy(bytes,fileName);const advisors={};for(const sheetName of book.SheetNames.slice(1)){const rows=performanceRows(book.Sheets[sheetName]),code=performanceDetailCode(rows);if(!code)continue;const name=performanceDetailName(rows,code);if(!name)throw new Error(`Advisor ${code} has no readable SAPR identity.`);if(advisors[code])throw new Error(`Advisor ${code} appears on more than one SAPR detail worksheet.`);const sheetDays=performanceDays(rows);if(!sheetDays||sheetDays.completed!==sourceDays.completed||sheetDays.total!==sourceDays.total)throw new Error(`SAPR Days Completed does not reconcile for advisor ${code}.`);const metrics=performanceMetrics(rows);validateAdvisorPerformance(metrics,code,sheetName);advisors[code]={code,name,sourceSheet:sheetName,...metrics};}if(!Object.keys(advisors).length)return legacy(bytes,fileName);const periodStart=usDateToIso(dates[1]),periodEnd=usDateToIso(dates[2]),store={code:"store",name:"Store total",sourceSheet:book.SheetNames[0],...performanceMetrics(storeRows)},parsedAdvisors=advisors,controllables=parseControllableBenchmarks(book,store,parsedAdvisors);return{date:periodEnd,periodStart,periodEnd,saprDaysCompleted:sourceDays.completed,saprTotalDays:sourceDays.total,sourceFile:fileName,importedAt:now(),validation:{advisorDetailSheets:Object.keys(advisors).length,parser:"strict-detail-v8-cp-ro-vin-denominator",finalTotalsVerified:true,saprDaysVerified:true,controllables:CONTROLLABLES.length,controllableVinDenominator:"cp-ro"},store,advisors,controllables};};}
   function installProductizedImport(){const base=importPerformanceFile;importPerformanceFile=async function(...args){await base(...args);const dates=Object.keys(model.performance.snapshots||{}).sort(),snapshot=model.performance.snapshots[dates.at(-1)];if(snapshot)await reconcileSaprAdvisors(snapshot);await ensurePreviousMonthSummary();renderAll();};}
   async function saveSettings(){return saveSettingsAutosave();}
   function configuredMeetingCycleInfo(at=new Date()){const meetingDay=Number(meetingSetting("dayOfWeek")),resetTime=String(meetingSetting("resetTime")||"07:00"),[hour,minute]=resetTime.split(":").map(Number),parts=freshness.timeParts(at,businessTimeZone()),todayKey=parts?.date||localDateKey(at),todayDay=freshness.dayOfWeek(todayKey),daysSince=(todayDay-meetingDay+7)%7,beforeReset=daysSince===0&&(parts.hour<hour||(parts.hour===hour&&parts.minute<minute)),cycleStart=freshness.addDays(todayKey,-daysSince-(beforeReset?7:0)),elapsed=Math.round((Date.parse(`${todayKey}T12:00:00Z`)-Date.parse(`${cycleStart}T12:00:00Z`))/86400000);return{cycleStart,resetAt:`${cycleStart}T${resetTime}:00[${businessTimeZone()}]`,day:Math.max(0,Math.min(7,elapsed))};}

@@ -230,6 +230,13 @@ test("production freshness states render truthful source confidence labels acros
   }
 });
 
+test("a contradictory stale state without a loaded source is shown as unverified, not missing",()=>{
+  const labels=productionLineageLabels();
+  const label=labels.sourceLineageLabel({key:"openRo",status:"stale",loaded:false});
+  assert.equal(label,
+    "Unverified · Review required · Report period: Not verified · Last imported: Not verified");
+});
+
 
 test("a current Open RO workload snapshot never conceals invalid source evidence in report readiness",()=>{
   const invalidReasons=[
@@ -311,4 +318,40 @@ test("production metric evidence suppresses zero when only temporarily unavailab
   assert.equal(blocked.lastVerifiedValue,0,"last verified source value remains distinguishable");
   assert.equal(blocked.status,"temporarily-unavailable");
   assert.equal(blocked.source,"CSI");
+});
+
+test("compact metric confidence labels preserve blocked source-integrity states",()=>{
+  const start=app.indexOf("  function metricEvidenceText(");
+  const end=app.indexOf("\n  function ",start+3);
+  assert.ok(start>=0&&end>start,"production metric confidence formatter exists");
+  const context=vm.createContext({});
+  vm.runInContext(app.slice(start,end)+"\nthis.metricEvidenceText=metricEvidenceText;",context);
+  const cases={
+    conflicting:"SOURCE CONFLICT · REVIEW REQUIRED",
+    unsupported:"UNSUPPORTED SOURCE · REVIEW REQUIRED",
+    invalid:"INVALID SOURCE · REVIEW REQUIRED",
+    unverified:"UNVERIFIED SOURCE"
+  };
+  for(const [status,label] of Object.entries(cases)){
+    assert.equal(context.metricEvidenceText({status,verified:false},true),label,status+" must remain distinguishable from missing data");
+  }
+  assert.equal(context.metricEvidenceText({status:"missing-source",verified:false},true),"MISSING SOURCE");
+});
+
+test("Meeting summary states distinguish integrity failures from ordinary update pending",()=>{
+  const start=app.indexOf("  function publicMetricState(");
+  const end=app.indexOf("\n  function ",start+3);
+  assert.ok(start>=0&&end>start,"production Meeting metric state formatter exists");
+  const context=vm.createContext({});
+  vm.runInContext(app.slice(start,end)+"\nthis.publicMetricState=publicMetricState;",context);
+  const cases={
+    conflicting:"SOURCE CONFLICT · REVIEW REQUIRED",
+    unsupported:"UNSUPPORTED SOURCE · REVIEW REQUIRED",
+    invalid:"INVALID SOURCE · REVIEW REQUIRED",
+    unverified:"UNVERIFIED SOURCE",
+    unknown:"SOURCE STATE UNKNOWN"
+  };
+  for(const [status,label] of Object.entries(cases)){
+    assert.equal(context.publicMetricState({status},"UPDATE PENDING"),label,status+" must remain visible in Meeting");
+  }
 });

@@ -95,6 +95,10 @@ test("SOR report observation date survives production import, durable readback, 
   assert.equal(f.durable().sor.dailySnapshots["2026-10-20"].coverageDate, "2026-10-20");
   assert.equal(f.context.api.dailyEvidenceDate("sor", saved), "2026-10-20");
   assert.deepEqual(f.history.map(item => item.type), ["sor-import"]);
+  assert.equal(f.history[0].details.sourceModifiedAt,"2026-10-24T18:00:00.000Z",
+    "history retains source file time as provenance, independently of report observation");
+  assert.equal(f.history[0].details.observationDate,"2026-10-20");
+  assert.equal(f.history[0].details.coverageDate,"2026-10-20");
   f.context.renderManagerIntelligence();
   assert.equal(f.managerGrid.children.length, 5, "Home renders its source summaries from durable operational metrics");
   assert.match(renderedText(f.managerGrid.children[0]), /2026-10/,
