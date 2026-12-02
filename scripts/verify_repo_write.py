@@ -10,7 +10,9 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Iterable
 
 
@@ -268,6 +270,13 @@ def run_push_check(stdin_text: str) -> int:
     if error:
         print(error, file=sys.stderr)
         return 1
+    public_refs = [
+        update.remote_ref for update in updates
+        if not update.remote_ref.startswith("refs/tags/") and not update_is_zero(update.local_sha)
+    ]
+    if not scan_public_ref_names(public_refs):
+        print("Push rejected: remote ref names did not pass the trusted public-history scanner.", file=sys.stderr)
+        return 1
     ok, message = inspect_push_updates(updates)
     if not ok:
         print(message, file=sys.stderr)
@@ -298,6 +307,19 @@ def run_public_delta_scan(args: list[str]) -> bool:
     except (OSError, subprocess.TimeoutExpired):
         return False
     return result.returncode == 0
+
+
+def scan_public_ref_names(ref_names: Iterable[str]) -> bool:
+    names = [name for name in ref_names if name]
+    if not names:
+        return True
+    try:
+        with tempfile.TemporaryDirectory(prefix="moondog-ref-name-scan-") as temp:
+            message = Path(temp) / "remote-refs.txt"
+            message.write_text("\n".join(names), encoding="utf-8")
+            return run_public_delta_scan(["message", str(message)])
+    except OSError:
+        return False
 
 
 def main(argv: list[str] | None = None) -> int:

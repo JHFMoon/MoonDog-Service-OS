@@ -62,6 +62,31 @@ class IdentityControlTests(unittest.TestCase):
         public_scan.assert_not_called()
         push_inspection.assert_not_called()
 
+    def test_pre_push_scans_public_remote_ref_names_without_echoing_findings(self) -> None:
+        synthetic_ref = "refs/heads/synthetic" + "@" + "example.invalid"
+        update = f"refs/heads/topic {'a' * 40} {synthetic_ref} {'0' * 40}\n"
+        diagnostic = StringIO()
+        with (
+            patch.object(verify_repo_write, "check_current_identity", return_value=(True, "")),
+            patch.object(verify_repo_write, "inspect_push_updates") as inspect,
+            redirect_stderr(diagnostic),
+        ):
+            result = verify_repo_write.run_push_check(update)
+
+        self.assertEqual(result, 1)
+        inspect.assert_not_called()
+        self.assertIn("remote ref names", diagnostic.getvalue())
+        self.assertNotIn("example.invalid", diagnostic.getvalue())
+
+    def test_pre_push_allows_a_synthetic_safe_remote_ref(self) -> None:
+        update = f"refs/heads/topic {'a' * 40} refs/heads/fix/59-01-source-lineage {'0' * 40}\n"
+        with (
+            patch.object(verify_repo_write, "check_current_identity", return_value=(True, "")),
+            patch.object(verify_repo_write, "inspect_push_updates", return_value=(True, "")) as inspect,
+        ):
+            self.assertEqual(verify_repo_write.run_push_check(update), 0)
+        inspect.assert_called_once()
+
 
 class HookInstallationTests(unittest.TestCase):
     def make_checkout(self, root: Path) -> None:
