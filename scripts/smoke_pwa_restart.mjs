@@ -258,6 +258,17 @@ try{
  await page.waitForFunction(()=>document.querySelector('#folderWatchStatus')?.textContent.startsWith('REPORT INBOX WATCHING'));
  await settledSnapshot(page);
  if(process.env.PWA_SAPR==='1'){
+  let reviewedSaprImports=0;
+  const review=async dialog=>{
+   const message=dialog.message();
+   const expectedSaprPrompt='Review SAPR import: synthetic-sapr.xlsx\n\nConfirm the original workbook is for '+STORE_NAME+' ('+STORE_CODE+'),';
+   if(dialog.type()==='confirm'&&message.startsWith(expectedSaprPrompt)){
+    reviewedSaprImports++;await dialog.accept();return;
+   }
+   if(/^Review complete RO replacement: synthetic-open-ro/.test(message))await dialog.accept();
+   else{await dialog.dismiss();throw Error('Unexpected synthetic import confirmation: '+message);}
+  };
+  page.on('dialog',review);
   await page.getByRole('button',{name:'Open Store settings',exact:true}).click();
   async function saveField(id,value,select=false){
    if(select)await page.locator(id).selectOption(value);else await page.locator(id).fill(value);
@@ -294,6 +305,7 @@ try{
   saprWorkbookBytes=Buffer.from(sourceBytes);
   await page.locator('#dailyTools input[type=file]').setInputFiles({name:'synthetic-sapr.xlsx',mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',buffer:saprWorkbookBytes});
   await page.waitForFunction(()=>document.querySelector('#performancePeriod').textContent.includes('2026'),{},{timeout:30000});
+  assert.equal(reviewedSaprImports,1,'the synthetic SAPR report must receive exactly one explicit source-store review');
   await settledSnapshot(page);assertOperational(await readOperational(page));
   await page.getByRole('button',{name:'Tools',exact:true}).click();
   await page.getByRole('button',{name:'Import or refresh data',exact:true}).click();
@@ -309,11 +321,6 @@ try{
   assert.ok((await page.locator('#view-performance').innerText()).includes('Month pace: $'+STORE_PACE.toLocaleString('en-US')));
  }
  if(process.env.PWA_SAPR==='1'){
-  const review=async dialog=>{
-   if(/^Review complete RO replacement: synthetic-open-ro/.test(dialog.message()))await dialog.accept();
-   else{await dialog.dismiss();throw Error('Unexpected synthetic import confirmation: '+dialog.message());}
-  };
-  page.on('dialog',review);
   async function importRo(revision){
    await page.getByRole('button',{name:'Tools',exact:true}).click();
    await page.getByRole('button',{name:'Import or refresh data',exact:true}).click();
