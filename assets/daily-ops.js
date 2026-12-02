@@ -610,6 +610,9 @@
   function verifiedGrossPaceDirection(){
     const health=globalThis.__moondogFreshness?.sourceFreshness?.('sapr',{today:today()});
     if(!health?.safeForCurrent)return 'Improvement not verified: current SAPR source is missing or stale.';
+    const workingProgress=globalThis.ServiceRefreshIntelligence?.workingProgress;
+    if(typeof workingProgress!=='function')return 'Improvement not verified: SAPR working-day calculation is unavailable.';
+    const progressFor=item=>workingProgress(item,{today:today(),hour:businessHour(),closeHour:18});
     const snapshots=Object.values(model.performance?.snapshots||{}).filter(item=>
       item?.validation?.saprDaysVerified===true&&
       item?.validation?.finalTotalsVerified===true&&
@@ -617,24 +620,26 @@
       Number.isFinite(item.store?.cpGross)&&
       /^20\d{2}-\d{2}-\d{2}$/.test(String(item.periodEnd||''))&&
       /^20\d{2}-\d{2}-01$/.test(String(item.periodStart||''))
-    ).sort((a,b)=>String(a.periodEnd).localeCompare(String(b.periodEnd))||
-      String(a.importedAt||'').localeCompare(String(b.importedAt||'')));
-    const latest=snapshots.at(-1);
+    ).map(item=>({item,progress:progressFor(item)}))
+      .filter(entry=>Number.isFinite(entry.progress?.daysWorked)&&entry.progress.daysWorked>0)
+      .sort((a,b)=>String(a.item.periodEnd).localeCompare(String(b.item.periodEnd))||
+      String(a.item.importedAt||'').localeCompare(String(b.item.importedAt||'')));
+    const latestEntry=snapshots.at(-1),latest=latestEntry?.item;
     if(!latest||latest.periodEnd!==health.periodEnd)
       return 'Improvement not verified: comparable current SAPR periods are unavailable.';
-    const previous=snapshots.filter(item=>item.periodStart===latest.periodStart&&
-      item.periodEnd<latest.periodEnd&&item.saprDaysCompleted<latest.saprDaysCompleted).at(-1);
+    const previous=snapshots.filter(entry=>entry.item.periodStart===latest.periodStart&&
+      entry.item.periodEnd<latest.periodEnd&&entry.progress.daysWorked<latestEntry.progress.daysWorked).at(-1);
     if(!previous)return 'Improvement not verified: another comparable SAPR operating day is needed.';
-    const earlier=previous.store.cpGross/previous.saprDaysCompleted;
-    const current=latest.store.cpGross/latest.saprDaysCompleted;
+    const earlier=previous.item.store.cpGross/previous.progress.daysWorked;
+    const current=latest.store.cpGross/latestEntry.progress.daysWorked;
     if(!Number.isFinite(earlier)||!Number.isFinite(current))
       return 'Improvement not verified: comparable SAPR totals are unavailable.';
     const money=value=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0}).format(value);
     return current>earlier
       ?'CP gross per completed SAPR day improved: '+money(earlier)+' to '+money(current)+
-        ' ('+previous.periodEnd+' → '+latest.periodEnd+').'
+        ' ('+previous.item.periodEnd+' → '+latest.periodEnd+').'
       :'No verified improvement in CP gross per completed SAPR day ('+
-        previous.periodEnd+' through '+latest.periodEnd+').';
+        previous.item.periodEnd+' through '+latest.periodEnd+').';
   }
   function managerDeferredCount(){
     const decisions=new Map();

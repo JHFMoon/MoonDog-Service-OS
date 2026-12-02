@@ -5,15 +5,15 @@ const path=require('node:path');
 const vm=require('node:vm');
 const app=fs.readFileSync(path.join(__dirname,'../assets/daily-ops.js'),'utf8');
 
-function harness(){
+function harness({hour=18}={}){
   const start=app.indexOf('  function verifiedGrossPaceDirection(){');
   const end=app.indexOf('  function skippedAdvisorsToday(){',start);
   assert.ok(start>=0&&end>start,'production manager evidence helpers are available');
   const synthetic={
     performance:{snapshots:{
-      early:{periodStart:'2026-10-01',periodEnd:'2026-10-19',saprDaysCompleted:15,
+      early:{periodStart:'2026-10-01',periodEnd:'2026-10-19',saprDaysCompleted:15,saprTotalDays:22,
         store:{cpGross:60000},validation:{saprDaysVerified:true,finalTotalsVerified:true}},
-      current:{periodStart:'2026-10-01',periodEnd:'2026-10-26',saprDaysCompleted:20,
+      current:{periodStart:'2026-10-01',periodEnd:'2026-10-26',saprDaysCompleted:20,saprTotalDays:22,
         store:{cpGross:100000},validation:{saprDaysVerified:true,finalTotalsVerified:true}}
     }}
   };
@@ -25,11 +25,13 @@ function harness(){
   });
   const context=vm.createContext({Date,Intl,model:synthetic,state,
     today:()=> '2026-10-26',now:()=>Date.parse('2026-10-26T18:00:00Z'),
+    businessHour:()=>hour,
     document:{createElement:element},
     button:(label,click)=>({tag:'button',label,click}),go:view=>navigation.push(view),
     allTasks:()=>currentTasks,
     __moondogFreshness:{sourceFreshness:()=>health}
   });
+  vm.runInContext(fs.readFileSync(path.join(__dirname,'../assets/freshness.js'),'utf8'),context);
   vm.runInContext(fs.readFileSync(path.join(__dirname,'../assets/daily-engine.js'),'utf8'),context);
   vm.runInContext('this.engine=MoonDogDailyEngine;',context);
   vm.runInContext(app.slice(start,end)+';this.pace=verifiedGrossPaceDirection;'+
@@ -50,6 +52,17 @@ test('Home improvement is derived only from comparable, validated, current SAPR 
   assert.match(h.context.pace(),/No verified improvement/);
   h.synthetic.performance.snapshots.current.validation.finalTotalsVerified=false;
   assert.match(h.context.pace(),/not verified/i);
+});
+
+test('Home and Performance use the same half-day rule for the current SAPR pace',()=>{
+  const h=harness({hour:10});
+  const current=h.synthetic.performance.snapshots.current;
+  current.saprTotalDays=22;
+  assert.equal(h.context.ServiceRefreshIntelligence.workingProgress(current,{
+    today:'2026-10-26',hour:10,closeHour:18
+  }).daysWorked,19.5);
+  assert.match(h.context.pace(),/improved: \$4,000 to \$5,128/,
+    'Home should divide by the same 19.5 completed-day equivalent used by Performance');
 });
 
 test('manager-deferral count matches live eligibility and invalidates changed source or escalation',()=>{
