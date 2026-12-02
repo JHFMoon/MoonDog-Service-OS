@@ -12,20 +12,20 @@ const start=app.indexOf("  async function applyMonthEndCorrection(");
 const end=app.indexOf("  function syncArrivalDate(",start);
 assert.ok(start>=0&&end>start,"production month-end correction apply function must exist");
 
-function fixture({failBackup=false,failWrite=false,mismatchReadback=false}={}){
+function fixture({failBackup=false,failWrite=false,mismatchReadback=false,changeDurableDuringConfirm=false}={}){
   const month="2026-09",original={schemaVersion:2,status:"locked",lockedAt:"original-lock",basis:{saprPeriodEnd:"2026-09-30"},advisors:{}},candidate={schemaVersion:2,status:"locked",lockedAt:"new-lock",basis:{saprPeriodEnd:"2026-09-30"},advisors:{"123":{name:"Synthetic Advisor",metrics:{syntheticValue:0.75}}}};
   const model={operationalMetrics:{updatedAt:"prior-update",monthlySummaries:{[month]:original}}};
   const events=[];
   let durable=structuredClone(model.operationalMetrics);
   const context={
-    model,window:{confirm:()=>true},OPERATIONAL_METRICS_PATH:["data","operational-metrics.json"],
+    model,window:{confirm:()=>{if(changeDurableDuringConfirm)durable={...structuredClone(durable),competingWriterRevision:"newer"};return true;}},OPERATIONAL_METRICS_PATH:["data","operational-metrics.json"],
     monthEndCorrectionCandidate:()=>structuredClone(candidate),stamp:()=>"2026-10-21T12-00-00-000Z",now:()=>"2026-10-21T12:00:00Z",
     writeJson:async(parts,value)=>{const key=parts.join("/");events.push(["write",key]);if(key.startsWith("backups/")&&failBackup)throw Error("synthetic backup failure");if(key==="data/operational-metrics.json"&&failWrite)throw Error("synthetic operational-metrics write failure");if(key==="data/operational-metrics.json")durable=structuredClone(value);},
-    readJson:async()=>mismatchReadback?{monthlySummaries:{[month]:{status:"locked",lockedAt:"other"}}}:structuredClone(durable),
+    readJson:async()=>mismatchReadback&&events.some(([type,key])=>type==="write"&&key==="data/operational-metrics.json")?{monthlySummaries:{[month]:{status:"locked",lockedAt:"other"}}}:structuredClone(durable),
     addHistory:async(type)=>events.push(["history",type]),renderAll:()=>events.push(["render"])
   };
   const apply=vm.runInNewContext(app.slice(start,end)+"\nglobalThis.apply=applyMonthEndCorrection;",context);
-  return{run:()=>context.apply(month),model,events,original};
+  return{run:()=>context.apply(month),model,events,original,durable:()=>structuredClone(durable)};
 }
 
 test("verified correction persists before history and render",async()=>{
@@ -53,6 +53,14 @@ test("mismatched readback rolls back in-memory correction and records no success
   assert.strictEqual(f.model.operationalMetrics.monthlySummaries["2026-09"],f.original);
   assert.equal(f.model.operationalMetrics.updatedAt,"prior-update");
   assert.equal(f.events.some(([type])=>type==="history"),false);
+});
+
+test("late correction refuses to overwrite a newer durable source detected during confirmation",async()=>{
+  const f=fixture({changeDurableDuringConfirm:true});
+  await assert.rejects(f.run(),/Workspace changed while confirming correction/);
+  assert.deepEqual(f.events,[],"a stale correction must stop before backup or write");
+  assert.strictEqual(f.model.operationalMetrics.monthlySummaries["2026-09"],f.original);
+  assert.equal(f.durable().competingWriterRevision,"newer");
 });
 
 

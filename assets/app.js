@@ -1314,11 +1314,15 @@
   async function applyMonthEndCorrection(month=priorMonthKey()){
     const candidate=monthEndCorrectionCandidate(month);
     if(!candidate)throw new Error("No verified month-end correction is ready.");
-    if(!window.confirm(`Apply the verified ${month} late month-end correction? The existing locked summary will be backed up first.`))return;
-    const connectedRoot=model.root,originalMetrics=model.operationalMetrics;
-    const original=JSON.stringify(originalMetrics);
+    const connectedRoot=model.root,originalMetrics=model.operationalMetrics,original=JSON.stringify(originalMetrics);
     const authorityCurrent=()=>model.root===connectedRoot&&model.operationalMetrics===originalMetrics&&
       JSON.stringify(model.operationalMetrics)===original;
+    if(!window.confirm(`Apply the verified ${month} late month-end correction? The existing locked summary will be backed up first.`))return;
+    if(!authorityCurrent())throw new Error("Month-end sources changed while confirming correction. Review the updated correction before retrying.");
+    const durableBefore=await readJson(OPERATIONAL_METRICS_PATH,null);
+    if(JSON.stringify(durableBefore)!==original)
+      throw new Error("Month-end Workspace changed while confirming correction. Reconnect and review before retrying.");
+    if(!authorityCurrent())throw new Error("Month-end Workspace changed during correction verification. Reconnect and review before retrying.");
     const backupSnapshot=JSON.parse(original),updated=JSON.parse(original);
     candidate.correctedAt=now();
     candidate.correctionOf=updated.monthlySummaries[month]?.lockedAt||"";
