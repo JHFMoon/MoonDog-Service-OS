@@ -6896,6 +6896,7 @@ function ensureUnifiedMeetingShell() { const view = document.querySelector("#vie
         reportDate: typeof source.reportDate === "string" ? source.reportDate : "",
         importedAt: typeof source.importedAt === "string" ? source.importedAt : "",
         sourceModifiedAt: typeof source.sourceModifiedAt === "string" ? source.sourceModifiedAt : "",
+        sourceStoreConfidence: typeof source.sourceStoreConfidence === "string" ? source.sourceStoreConfidence : "unknown",
         format: typeof source.format === "string" ? source.format : ""
       };
       await addHistory("ro-update", "Updated RO "+record.ro,

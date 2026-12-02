@@ -47,6 +47,7 @@ const originalState = {
     reportDate: "2026-10-24",
     importedAt: "2026-10-24T10:30:00.000Z",
     sourceModifiedAt: "2026-10-24T10:00:00.000Z",
+    sourceStoreConfidence: "configured-destination-only",
     format: "Synthetic Open RO"
   }
 };
@@ -221,6 +222,7 @@ test("manual Open RO edit history is durably persisted after read-back with sour
     reportDate: originalState.source.reportDate,
     importedAt: originalState.source.importedAt,
     sourceModifiedAt: originalState.source.sourceModifiedAt,
+    sourceStoreConfidence: originalState.source.sourceStoreConfidence,
     format: originalState.source.format
   }, "manual-edit history identifies the exact imported source and period without copying source rows");
   assert.equal(audit.details.dailyFocus, false);
