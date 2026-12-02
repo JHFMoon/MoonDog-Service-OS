@@ -219,6 +219,17 @@ test("conflicting duplicate monthly snapshots across source families cannot sile
   }
 });
 
+test("an incomplete same-period SAPR snapshot cannot be ignored beside a verified complete snapshot",()=>{
+  const {month,metrics,performance}=completeSources(),ctx=harness();
+  performance.incomplete={...performance.synthetic,saprDaysCompleted:20,store:{totalGross:1200}};
+  performance.synthetic.store={totalGross:1400};
+  const result=ctx.buildSummary(month,performance,metrics);
+  assert.equal(result.status,"pending-finalization");
+  assert.equal(result.readiness.sources.sapr.status,"conflict");
+  assert.ok(Array.from(result.needed).includes("sapr"));
+  assert.equal("store" in result,false,"a complete snapshot cannot conceal contradictory same-period SAPR evidence");
+});
+
 test("equivalent duplicate monthly snapshots remain idempotent across source families",()=>{
   const cases=[
     ["sapr",(data)=>data.performance,(data)=>data.performance.synthetic],

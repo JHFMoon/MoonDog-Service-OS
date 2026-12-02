@@ -1219,10 +1219,11 @@
       }
       return false;
     };
-    const saprPeriod=item=>item.periodStart===`${month}-01`&&item.periodEnd>=operatingEnd&&Number.isFinite(item.saprDaysCompleted)&&Number.isFinite(item.saprTotalDays)&&item.saprTotalDays>0&&item.saprDaysCompleted===item.saprTotalDays;
+    const saprCandidate=item=>String(item?.periodEnd||"").slice(0,7)===month&&item?.periodStart===`${month}-01`&&item.periodEnd>=operatingEnd;
+    const saprPeriod=item=>saprCandidate(item)&&Number.isFinite(item.saprDaysCompleted)&&Number.isFinite(item.saprTotalDays)&&item.saprTotalDays>0&&item.saprDaysCompleted===item.saprTotalDays;
     const saprVerified=item=>item.validation?.saprDaysVerified===true&&item.validation?.finalTotalsVerified===true;
-    const saprConflict=samePeriodConflict(performanceSnapshots,saprPeriod);
-    const saprUnverified=Object.values(performanceSnapshots||{}).some(item=>saprPeriod(item)&&!saprVerified(item));
+    const saprConflict=samePeriodConflict(performanceSnapshots,saprCandidate);
+    const saprUnverified=Object.values(performanceSnapshots||{}).some(item=>saprCandidate(item)&&(!saprPeriod(item)||!saprVerified(item)));
     const sapr=saprConflict||saprUnverified?null:latestMonthlySnapshot(performanceSnapshots,month,item=>saprPeriod(item)&&saprVerified(item));
     const virSnapshots=metrics?.vir?.snapshots||{},virPending=metrics?.vir?.pending||{};
     const virCurrent=item=>virObservationDate(item)>=operatingEnd;
