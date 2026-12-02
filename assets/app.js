@@ -5546,6 +5546,7 @@
     if(status==="stale"&&evidence.loaded)return "Loaded but stale · Needs updating";
     if(status==="temporarily-unavailable")return "Temporarily unavailable";
     if(status==="not-used")return "Not used";
+    if(status==="data-mismatch")return "Source mismatch · Review required";
     if(status==="invalid"||status==="conflicting"||status==="unsupported"){
       if(status==="conflicting"||/conflict/i.test(reason))return "Conflict · Review required";
       if(status==="unsupported"||/unsupported|layout|schema|parser|format/i.test(reason))return "Unsupported format · Review required";
