@@ -47,7 +47,8 @@ const originalState = {
     reportDate: "2026-10-24",
     importedAt: "2026-10-24T10:30:00.000Z",
     sourceModifiedAt: "2026-10-24T10:00:00.000Z",
-    format: "Synthetic Open RO"
+    format: "Synthetic Open RO",
+    sourceStoreConfidence: "configured-destination-only"
   }
 };
 const hostCopy = value => JSON.parse(JSON.stringify(value));
@@ -221,7 +222,10 @@ test("manual Open RO edit history is durably persisted after read-back with sour
     reportDate: originalState.source.reportDate,
     importedAt: originalState.source.importedAt,
     sourceModifiedAt: originalState.source.sourceModifiedAt,
-    format: originalState.source.format
+    format: originalState.source.format,
+    sourceStoreConfidence: originalState.source.sourceStoreConfidence,
+    sourceSha256: null,
+    verification: null
   }, "manual-edit history identifies the exact imported source and period without copying source rows");
   assert.equal(audit.details.dailyFocus, false);
   assert.deepStrictEqual(record.sourceFields, originalState.records[0].sourceFields,

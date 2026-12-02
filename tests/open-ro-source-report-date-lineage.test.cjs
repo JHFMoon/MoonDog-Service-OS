@@ -99,6 +99,7 @@ test("explicit Open RO report date survives source persistence and import audit 
 
   assert.equal(source.reportDate, "2026-10-21",
     "the accepted source metadata retains the report's explicit observation date");
+  assert.equal(source.sourceStoreConfidence, "configured-destination-only");
   assert.equal(event.type, "source-import");
   assert.equal(event.details.reportDate, "2026-10-21",
     "the durable source-import audit records the report date rather than import/file time");
@@ -106,6 +107,8 @@ test("explicit Open RO report date survives source persistence and import audit 
     "the source-import audit retains the digest verified before commit");
   assert.equal(event.details.verification, "explicit-local-source-review; unsigned",
     "the source-import audit retains the verification authority");
+  assert.equal(event.details.sourceStoreConfidence, source.sourceStoreConfidence,
+    "the source-import audit retains destination confidence with digest and review method");
   assert.equal(event.details.importedAt, source.importedAt,
     "the durable source-import audit records when this file was accepted");
   assert.equal(event.details.sourceModifiedAt, source.sourceModifiedAt,
