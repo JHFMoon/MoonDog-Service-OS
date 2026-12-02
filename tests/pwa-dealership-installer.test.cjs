@@ -286,9 +286,17 @@ test('updating and rolling back one synthetic store preserves the other store so
   await walk(root);return files.sort((x,y)=>x[0].localeCompare(y[0]));
  };
  const beforeA=await digestWorkspace(workspaceA),beforeB=await digestWorkspace(workspaceB);
- const updateNetwork=await transport(false,'0.10.18-beta.457');
  const {stageVerifiedBetaBrowserSoftware}=await import('../src/pwa/browser_software_candidates.mjs');
  const {activateStagedBrowserSoftware,rollbackBrowserSoftware,inspectActiveBrowserSoftware}=await import('../src/pwa/browser_software_selection.mjs');
+ const badNetwork=await transport(true,'0.10.18-beta.457');
+ await assert.rejects(()=>stageVerifiedBetaBrowserSoftware({storage:storageA,crypto:f.webcrypto,locks:f.locks,
+  storeId:pointerA.storeId,installedVersion:pointerA.version,installedManifestHash:pointerA.manifestHash,
+  fetchImpl:badNetwork.fetch,siteUrl:SITE}),/SHA-256 mismatch/);
+ assert.equal((await inspectActiveBrowserSoftware({storage:storageA,crypto:f.webcrypto,storeId:pointerA.storeId})).version,VERSION);
+ assert.equal((await inspectActiveBrowserSoftware({storage:storageB,crypto:f.webcrypto,storeId:pointerB.storeId})).version,VERSION);
+ assert.deepEqual(await digestWorkspace(workspaceA),beforeA);
+ assert.deepEqual(await digestWorkspace(workspaceB),beforeB);
+ const updateNetwork=await transport(false,'0.10.18-beta.457');
  await rollbackBrowserSoftware({storage:storageA,crypto:f.webcrypto,locks:f.locks,
   storeId:pointerA.storeId,originalVersion:pointerA.version,originalManifestHash:pointerA.manifestHash});
  assert.equal(await inspectActiveBrowserSoftware({storage:storageA,crypto:f.webcrypto,storeId:pointerA.storeId}),null);
