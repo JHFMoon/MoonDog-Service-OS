@@ -5550,7 +5550,7 @@
     if(status==="current")return evidence.key==="openRo"&&!evidence.reportPeriodVerified?"Recently imported · Report period not verified":"Current";
     if(status==="historical-valid")return "Historical · valid for stated period";
     if(status==="missing")return "Missing";
-    if(status==="stale"&&evidence.loaded)return "Loaded but stale · Needs updating";
+    if(status==="stale")return evidence.loaded?"Loaded but stale · Needs updating":"Unverified · Review required";
     if(status==="temporarily-unavailable")return "Temporarily unavailable";
     if(status==="not-used")return "Not used";
     if(status==="invalid"||status==="conflicting"||status==="unsupported"){
