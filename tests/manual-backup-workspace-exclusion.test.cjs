@@ -14,27 +14,32 @@ function extract(startMarker, endMarker) {
 const backup = extract('  async function withWorkspaceRecoveryHold(', '  async function scanRecoveryBackups()');
 const connect = extract('  let postConnectionScanBusy=false;', '  async function finishConnection(');
 
-function fixture(backupPromise, recordHistory = async () => {}) {
+function fixture(backupPromise, recordHistory = async () => {}, {failRecoveryWrite = false} = {}) {
   const calls = [];
+  const diagnostics = [];
+  const model = { recovery: { status: 'Ready' } };
   const context = vm.createContext({
     workspaceConnectionBusy: false,
     supervisorWorkbookInFlight: 0,
     folderWatch: { busy: false },
     dailyImportBusy: false,
     appointmentImportBusy: false,
-    model: { recovery: { status: 'Ready' } },
+    model,
     VERSION: 'synthetic',
     RECOVERY_PATH: ['data', 'recovery.json'],
     renderRecovery: () => calls.push('render'),
     writeValidatedBackup: () => { calls.push('backup'); return backupPromise; },
-    writeJson: async () => calls.push('write'),
+    writeJson: async () => {
+      calls.push('write');
+      if (failRecoveryWrite) throw new Error('synthetic recovery status write failure');
+    },
     addHistory: async () => { calls.push('history'); await recordHistory(); },
     scanRecoveryBackups: async () => {},
     status: () => {},
-    recordDiagnostic: () => {},
+    recordDiagnostic: (kind, message) => diagnostics.push({kind, message}),
   });
   const api = vm.runInContext(connect + backup + '\n({ createBackupNow, workspaceConnectionBlockReason })', context);
-  return { ...api, context, calls };
+  return { ...api, context, calls, diagnostics };
 }
 
 test('backup cannot begin or write while a Workspace connection is active', async () => {
@@ -85,4 +90,18 @@ test('successful backup excludes reconnect until recovery history is saved', asy
   assert.equal(context.model.recovery, originalRecovery);
   assert.equal(workspaceConnectionBlockReason(), '');
   assert.deepEqual(calls, ['render', 'backup', 'write', 'history', 'render']);
+});
+
+test('backup failure stays visible when persisting the failure status is also denied', async () => {
+  const { context, createBackupNow, calls, diagnostics } = fixture(
+    Promise.reject(new Error('synthetic backup verification failure')),
+    async () => {}, {failRecoveryWrite: true}
+  );
+  await assert.rejects(createBackupNow(), /synthetic backup verification failure/);
+  assert.equal(context.model.recovery.status, 'Backup failed validation');
+  assert.deepEqual(calls, ['render', 'backup', 'write', 'render'],
+    'the failed state is redrawn even when its durable status write is denied');
+  assert.equal(diagnostics.length, 1);
+  assert.equal(diagnostics[0].kind, 'BACKUP FAILED');
+  assert.match(diagnostics[0].message, /status could not be saved/);
 });

@@ -7816,8 +7816,11 @@ function ensureUnifiedMeetingShell() { const view = document.querySelector("#vie
         status("Full backup created and validated.","success");
       }catch(error){
         model.recovery.status="Backup failed validation";
-        await writeJson(RECOVERY_PATH,model.recovery);
-        recordDiagnostic("BACKUP FAILED",`Whole-state backup failed (${error.name||"Error"})`);
+        let statusWriteError=null;
+        try{await writeJson(RECOVERY_PATH,model.recovery);}
+        catch(writeError){statusWriteError=writeError;}
+        recordDiagnostic("BACKUP FAILED",`Whole-state backup failed (${error.name||"Error"})`+
+          (statusWriteError?`; failure status could not be saved (${statusWriteError.name||"Error"})`:""));
         renderRecovery();
         throw error;
       }
