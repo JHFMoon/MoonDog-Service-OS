@@ -260,7 +260,9 @@ try{
  await page.waitForFunction(()=>document.querySelector('#folderWatchStatus')?.textContent.startsWith('REPORT INBOX WATCHING'));
  await settledSnapshot(page);
  if(process.env.PWA_SAPR==='1'){
-  await page.locator('nav[aria-label="Main navigation"]').getByRole('button',{name:'Settings',exact:true}).click();
+  await page.getByRole('button',{name:'Tools',exact:true}).click();
+  await page.getByRole('button',{name:'Change how Service Operations Dashboard works',exact:true}).click();
+  await page.getByRole('button',{name:'Store',exact:true}).click();
   await page.locator('#view-settings.active').waitFor({state:'visible',timeout:30000});
   async function saveField(id,value,select=false){
    if(select)await page.locator(id).selectOption(value);else await page.locator(id).fill(value);
