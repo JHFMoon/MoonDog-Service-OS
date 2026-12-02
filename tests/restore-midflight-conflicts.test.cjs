@@ -113,6 +113,9 @@ function fixture(options={}){
         files.set(p,json(value));
       }else{
         actions.push(["persist-recovery"]);
+        if(p==="data/recovery.json"&&options.failControlledRecoveryStatusWrite&&
+          value.status==="Restore interrupted; safety backup retained; controlled recovery required")
+          throw Object.assign(Error("synthetic controlled recovery status write denied"),{name:"NotAllowedError"});
         if(p==="data/recovery.json")files.set(p,json(value));
       }
     },
@@ -183,6 +186,19 @@ test("denied restore marker cleanup durably records controlled recovery after ve
   assert.equal(durable.status,"Restore interrupted; safety backup retained; controlled recovery required",
     "the persisted recovery status must match the retained interrupted-restore marker");
   assert.deepEqual(durable.lastRestore,{sourceFile:"previous.zip"});
+});
+
+test("denied recovery-status persistence keeps the restore marker and read-only hold",async()=>{
+  const f=fixture({failMarkerRemoval:true,failControlledRecoveryStatusWrite:true});
+  await assert.rejects(f.restore(),/synthetic restore marker removal denied/);
+  assert.equal(f.files.has("data/restore-in-progress.json"),true,
+    "the interrupted-restore marker remains authoritative when status persistence is denied");
+  assert.equal(f.disabled,1,"failed marker cleanup remains read-only despite a second denied write");
+  assert.equal(JSON.parse(decode(f.files.get(keys[0]))).records[0].id,"restored",
+    "verified restored state is retained without blind rollback");
+  assert.equal(f.model.recovery.status,"Restore interrupted; safety backup retained; controlled recovery required");
+  assert.equal(JSON.parse(decode(f.files.get("data/recovery.json"))).status,"Restore verified",
+    "the controlled status write was denied after the verified status had already persisted");
 });
 
 test("an external writer changing a later file after preflight is never overwritten or blindly rolled back",async()=>{
