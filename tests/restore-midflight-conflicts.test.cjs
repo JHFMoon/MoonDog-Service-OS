@@ -61,7 +61,10 @@ function fixture(options={}){
     readFileBytes:async parts=>{
       const p=parts.join("/");
       if(p==="backups/source.zip")return encode("source");
-      if(p==="backups/safety.zip")return encode(tamperSafety?"synthetic-tampered-safety":"safety");
+      if(p==="backups/safety.zip"){
+        if(options.denySafetyRead)throw Object.assign(Error("synthetic safety archive read denied"),{name:"NotAllowedError"});
+        return encode(tamperSafety?"synthetic-tampered-safety":"safety");
+      }
       if(!files.has(p))throw missing();
       return new Uint8Array(files.get(p));
     },
@@ -147,6 +150,17 @@ test("safety backup changed after validation stops before restore marker or oper
   assert.equal(f.actions.filter(([action])=>action==="write").length,0);
   assert.equal(f.disabled,0);
   assert.equal(f.model.recovery.status,"Restore stopped before changing operational files");
+});
+
+test("denied safety archive read resets restore status before any operational mutation",async()=>{
+  const f=fixture({denySafetyRead:true});
+  await assert.rejects(f.restore(),/synthetic safety archive read denied/);
+  assert.equal(f.model.recovery.status,"Restore stopped before changing operational files",
+    "a failed safety proof must not leave the recovery view claiming the restore is still in progress");
+  assert.equal(f.files.has("data/restore-in-progress.json"),false);
+  assert.equal(f.actions.filter(([action])=>action==="write").length,0);
+  assert.equal(f.disabled,0,"no operational mutation means normal write authority remains available");
+  assert.equal(f.safetyExists,true,"the generated safety archive remains available for review");
 });
 
 test("an external writer changing a later file after preflight is never overwritten or blindly rolled back",async()=>{

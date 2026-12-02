@@ -8435,11 +8435,14 @@ function ensureUnifiedMeetingShell() { const view = document.querySelector("#vie
     if(!confirm(`Restore the complete Service Operations Dashboard state from ${new Date(selected.manifest.createdAt).toLocaleString()}?\n\nVersion: ${selected.manifest.appVersion}\n\nA safety backup of the current state will be created first.`))return;
     model.recovery.status="Creating restore safety backup";
     renderRecovery();
-    const safety=await writeValidatedBackup(`Safety backup before restoring ${name}`,"MoonDog Restore Safety");
-    const safetyBytes=await readFileBytes(safety.path.split("/"));
-    const safetyArchiveSha256=await sha256(safetyBytes);
-    const safetySnapshot=await validateBackupBytes(safetyBytes);
-    try{await preflightRestoreState(safetySnapshot);}
+    let safety,safetyBytes,safetyArchiveSha256,safetySnapshot;
+    try{
+      safety=await writeValidatedBackup(`Safety backup before restoring ${name}`,"MoonDog Restore Safety");
+      safetyBytes=await readFileBytes(safety.path.split("/"));
+      safetyArchiveSha256=await sha256(safetyBytes);
+      safetySnapshot=await validateBackupBytes(safetyBytes);
+      await preflightRestoreState(safetySnapshot);
+    }
     catch(error){
       model.recovery.status="Restore stopped before changing operational files";
       renderRecovery();
