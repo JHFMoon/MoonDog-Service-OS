@@ -8,6 +8,18 @@ const VERSION='0.10.18-beta.456',COMMIT='a'.repeat(40),SITE='https://jhfmoon.git
 const mergeStart=app.indexOf('  function defaultManagementFor('),mergeEnd=app.indexOf('  async function importCdkRepairOrdersDocx(',mergeStart);
 const ownershipStart=app.indexOf('  function verifyBackupStoreOwnership('),ownershipEnd=app.indexOf('  async function restoreSelectedBackup()',ownershipStart);
 assert.ok(mergeStart>=0&&mergeEnd>mergeStart&&ownershipStart>=0&&ownershipEnd>ownershipStart);
+const parserStart=app.indexOf('  function cdkDateTime(');
+assert.ok(parserStart>=0&&mergeStart>parserStart,'production CDK Repair Orders parser must exist');
+function productionParseCdkReport(sourceText){
+ const context={
+  norm:value=>String(value??'').trim().toLowerCase(),
+  usDateToIso:value=>{const m=String(value??'').match(/^(\d{1,2})\/(\d{1,2})\/(20\d{2})$/);return m?`${m[3]}-${m[1].padStart(2,'0')}-${m[2].padStart(2,'0')}`:'';},
+  workloadDate:value=>value,reconcileRecordSourceIdentity:()=>{},
+  stableId:record=>`synthetic-open-ro-${record.ro}`
+ };
+ const parse=vm.runInNewContext(app.slice(parserStart,mergeStart)+'\nparseCdkRepairOrdersDocx',context);
+ return parse(sourceText,'synthetic-two-store-open-ro.docx');
+}
 function productionMerge(state){
  const context={model:{state},CLOSED_RO_RETENTION_DAYS:730,
   canonicalCdkStatus:value=>value==='Review'?'Ready for Review':value==='Working'?'Being Repaired':''};
@@ -97,16 +109,24 @@ test('two independently enrolled synthetic stores keep overlapping Open RO ident
  assert.throws(()=>backupOwnerCheck(settingsA,settingsB,true),/Needs Review/,
   'the production restore authority rejects a same-name/code backup from the other brand');
  const previous=brand=>({schemaVersion:1,updatedAt:'2026-11-19T09:00:00.000Z',
-  records:[{id:'synthetic-overlap',ro:'SYN-301',sourceStatus:'Working',advisor:'Synthetic Advisor 101',
-   sourceFields:{'RO Number':'SYN-301','Source Status':'Working','Advisor':'Synthetic Advisor 101'},
+  records:[{id:'synthetic-open-ro-90001',ro:'90001',sourceStatus:'Working',advisor:'Synthetic Advisor 101',
+   sourceFields:{'RO Number':'90001','Source Status':'Working','Advisor':'Synthetic Advisor 101'},
    management:{status:'Being Repaired',owner:`Synthetic ${brand} Manager`,nextAction:`Review ${brand} follow-up`,
     reviewDate:'2026-11-20',updatedAt:'2026-11-19T08:55:00.000Z'}}],closedRecords:[],
   source:{fileName:`synthetic-open-ro-${brand}.csv`,importedAt:'2026-11-19T08:50:00.000Z'}});
- const imported=brand=>({id:'synthetic-overlap',ro:'SYN-301',sourceStatus:'Review',advisor:`Synthetic ${brand} Advisor 101`,
-  sourceFields:{'RO Number':'SYN-301','Source Status':'Review','Advisor':`Synthetic ${brand} Advisor 101`},
-  management:{owner:'Must not replace manager history'}});
- const reconcile=(brand)=>productionMerge(previous(brand))([imported(brand)],'2026-11-19T10:00:00.000Z',`synthetic-open-ro-${brand}.csv`);
- const resultA=reconcile('Dodge'),resultB=reconcile('BMW');
+ const report=(status,brand)=>[
+  'CDK','Repair Orders','RO#:','All: 1 Open: 1 Working: 0 On Hold: 0 Closed: 0',
+  '90001',status,`Synthetic ${brand} Account`,'SYNTHET1C00000001','2026 SYNTHETIC SEDAN',
+  'SYN-TAG-1','101','11/19/2026 8:50 am','11/19/2026 5:00 pm','[A]'
+ ].join('\n');
+ const parsedA=productionParseCdkReport(report('Open','Dodge'));
+ const parsedB=productionParseCdkReport(report('Review','BMW'));
+ assert.equal(parsedA.validation.scope,'verified-full');assert.equal(parsedA.records.length,1);
+ assert.equal(parsedB.validation.scope,'verified-full');assert.equal(parsedB.records.length,1);
+ assert.equal(parsedA.records[0].ro,'90001');assert.equal(parsedB.records[0].ro,'90001',
+  'the production parser must accept the same synthetic RO identifier independently in both stores');
+ const resultA=productionMerge(previous('Dodge'))(parsedA.records,'2026-11-19T10:00:00.000Z','synthetic-open-ro-Dodge.docx');
+ const resultB=productionMerge(previous('BMW'))(parsedB.records,'2026-11-19T10:00:00.000Z','synthetic-open-ro-BMW.docx');
  const saveState=async(data,value)=>{
   const file=await data.getFileHandle('current-state.json',{create:true}),writer=await file.createWritable({keepExistingData:false});
   await writer.write(JSON.stringify(value));await writer.close();
@@ -115,10 +135,12 @@ test('two independently enrolled synthetic stores keep overlapping Open RO ident
  const readA=await saveState(dataA,resultA),readB=await saveState(dataB,resultB);
  assert.equal(readA.records[0].management.owner,'Synthetic Dodge Manager');
  assert.equal(readB.records[0].management.owner,'Synthetic BMW Manager');
- assert.equal(readA.records[0].sourceFields['Source Status'],'Review');
- assert.equal(readB.records[0].sourceFields['Source Status'],'Review');
- assert.equal(readA.records[0].sourceFields.Advisor,'Synthetic Dodge Advisor 101');
- assert.equal(readB.records[0].sourceFields.Advisor,'Synthetic BMW Advisor 101');
+ assert.equal(readA.records[0].sourceStatus,'Open');
+ assert.equal(readB.records[0].sourceStatus,'Review');
+ assert.equal(readA.records[0].sourceFields.Status,'Open');
+ assert.equal(readB.records[0].sourceFields.Status,'Review');
+ assert.equal(readA.records[0].advisorCode,'101');
+ assert.equal(readB.records[0].advisorCode,'101');
  assert.equal(JSON.parse(await f.saved(dataA,'current-state.json')).records[0].management.owner,'Synthetic Dodge Manager',
   'writing and reading Store B cannot replace Store A manual history');
 });
