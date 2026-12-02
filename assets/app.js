@@ -5321,7 +5321,11 @@
       throw new Error("Needs Review: SAPR dealership and report period were not manually confirmed; source retained.");
     snapshot.sourceStoreConfidence="configured-destination-only";
     const priorPerformance = structuredClone(model.performance);
-    const replacing = Boolean(model.performance.snapshots[snapshot.date]);
+    const priorSnapshot=model.performance.snapshots[snapshot.date];
+    const replacing = Boolean(priorSnapshot);
+    if(priorSnapshot&&comparableManagerSnapshot(priorSnapshot)!==comparableManagerSnapshot(snapshot)&&!window.confirm(
+      `A SAPR snapshot for ${snapshot.date} is already saved with different report values. Replace the saved Performance, Home, and Meeting inputs with this report?`
+    ))throw new Error("Replacement canceled; the previous performance snapshot and source were retained.");
     model.performance.snapshots[snapshot.date] = snapshot;
     model.performance.snapshots = prunePerformanceSnapshots(model.performance.snapshots);
     model.performance.updatedAt = now();
