@@ -36,8 +36,10 @@ const homeRenderer = extract("  function renderOverviewIntelligence() {", "  con
 function node() {
   return {
     textContent: "", value: "", innerHTML: "", className: "", children: [],
+    listeners: {}, open: false,
     replaceChildren(...values) { this.children = [...values]; },
     append(...values) { this.children.push(...values); },
+    addEventListener(name,handler) { this.listeners[name]=handler; },
     add(value) { this.children.push(value); },
     before() {}
   };
@@ -293,6 +295,9 @@ test("one synthetic SAPR snapshot keeps its period and working-day basis across 
     "this.renderOverviewIntelligence = renderOverviewIntelligence;"
   ].join("\n"), homeContext);
   homeContext.renderOverviewIntelligence();
+  const healthDisclosure=homeUi.moondogNeeds.children.find(item=>item.listeners?.toggle);
+  healthDisclosure.open=true;
+  healthDisclosure.listeners.toggle();
   const homeHealth = homeUi.moondogNeeds.children
     .map(function collectText(item) {
       return [item.textContent || "", ...(item.children || []).map(collectText)].join(" ");
