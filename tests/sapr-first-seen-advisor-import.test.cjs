@@ -64,7 +64,7 @@ function parser() {
     performanceDetailName: (rows, code) => String(rows[0][0]).replace(` [${code}]`, ""),
     performanceMetrics: () => ({
       totalGross: 500, totalRevenue: 1000, cpGross: 300, cpRevenue: 600,
-      totalRO: 5, cpRO: 4, cpHours: 2, cpElr: 150
+      totalRO: 5, cpRO: 4, cpHours: 2, cpElr: null
     }),
     validateAdvisorPerformance: () => {},
     ADVISOR_NAMES: {},
