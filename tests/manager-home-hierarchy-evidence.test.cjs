@@ -52,6 +52,22 @@ test('Home improvement is derived only from comparable, validated, current SAPR 
   assert.match(h.context.pace(),/not verified/i);
 });
 
+test('Home uses the Performance closed-day fallback when dealership clock conversion is unavailable',()=>{
+  const zoneStart=app.indexOf('  const businessTimeZone=()=>');
+  const hourStart=app.indexOf('  const businessHour=()=>',zoneStart);
+  const end=app.indexOf(';',hourStart)+1;
+  assert.ok(zoneStart>=0&&hourStart>zoneStart&&end>hourStart,'production Home clock helpers exist');
+  class SyntheticMorningDate extends Date{
+    constructor(...args){super(...(args.length?args:['2026-10-26T10:00:00']));}
+    getHours(){return 10;}
+  }
+  const context=vm.createContext({Date:SyntheticMorningDate,MoonDogFreshness:{},
+    __moondogFreshness:{timeZone:()=> 'America/Los_Angeles'}});
+  vm.runInContext(app.slice(zoneStart,end)+';this.fallbackHour=businessHour;',context);
+  assert.equal(context.fallbackHour(),19,
+    'without trusted dealership clock conversion Home must match Performance’s conservative after-close fallback');
+});
+
 test('manager-deferral count matches live eligibility and invalidates changed source or escalation',()=>{
   const h=harness();
   const task=(id,rank=5,fingerprint='initial')=>({
