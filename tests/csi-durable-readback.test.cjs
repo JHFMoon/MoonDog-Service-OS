@@ -44,6 +44,7 @@ function fixture(mode = "verified", options = {}) {
   const model = {operationalMetrics: structuredClone(previous)};
   const events = [];
   const history = [];
+  const correctionPrompts=[];
   let persisted = structuredClone(previous);
   const ctx = {
     model, structuredClone, crypto, TextEncoder, now: () => "2026-10-21T15:00:00Z",
@@ -78,6 +79,7 @@ function fixture(mode = "verified", options = {}) {
       events.push("history:" + kind);
       history.push({ kind, summary, details: structuredClone(details) });
     },
+    window:{confirm:message=>{correctionPrompts.push(String(message));return currentMode!=="correction-declined";}},
     removeSourceEntry: async () => events.push("source-deleted"),
     status: (_message, kind) => events.push("status:" + kind),
     renderAll: () => events.push("render-all"),
@@ -85,7 +87,7 @@ function fixture(mode = "verified", options = {}) {
   };
   vm.runInNewContext(digestHelper + "\n" + fingerprintHelper + "\n" + importer + "\nthis.importCsiForTest = importCsiFile;", ctx);
   return {run: deleteSource => ctx.importCsiForTest("synthetic-csi.csv", deleteSource),
-    events, history, model, previous, parsed, persisted: () => persisted, setMode: next => { currentMode = next; }};
+    events, history, model, previous, parsed, correctionPrompts,persisted: () => persisted, setMode: next => { currentMode = next; }};
 }
 
 test("CSI importer verifies the entire saved payload before success and source deletion", async () => {
@@ -157,6 +159,10 @@ test("actual CSI importer is syntax-valid and uses full readback comparison", ()
 test("cumulative CSI metric corrections retain period provenance in durable import history", async () => {
   const f = fixture();
   await f.run(false);
+  assert.equal(f.correctionPrompts.length,1,"a cumulative source correction requires a separate explicit replacement decision");
+  assert.match(f.correctionPrompts[0],/1 previously imported scoring response/);
+  assert.doesNotMatch(f.correctionPrompts[0],/prior-01|new-02|score/i,
+    "the correction review does not reveal survey identifiers or response values");
   const first = f.history[0];
   assert.equal(first.kind, "csi-import");
   assert.match(first.summary, /revised 1 previously imported metric response/);
@@ -174,6 +180,18 @@ test("cumulative CSI metric corrections retain period provenance in durable impo
   assert.deepEqual(f.history.map(entry => entry.details.revisedMetricSurveyCount), [1, 0],
     "the repeated same cumulative export is idempotent and creates no false correction");
   assert.equal(f.history[1].details.sourcePeriodEnd, "2026-10-21");
+});
+
+test("declined CSI metric correction performs no write, history, source deletion, or state mutation",async()=>{
+  const f=fixture("correction-declined");
+  await assert.rejects(f.run(true),/CSI metric corrections were not approved/);
+  assert.equal(f.correctionPrompts.length,1);
+  assert.match(f.correctionPrompts[0],/1 previously imported scoring response/);
+  assert.doesNotMatch(f.correctionPrompts[0],/prior-01|new-02|score/i);
+  assert.deepEqual(f.model.operationalMetrics,f.previous);
+  assert.deepEqual(f.persisted(),f.previous);
+  assert.deepEqual(f.events,[],"decline stops before durable write or history creation");
+  assert.deepEqual(f.history,[]);
 });
 
 

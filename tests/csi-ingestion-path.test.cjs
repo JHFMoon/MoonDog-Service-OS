@@ -41,7 +41,8 @@ function harness({
   let durable = null;
   const events = [], history = [];
   const context = {
-    model, structuredClone, crypto, TextEncoder, OPERATIONAL_METRICS_PATH: ['data', 'operational-metrics.json'],
+    model, structuredClone, crypto, TextEncoder, window:{confirm:()=>true},
+    OPERATIONAL_METRICS_PATH: ['data', 'operational-metrics.json'],
     now: () => '2026-10-07T15:00:00Z',
     localDateKey: () => '2026-10-07',
     text: (value) => value == null ? '' : String(value),
