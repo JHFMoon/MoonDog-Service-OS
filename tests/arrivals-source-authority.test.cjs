@@ -39,6 +39,7 @@ function fixture({ approved, picked = false, format = 'pdf', realParser = false,
   const name = 'synthetic.' + format;
   const calls = [];
   const prompts = [];
+  const history = [];
   let durable = structuredClone(original);
   const context = vm.createContext({
     model, ui: { status: { textContent: '' } },
@@ -48,7 +49,7 @@ function fixture({ approved, picked = false, format = 'pdf', realParser = false,
     syncArrivalDate: () => {}, status: () => {}, boundedPdfRead: action => action(),
     sourceFileHandle: async () => {
       calls.push('read');
-      return { getFile: async () => ({ size: payload.length, lastModified: 1 }) };
+      return { getFile: async () => ({ size: payload.length, lastModified: Date.parse('2026-11-04T12:00:00.000Z') }) };
     },
     pdfSignatureText: async () => 'PRE-WORKORDER SERVICE ADVISOR: SYNTHETIC 11/04/2026 08:00',
     strictReportDate: () => date, localDateKey: () => date,
@@ -76,7 +77,7 @@ function fixture({ approved, picked = false, format = 'pdf', realParser = false,
       }
     },
     readJson: async () => durable,
-    addHistory: async type => calls.push(type),
+    addHistory: async (type, message, details) => { calls.push(type); history.push({ type, message, details }); },
     completeExactReviewedInboxSource: async () => calls.push('ledger'),
     renderArrivals: () => {},
     recordDiagnostic: () => {},
@@ -84,7 +85,7 @@ function fixture({ approved, picked = false, format = 'pdf', realParser = false,
   });
   if (realParser) context.parseAppointmentSource = vm.runInContext(sdlParser + '\nparseAppointments', context);
   const importFile = vm.runInContext(source + '\nimportAppointmentFile', context);
-  return { model, original, calls, prompts, durable: () => durable, run: automatic => importFile(name, automatic, payload) };
+  return { model, original, calls, prompts, history, durable: () => durable, run: automatic => importFile(name, automatic, payload) };
 }
 
 for (const format of ['pdf', 'xlsx']) {
@@ -110,6 +111,10 @@ test('explicit review saves destination-only provenance before reconciling the I
   assert.equal(outcome.deleted, false);
   assert.match(f.prompts[0], /Synthetic BMW \(SYN-B\)/);
   assert.equal(f.model.appointments.days['2026-11-04'].sourceStoreConfidence, 'configured-destination-only');
+  assert.equal(f.model.appointments.days['2026-11-04'].sourceModifiedAt, '2026-11-04T12:00:00.000Z');
+  assert.equal(f.history[0].details.sourceModifiedAt, '2026-11-04T12:00:00.000Z',
+    'history preserves file provenance separately from the user-verified report date');
+  assert.equal(f.history[0].details.date, '2026-11-04');
   assert.deepEqual(f.calls, ['read', 'backup', 'audit copy', 'snapshot', 'appointments-import', 'ledger']);
 });
 
@@ -138,6 +143,8 @@ test('equivalent same-date Arrivals reimport verifies the saved snapshot without
   assert.deepEqual(f.model.appointments, f.original, 'duplicate import retains the manager-entered arrival state and original lineage');
   assert.deepEqual(f.durable(), f.original);
   assert.deepEqual(f.calls, ['read', 'appointments-duplicate'], 'equivalent source performs no backup or rewrite');
+  assert.equal(f.history[0].details.sourceModifiedAt, '2026-11-04T12:00:00.000Z',
+    'duplicate intake history records source time without rewriting the saved snapshot');
 });
 
 test('confirmed same-date replacement retains manual arrival status for matching appointment identity', async () => {
