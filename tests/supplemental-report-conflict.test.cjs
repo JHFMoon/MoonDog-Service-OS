@@ -7,9 +7,13 @@ const path = require("node:path");
 const vm = require("node:vm");
 
 const app = fs.readFileSync(path.join(__dirname, "..", "assets", "app.js"), "utf8");
+const comparatorStart = app.indexOf("  function comparableManagerSnapshot(");
+const comparatorEnd = app.indexOf("\n  function managerConflictObservationDate(", comparatorStart);
 const start = app.indexOf("  function supplementalSnapshotKey(");
 const end = app.indexOf("  async function processClassifiedCandidate(", start);
+assert.ok(comparatorStart >= 0 && comparatorEnd > comparatorStart, "supplemental production comparator exists");
 assert.ok(start >= 0 && end > start, "supplemental production import boundary exists");
+const comparator = app.slice(comparatorStart, comparatorEnd);
 const supplementalImport = app.slice(start, end);
 
 function snapshot(count, overrides = {}) {
@@ -54,13 +58,15 @@ function fixture(existing, next, confirmed = false) {
     removeSourceEntry: async () => { deleteCount += 1; },
     window: { confirm: () => { confirmationCount += 1; return confirmed; } },
   };
-  vm.runInNewContext(supplementalImport, ctx);
+  vm.runInNewContext(comparator + "\n" + supplementalImport, ctx);
   return {
-    import: (location = "inbox", deleteAfterSuccess = true) => ctx.importSupplementalSource(
+    import: (location = "inbox", deleteAfterSuccess = true, allowInteractiveReplacement = false) => ctx.importSupplementalSource(
       { name: "synthetic-parts-alert.xlsx", location },
       "supplemental-workbook",
       new ArrayBuffer(1),
       deleteAfterSuccess,
+      null,
+      allowInteractiveReplacement,
     ),
     metrics: () => ctx.model.operationalMetrics,
     durable: () => durable,
@@ -75,7 +81,7 @@ test("conflicting same-period supplemental inbox import is refused without repla
   const f = fixture(old, next, true);
   const before = JSON.stringify(f.metrics());
 
-  await assert.rejects(f.import("inbox", true), /different .* supplemental report .* already exists/i);
+  await assert.rejects(f.import("inbox", true), /conflicting supplemental report.*saved snapshot was retained/i);
 
   assert.equal(JSON.stringify(f.metrics()), before);
   assert.equal(JSON.stringify(f.durable()), before);
@@ -105,12 +111,12 @@ test("picked supplemental conflict requires confirmation before replacement", as
   const canceled = fixture(old, next, false);
   const before = JSON.stringify(canceled.metrics());
 
-  await assert.rejects(canceled.import("picked", false), /replacement canceled/i);
+  await assert.rejects(canceled.import("picked", false, true), /replacement canceled/i);
   assert.equal(JSON.stringify(canceled.metrics()), before);
   assert.deepEqual(canceled.counts(), { writeCount: 0, deleteCount: 0, confirmationCount: 1 });
 
   const accepted = fixture(old, next, true);
-  await accepted.import("picked", false);
+  await accepted.import("picked", false, true);
   const key = "parts-quality-alert|2026-12-01|default";
   assert.equal(accepted.metrics().supplementalReports.snapshots[key].syntheticData.alertCount, 3);
   assert.deepEqual(accepted.counts(), { writeCount: 1, deleteCount: 0, confirmationCount: 1 });

@@ -4004,7 +4004,7 @@
     await addHistory("non-service-source-retired","Recognized "+documentType+"; no Service Operations Dashboard data retained",{fileName:candidate.name,documentType,reason:"Administrative/claims/collision record is outside Service Operations Dashboard operational data"});if(deleteAfterSuccess)await removeSourceEntry(candidate.name);return{retired:true,documentType,deleted:deleteAfterSuccess};
   }
 
-  async function importSupplementalSource(candidate,kind,bytes,deleteAfterSuccess=false,layoutOverride=null) {
+  async function importSupplementalSource(candidate,kind,bytes,deleteAfterSuccess=false,layoutOverride=null,allowInteractiveReplacement=false) {
     if(kind==="supplemental-workbook")if (typeof prepareXlsxWorkbook === "function") await prepareXlsxWorkbook(bytes, { type: "array", raw: true, cellDates: true });
     let snapshot;if(kind==="supplemental-pdf"){const signature=await pdfSignatureText(bytes),family=supplementalPdfFamily(signature,candidate.name),pages=family==="controllable-ranking"?80:family==="service-consulting-audit"?20:4;snapshot=parseSupplementalPdfReport(await pdfReportText(bytes,pages),candidate.name,{storeCode:model.settings.store?.code||""});}
     else if(kind==="supplemental-csv"){snapshot=parseAppointmentsCreatedSummaryCsv(new TextDecoder().decode(new Uint8Array(bytes)),candidate.name);snapshot.sourceStoreConfidence="configured-destination-only";}
@@ -4013,14 +4013,15 @@
     if (!snapshot) throw new Error("The supplemental report structure could not be verified.");
     const sourceFile = await (await sourceFileHandle(candidate.name)).getFile();
     snapshot.sourceModifiedAt = new Date(sourceFile.lastModified).toISOString();
+    model.operationalMetrics.supplementalReports ||= { snapshots: {} };
     const key = supplementalSnapshotKey(snapshot);
-    const existing = model.operationalMetrics.supplementalReports?.snapshots?.[key] || null;
-    const same = existing &&
-      comparableSupplementalSnapshot(existing) === comparableSupplementalSnapshot(snapshot);
-    if (existing && same) {
+    const existing = model.operationalMetrics.supplementalReports.snapshots[key] || null;
+    const comparableExisting = existing && comparableManagerSnapshot(existing, "supplemental");
+    const comparableIncoming = comparableManagerSnapshot(snapshot, "supplemental");
+    if (existing && comparableExisting === comparableIncoming) {
       const check = await readJson(OPERATIONAL_METRICS_PATH, null);
-      if (comparableSupplementalSnapshot(check?.supplementalReports?.snapshots?.[key]) !==
-          comparableSupplementalSnapshot(existing))
+      const durableSnapshot = check?.supplementalReports?.snapshots?.[key];
+      if (!durableSnapshot || comparableManagerSnapshot(durableSnapshot, "supplemental") !== comparableExisting)
         throw new Error("The existing supplemental report could not be verified from durable storage; the source was retained.");
       sourceLocations.set(candidate.name, candidate.location);
       await addHistory("supplemental-report-duplicate",
@@ -4035,22 +4036,19 @@
       }
       return;
     }
+    const replacing = Boolean(existing);
     if (existing) {
-      const period = snapshot.coverageDate || snapshot.periodEnd || snapshot.asOfDate ||
-        snapshot.periodStart || "unverified period";
-      const reason = `A different ${snapshot.family} supplemental report for ${period} already exists.`;
-      if (candidate.location !== "picked")
-        throw new Error(`${reason} The source was retained; select it manually and confirm an intentional replacement.`);
-      if (!window.confirm(`${reason}\n\nConfirm this selected report is for the configured store and intentionally replace the saved version? Cancel keeps the saved data and original source unchanged.`))
-        throw new Error("Replacement canceled. The saved supplemental report and original source were retained.");
+      const period = snapshot.coverageDate || snapshot.periodEnd || snapshot.asOfDate || snapshot.periodStart || "unverified period";
+      const reason = `A conflicting supplemental report for ${period} already exists.`;
+      if (candidate.location !== "picked" || !allowInteractiveReplacement)
+        throw new Error(`${reason} The saved snapshot was retained; select the source manually and confirm an intentional replacement.`);
+      if (!window.confirm(`${reason}\n\nReplace the saved snapshot after verifying the supplemental source and report period? Cancel keeps the saved data and original report unchanged.`))
+        throw new Error("Replacement canceled. The saved snapshot and original report were retained; the original source remains unchanged.");
     }
     sourceLocations.set(candidate.name, candidate.location);
-    model.operationalMetrics.supplementalReports ||= { snapshots: {} };
-    const replacing = Boolean(existing);
     const prior = structuredClone(model.operationalMetrics.supplementalReports);
     model.operationalMetrics.supplementalReports.snapshots[key] = snapshot;
-    model.operationalMetrics.supplementalReports.snapshots =
-      pruneSupplementalSnapshots(model.operationalMetrics.supplementalReports.snapshots);
+    model.operationalMetrics.supplementalReports.snapshots = pruneSupplementalSnapshots(model.operationalMetrics.supplementalReports.snapshots);
     model.operationalMetrics.updatedAt = now();
     try{await writeJson(OPERATIONAL_METRICS_PATH,model.operationalMetrics);const check=await readJson(OPERATIONAL_METRICS_PATH,null);if(JSON.stringify(check?.supplementalReports?.snapshots?.[key])!==JSON.stringify(snapshot))throw new Error("The supplemental report snapshot could not be verified after saving.");}catch(error){model.operationalMetrics.supplementalReports=prior;throw error;}
     if(snapshot.family==="ato-task-performance"){invalidateNavigationRenders();if(ui["view-performance"]?.classList.contains("active"))renderAtoTaskPerformance();}
@@ -4112,7 +4110,7 @@
       else if (["sor", "appointment-activity", "efficiency", "media-asr", "media-asr-tech", "open-ro-summary"].includes(kind)) await importManagerSource(candidate.name, kind, bytes, deleteAfterSuccess, layoutOverride);
       else if (kind === "open-ro-docx") return await importCdkRepairOrdersDocx(candidate,bytes,deleteAfterSuccess);
       else if (kind === "known-non-service") return await retireKnownNonServiceSource(candidate,bytes,deleteAfterSuccess);
-      else if (["supplemental-pdf","supplemental-csv","supplemental-workbook","supplemental-docx"].includes(kind)) await importSupplementalSource(candidate,kind,bytes,deleteAfterSuccess,layoutOverride);
+      else if (["supplemental-pdf","supplemental-csv","supplemental-workbook","supplemental-docx"].includes(kind)) await importSupplementalSource(candidate,kind,bytes,deleteAfterSuccess,layoutOverride,candidate.location==="picked");
       else if (kind === "appointments") appointmentOutcome=await importAppointmentFile(candidate.name, deleteAfterSuccess, bytes);
       else if (kind === "disposable-greeter") {
         // Reconnect after removal must not append the old store's history to the new store.
