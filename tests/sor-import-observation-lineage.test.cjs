@@ -95,6 +95,14 @@ test("SOR report observation date survives production import, durable readback, 
   assert.equal(f.durable().sor.dailySnapshots["2026-10-20"].coverageDate, "2026-10-20");
   assert.equal(f.context.api.dailyEvidenceDate("sor", saved), "2026-10-20");
   assert.deepEqual(f.history.map(item => item.type), ["sor-import"]);
+  assert.deepEqual(JSON.parse(JSON.stringify(f.history[0].details)), {
+    fileName: "synthetic-sor.xlsx",
+    periodStart: "2026-10-01",
+    periodEnd: "2026-10-31",
+    coverageDate: "2026-10-20",
+    sourceModifiedAt: "2026-10-24T18:00:00.000Z",
+    compact: true
+  }, "durable import history must retain the observed source day separately from file metadata");
   f.context.renderManagerIntelligence();
   assert.equal(f.managerGrid.children.length, 5, "Home renders its source summaries from durable operational metrics");
   assert.match(renderedText(f.managerGrid.children[0]), /2026-10/,
@@ -128,6 +136,10 @@ test("month-only SOR with an out-of-period file timestamp does not fabricate dai
   assert.deepEqual(Object.keys(f.durable().sor.dailySnapshots || {}), []);
   assert.equal(f.context.api.dailyEvidenceDate("sor", saved), "");
   assert.equal(f.history.length, 1);
+  assert.equal(f.history[0].details.coverageDate, "",
+    "month-only source history must not infer an observation day from the file timestamp");
+  assert.equal(f.history[0].details.sourceModifiedAt, "2026-11-02T18:00:00.000Z",
+    "file modification provenance remains distinct from report coverage");
 });
 
 test("actual SOR parser rejects a foreign store and preserves known zero through backup and hydration", async () => {
