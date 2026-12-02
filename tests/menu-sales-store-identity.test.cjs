@@ -167,7 +167,7 @@ test("Menu Sales keeps source scope and report period aligned across history, ba
   await importMenu("synthetic-menu.xlsx",false,new Uint8Array([1]));
   assert.deepEqual(history.map(entry=>entry.type),["menu-sales-import"]);
   assert.deepEqual(JSON.parse(JSON.stringify(history[0].details)),{fileName:"synthetic-menu.xlsx",releaseWeek:"2026-10-19",
-    periodStart:"2026-10-01",periodEnd:"2026-10-18",importedAt:"2026-10-20T12:00:00Z",
+    ranDate:"2026-10-19",periodStart:"2026-10-01",periodEnd:"2026-10-18",importedAt:"2026-10-20T12:00:00Z",sourceModifiedAt:null,
     storeIdentityMethod:"configured-store-name",advisors:1},
   "import history retains the source identity verification method and saved report interval");
   const archive=backupFunctions(app,model,"2026-10-20");

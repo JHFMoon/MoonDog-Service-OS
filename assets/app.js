@@ -2793,15 +2793,21 @@
         unmatchedSourceAdvisorRows:group.length-Object.keys(advisors).length,
         storeSummaryVerified:true,presentationAndPenetrationSeparate:true}};
   }
-  async function importMenuSalesFile(name, deleteAfterSuccess = false, providedBytes = null, layoutOverride=null) {
+  async function importMenuSalesFile(name, deleteAfterSuccess = false, providedBytes = null, layoutOverride=null, providedSourceModifiedAtMs=null) {
     const connectedRoot = model.root, original = model.operationalMetrics;
     const originalBytes = JSON.stringify(original);
     const authorityCurrent = () => model.root === connectedRoot && model.operationalMetrics === original &&
       JSON.stringify(original) === originalBytes;
-    const bytes = providedBytes || await (await (await sourceFileHandle(name)).getFile()).arrayBuffer();
+    let sourceFile=null,bytes=providedBytes;
+    if(!bytes){sourceFile=await(await sourceFileHandle(name)).getFile();bytes=await sourceFile.arrayBuffer();}
     if (typeof prepareXlsxWorkbook === "function") await prepareXlsxWorkbook(bytes, { type: "array", raw: true, cellDates: true });
     if (!authorityCurrent()) throw new Error("Workspace source data changed during Menu Sales preparation. Reconnect and retry.");
     const snapshot = parseMenuSalesWorkbook(bytes, name,layoutOverride);
+    // This file timestamp is provenance only; parser-verified report dates and
+    // periods remain the authority for historical coverage.
+    const modifiedAt=Number(providedSourceModifiedAtMs??sourceFile?.lastModified),modifiedDate=new Date(modifiedAt);
+    if(Number.isFinite(modifiedDate.getTime())&&modifiedDate.getTime()>0)
+      snapshot.sourceModifiedAt=modifiedDate.toISOString();
     const priorSnapshot = original.menu.snapshots?.[snapshot.releaseWeek];
     if (priorSnapshot && comparableManagerSnapshot(priorSnapshot, "menu") !== comparableManagerSnapshot(snapshot, "menu"))
       throw new Error(`Conflicting Menu Sales report for release week ${snapshot.releaseWeek} is already saved. The existing snapshot was retained; review the source conflict before importing.`);
@@ -2816,7 +2822,7 @@
     if (!authorityCurrent())
       throw new Error("Workspace source data changed during Menu Sales verification. Reconnect and review before retry.");
     model.operationalMetrics = candidate;
-    await addHistory("menu-sales-import", `Saved Menu Sales report for release week ${snapshot.releaseWeek}`, { fileName: name, releaseWeek: snapshot.releaseWeek, periodStart: snapshot.periodStart, periodEnd: snapshot.periodEnd, importedAt: snapshot.importedAt, storeIdentityMethod:snapshot.validation?.storeIdentityMethod||"unknown", advisors: Object.keys(snapshot.advisors).length });
+    await addHistory("menu-sales-import", `Saved Menu Sales report for release week ${snapshot.releaseWeek}`, { fileName: name, releaseWeek: snapshot.releaseWeek, ranDate:snapshot.ranDate||null, periodStart: snapshot.periodStart, periodEnd: snapshot.periodEnd, importedAt: snapshot.importedAt, sourceModifiedAt:snapshot.sourceModifiedAt||null, storeIdentityMethod:snapshot.validation?.storeIdentityMethod||"unknown", advisors: Object.keys(snapshot.advisors).length });
     if (deleteAfterSuccess) { await removeSourceEntry(name); await addHistory("source-deleted", `Deleted imported Menu Sales source file ${name}`, { fileName: name, compactSnapshotRetained: true }); }
     renderOverviewIntelligence();
   }
@@ -4061,7 +4067,7 @@
       if (kind === "performance") await importPerformanceFile(candidate.name, deleteAfterSuccess, bytes, false, candidate.file?.lastModified);
       else if (kind === "next-appointments") await importNextAppointmentsFile(candidate.name, deleteAfterSuccess, candidate.location === "picked");
       else if (kind === "vir") await importVirFile(candidate.name, deleteAfterSuccess);
-      else if (kind === "menu-sales") await importMenuSalesFile(candidate.name, deleteAfterSuccess, bytes, layoutOverride);
+      else if (kind === "menu-sales") await importMenuSalesFile(candidate.name, deleteAfterSuccess, bytes, layoutOverride, candidate.file?.lastModified);
       else if (kind === "csi") await importCsiFile(candidate.name, deleteAfterSuccess, bytes);
       else if (["sor", "appointment-activity", "efficiency", "media-asr", "media-asr-tech", "open-ro-summary"].includes(kind)) await importManagerSource(candidate.name, kind, bytes, deleteAfterSuccess, layoutOverride);
       else if (kind === "open-ro-docx") return await importCdkRepairOrdersDocx(candidate,bytes,deleteAfterSuccess);

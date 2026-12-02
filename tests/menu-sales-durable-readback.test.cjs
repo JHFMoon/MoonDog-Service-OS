@@ -17,7 +17,7 @@ const importer = app.slice(start, end);
 
 function fixture(mode = "verified") {
   const snapshot = {
-    releaseWeek: "2026-10-19", periodStart: "2026-10-01", periodEnd: "2026-10-18",
+    releaseWeek: "2026-10-19", ranDate:"2026-10-19",periodStart: "2026-10-01", periodEnd: "2026-10-18",
     store: { roCount: 10 }, advisors: { "9001": { roCount: 10 } },
     validation: { parser: "synthetic-only", storeIdentityMethod: "configured-store-name" }, importedAt: "synthetic-current-import"
   };
@@ -26,11 +26,12 @@ function fixture(mode = "verified") {
   const model = { root: {}, operationalMetrics: structuredClone(old) };
   const events = [];
   const history = [];
+  const sourceModifiedAt="2026-10-21T11:15:00.000Z";
   let persisted = null;
   const ctx = {
     model, structuredClone,
     OPERATIONAL_METRICS_PATH: ["data", "operational-metrics.json"],
-    sourceFileHandle: async () => ({ getFile: async () => ({ arrayBuffer: async () => { if (mode === 'stale-root') model.root = {}; return new ArrayBuffer(2); } }) }),
+    sourceFileHandle: async () => ({ getFile: async () => ({ lastModified:Date.parse(sourceModifiedAt),arrayBuffer: async () => { if (mode === 'stale-root') model.root = {}; return new ArrayBuffer(2); } }) }),
     parseMenuSalesWorkbook: () => structuredClone(snapshot),
     pruneDatedSnapshots: value => value,
     now: () => "2026-10-21T12:00:00Z",
@@ -59,7 +60,8 @@ function fixture(mode = "verified") {
     renderOverviewIntelligence: () => { events.push("render"); }
   };
   vm.runInNewContext(comparator + "\n" + importer, ctx);
-  return { run: () => ctx.importMenuSalesFile("synthetic-menu-sales.xlsx", true), model, old, snapshot, events, history, saved: () => persisted };
+  return { run: () => ctx.importMenuSalesFile("synthetic-menu-sales.xlsx", true), model, old, snapshot, sourceModifiedAt,
+    expectedSnapshot:()=>({...snapshot,sourceModifiedAt}),events,history,saved:()=>persisted };
 }
 
 test("Menu parser upgrades do not make an identical previously saved report conflict",async()=>{
@@ -68,14 +70,15 @@ test("Menu parser upgrades do not make an identical previously saved report conf
   f.snapshot.validation.parser="menu-sales-v3-local-layout-store-identity";
   await f.run();
   assert.equal(f.saved().menu.snapshots["2026-10-19"].validation.parser,"menu-sales-v3-local-layout-store-identity");
-  assert.deepEqual(f.model.operationalMetrics.menu.snapshots["2026-10-19"],f.snapshot);
+  assert.deepEqual(f.model.operationalMetrics.menu.snapshots["2026-10-19"],f.expectedSnapshot());
   assert.deepEqual(f.events,["write","readback","history","delete-source","history","render"]);
 });
 test("actual Menu Sales importer deletes source only after exact durable read-back", async () => {
   const f = fixture();
   await f.run();
-  assert.deepEqual(f.saved().menu.snapshots["2026-10-19"], f.snapshot);
-  assert.deepEqual(f.model.operationalMetrics.menu.snapshots["2026-10-19"], f.snapshot);
+  const expectedSnapshot=f.expectedSnapshot();
+  assert.deepEqual(f.saved().menu.snapshots["2026-10-19"], expectedSnapshot);
+  assert.deepEqual(f.model.operationalMetrics.menu.snapshots["2026-10-19"], expectedSnapshot);
   assert.equal(f.history[0].type, "menu-sales-import");
   assert.equal(f.history[0].details.releaseWeek, f.snapshot.releaseWeek,
     "audit history records the same release-week key as the durable snapshot");
@@ -83,7 +86,17 @@ test("actual Menu Sales importer deletes source only after exact durable read-ba
     "audit history records when the verified Menu Sales snapshot was imported");
   assert.equal(f.history[0].details.storeIdentityMethod, f.snapshot.validation.storeIdentityMethod,
     "audit history retains how the workbook's source store identity was verified");
+  assert.equal(f.history[0].details.ranDate,f.snapshot.ranDate,
+    "history retains the parser-verified report run date separately from the release-week key");
+  assert.equal(f.history[0].details.sourceModifiedAt,f.sourceModifiedAt,
+    "history retains source-file modification time separately from import time");
   assert.deepEqual(f.events, ["write", "readback", "history", "delete-source", "history", "render"]);
+});
+
+test("classified Menu Sales import forwards source-file modification time to the durable history path",()=>{
+  const start=app.indexOf("  async function processClassifiedCandidate("),end=app.indexOf("\n  async function ",start+1);
+  assert.ok(start>=0&&end>start,"production classified-source dispatcher exists");
+  assert.match(app.slice(start,end),/else if \(kind === "menu-sales"\) await importMenuSalesFile\(candidate\.name, deleteAfterSuccess, bytes, layoutOverride, candidate\.file\?\.lastModified\);/);
 });
 
 for (const [mode, message] of [
@@ -105,7 +118,7 @@ for (const [mode, message] of [
 test("Menu Sales does not expose unverified values during the durable write", async () => {
   const f = fixture("publication-order");
   await f.run();
-  assert.deepEqual(f.model.operationalMetrics.menu.snapshots["2026-10-19"], f.snapshot);
+  assert.deepEqual(f.model.operationalMetrics.menu.snapshots["2026-10-19"], f.expectedSnapshot());
 });
 
 test("Menu Sales refuses a changed root before writing or deleting the original", async () => {
