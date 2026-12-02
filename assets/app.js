@@ -3260,7 +3260,8 @@
     model.operationalMetrics = candidate;
     await addHistory(`${kind}-import`, `Saved verified ${kind} snapshot`, {
       fileName: name, periodStart: snapshot.periodStart || snapshot.period,
-      periodEnd: snapshot.periodEnd || snapshot.period, compact: true,
+      periodEnd: snapshot.periodEnd || snapshot.period, observationDate:snapshot.observationDate||snapshot.date||snapshot.coverageDate||"", coverageDate:snapshot.coverageDate||"",
+      sourceModifiedAt:snapshot.sourceModifiedAt||"", compact: true,
     });
     if (deleteAfterSuccess) await removeSourceEntry(name);
   }
