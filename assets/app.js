@@ -8913,7 +8913,31 @@ function ensureUnifiedMeetingShell() { const view = document.querySelector("#vie
   function freshProductSettings(){return{schemaVersion:5,storeName:"",exportName:"Service Operations Supervisor Workbook.xlsx",csiPeriodStart:"",meetingVoiceMode:"automatic",meetingCustomerVoiceSourceMethod:"saved",meetingCustomerVoiceSurveyId:"",meetingCustomerVoicePastedSource:"",meetingCustomerVoiceExcerpt:"",meetingTeamMessage:"",store:{name:"",code:"",brand:"",timeZone:"",confirmed:{}},advisors:{},meeting:{dayOfWeek:2,startTime:"06:30",resetTime:"07:00",grossMinimum:null,grossStretch:null},performanceStandards:{vir:null,menuPresentation:null,menuPenetration:null,mediaViewed:null,texting:null,cpElr:null,cpHoursPerRo:null,storeGrossTarget:null,dealerNps:null},openRo:{managementStatuses:FRESH_MANAGEMENT_STATUSES.map(statusRecord)},dailyWalk:{rosPerAdvisor:3},supervisorWorkbook:{filename:"Service Operations Supervisor Workbook.xlsx",worksheetOrder:[]},setup:{completedAt:"",reopened:false,newStorePrepared:true,sourceExpectations:{...SETUP_SOURCE_DEFAULTS}},future:{folderWatch:{enabled:true,intervalSeconds:15},managerSchedule:{days:[2,3,4,5,6],startTime:"07:30",endTime:"16:00"}}};}
   function freshProductState(){return{"data/current-state.json":{schemaVersion:1,appVersion:VERSION,updatedAt:null,source:null,records:[],closedRecords:[]},"data/settings.json":freshProductSettings(),"data/appointments.json":{schemaVersion:1,updatedAt:null,days:{}},"data/advisor-performance.json":{schemaVersion:1,updatedAt:null,snapshots:{}},"data/assign-next.json":{schemaVersion:3,updatedAt:null,days:{},currentOpenRo:null},"data/auto-import.json":{schemaVersion:1,initializedAt:null,updatedAt:null,seen:{}},"data/operational-metrics.json":{schemaVersion:1,updatedAt:null,nextAppointments:{snapshots:{}},vir:{snapshots:{}},menu:{snapshots:{}},csi:{surveys:{},imports:[]},monthlySummaries:{},sor:{snapshots:{}},appointmentActivity:{snapshots:{}},efficiency:{snapshots:{}},mediaAsr:{snapshots:{}},openRoSummary:{snapshots:{}}},"data/meeting-cycle.json":{schemaVersion:1,cycleStart:"",resetAt:"",capturedAt:"",metrics:{}}};}
   async function walkFiles(handle,prefix=""){const result=[];for await(const[name,child]of handle.entries()){const relative=prefix?`${prefix}/${name}`:name;if(child.kind==="file")result.push({path:relative,bytes:new Uint8Array(await(await child.getFile()).arrayBuffer())});else result.push(...await walkFiles(child,relative));}return result;}
-  async function removeTreeContents(handle,predicate=()=>true,prefix=""){for await(const[name,child]of handle.entries()){const relative=prefix?`${prefix}/${name}`:name;if(child.kind==="directory"){await removeTreeContents(child,predicate,relative);if(predicate(relative,true))try{await handle.removeEntry(name,{recursive:true});}catch(_){}}else if(predicate(relative,false))await handle.removeEntry(name);}}
+  async function removeTreeContents(handle,predicate=()=>true,prefix=""){
+    const entryIsAbsent=async name=>{
+      for await(const [currentName] of handle.entries())if(currentName===name)return false;
+      return true;
+    };
+    for await(const[name,child]of handle.entries()){
+      const relative=prefix?`${prefix}/${name}`:name;
+      if(child.kind==="directory"){
+        try{await removeTreeContents(child,predicate,relative);}
+        catch(error){
+          if(error?.name!=="NotFoundError"||!(await entryIsAbsent(name)))throw error;
+          continue;
+        }
+        if(predicate(relative,true))try{await handle.removeEntry(name,{recursive:true});}
+        catch(error){
+          if(error?.name!=="NotFoundError"||!(await entryIsAbsent(name)))throw error;
+        }
+      }else if(predicate(relative,false)){
+        try{await handle.removeEntry(name);}
+        catch(error){
+          if(error?.name!=="NotFoundError"||!(await entryIsAbsent(name)))throw error;
+        }
+      }
+    }
+  }
   async function handoffTargets(){const files=[];for(const path of Object.keys(BACKUP_FILES))try{files.push({path,bytes:await readFileBytes(path.split("/"))});}catch(_){}try{files.push({path:"data/recovery.json",bytes:await readFileBytes(RECOVERY_PATH)});}catch(_){}try{const history=await walkFiles(await directory(["data","history"],false),"data/history");files.push(...history);}catch(_){}for(const dirName of [...HANDOFF_CLEAR_DIRS,"Files To Learn"]){try{const items=await walkFiles(await directory([dirName],false),dirName);files.push(...items.filter((item)=>dirName!=="Files To Learn"||HANDOFF_LEARN_PATTERN.test(item.path)));}catch(_){}}for(const name of ["MOONDOG_DIAGNOSTICS.md","PROJECT_CONTEXT.md","README.txt","TEST_STATUS.md","NEW_STORE_HANDOFF_REPORT.md"])try{files.push({path:name,bytes:await readFileBytes([name])});}catch(_){}for await(const[name,handle]of model.root.entries())if(handle.kind==="file"&&HANDOFF_ROOT_SOURCE_PATTERN.test(name)&&!files.some((item)=>item.path===name))files.push({path:name,bytes:new Uint8Array(await(await handle.getFile()).arrayBuffer())});return files;}
   function portableContext(){return`# Service Operations Dashboard - Portable Product Context\n\nVersion: ${VERSION}\nBuild date: ${BUILD_DATE}\n\n## Product architecture\nService Operations Dashboard is an offline, self-contained Microsoft Edge application launched from 00 - OPEN DASHBOARD.html. It requires no installer, executable, local server, background service, internet connection, or development tool at runtime. The user authorizes one working folder; durable normal files in that folder are the source of truth.\n\n## Durable model\nThe data folder contains Open RO state, appointments, advisor performance, operational metrics, Assign Next state, automatic-intake signatures, Settings, meeting-cycle baseline, recovery metadata, and bounded history. Backups are coherent whole-state ZIP packages with a versioned manifest and SHA-256 integrity values. Restore is whole-state only, validates before writing, creates a safety backup first, and verifies after writing.\n\n## Product rules\nGuided Setup requires only confirmed Store identity and a structurally valid SAPR. SAPR discovers advisors; every newly discovered advisor appears in Open RO Control and Performance, while optional workflow lanes start off. CSI, VIR, Menu, Next Appointments, Media ASR, Efficiency, SOR, and aggregate WIP begin Recommended. Customer Communication is fixed: Not recorded, Updated, Attempted / no response, Needs update, Not needed. Controllables progress from SAPR Brand Average to BIC. SAPR owns reporting days.\n\n## Local configuration boundary\nPerformance targets, gross minimums, gross stretch goals, dollar targets, and store-specific standards are stored only in data/settings.json inside the connected workspace. Public application source contains no dealership target values. New-store copies start with those targets unconfigured.\n\n## Operational safety\nUnknown source meaning is never guessed. Unsupported files go to Files To Learn. Critical state is not browser-storage-only. Support packages are sanitized and exclude raw customer, RO, VIN, appointment, CSI, and note data. Prepare for New Store requires strong confirmation and a validated external recovery archive, resets only the currently connected folder, and rolls back if validation fails.\n\n## Continuation rule\nRead this complete file before changes. Preserve working behavior and durable data. Stage and test changes before deployment. Update this file last after verified changes.\n`;}
   function portableReadme(){return`Service Operations Dashboard ${VERSION}\n\nDouble-click 00 - OPEN DASHBOARD.html in Microsoft Edge, choose or reconnect the working folder, and complete Guided Setup. Place supported source reports in 01 - DROP REPORTS HERE. Service Operations Dashboard is offline and self-contained; no installer or internet connection is required at runtime.\n\nStore identity and a valid SAPR are the only global Setup requirements. Other supported sources begin Recommended. New advisors appear in Open RO Control and Performance; optional workflow participation begins off.\n\nBackup & Recovery creates validated whole-state backups. Support packages are sanitized. Prepare Service Operations Dashboard for a New Store permanently clears store-specific content from only the connected copy and requires an external safety archive first.\n`;}
@@ -9170,7 +9194,13 @@ function ensureUnifiedMeetingShell() { const view = document.querySelector("#vie
             model.root!==activeWorkspace||!writeAuthority.canWrite)
           throw new Error("The installation identity or write authority changed during deletion.");
         mutated=true;
-        await workspace.removeEntry(name,{recursive:true});
+        try{await workspace.removeEntry(name,{recursive:true});}
+        catch(error){
+          if(error?.name!=="NotFoundError")throw error;
+          for await(const [remainingName] of workspace.entries())
+            if(remainingName===name)
+              throw new Error("Fresh Installation could not verify removal of a Workspace entry.");
+        }
         onProgress({phase:"fresh",percent:null,label:"Removing selected store data",
           detail:"Deleting selected Workspace entries; keep this window open"});
       }
@@ -9204,6 +9234,13 @@ function ensureUnifiedMeetingShell() { const view = document.querySelector("#vie
       const expectedNames=Object.keys(records).map(path=>path.split("/")[1]).sort();
       if(JSON.stringify(dataNames.sort())!==JSON.stringify(expectedNames))
         throw new Error("Fresh Workspace contains unexpected data or missing state files.");
+      const verifiedWorkspace=await assertSameInstallation();
+      const verifiedSystem=await installation.getDirectoryHandle("System Files",{create:false});
+      if(typeof workspace.isSameEntry!=="function"||
+          typeof system.isSameEntry!=="function"||
+          !(await verifiedWorkspace.isSameEntry(workspace))||
+          !(await verifiedSystem.isSameEntry(system)))
+        throw new Error("Fresh Installation identity changed during cleanup.");
       [model.state,model.settings,model.appointments,model.performance,model.assignNext,
         model.autoImport,model.operationalMetrics,model.meetingCycle]=Object.values(fresh);
       model.recovery=recovery;
