@@ -96,8 +96,9 @@ test("identical synthetic Open RO summary reimport tolerates refreshed derived m
   assert.deepEqual(JSON.parse(JSON.stringify(f.history)), [{
     type: "open-ro-summary-import",
     message: "Saved verified open-ro-summary snapshot",
-    details: { fileName: "synthetic-open-ro-summary-reimport.xlsx", periodStart: "2026-10-01", periodEnd: "2026-10-21", compact: true }
-  }], "WIP audit history must preserve source identity and the imported reporting period only after durable read-back");
+    details: { fileName: "synthetic-open-ro-summary-reimport.xlsx", periodStart: "2026-10-01", periodEnd: "2026-10-21",
+      coverageDate: "2026-10-21", sourceModifiedAt: "2026-10-22T00:00:00.000Z", compact: true }
+  }], "WIP audit history must preserve source identity and separate coverage from file metadata after durable read-back");
   assert.deepEqual(f.removed, ["synthetic-open-ro-summary-reimport.xlsx"]);
   assert.equal(JSON.stringify(f.model.operationalMetrics), JSON.stringify(f.durable()), "the verified in-memory and durable snapshots agree across VM realms");
 });
