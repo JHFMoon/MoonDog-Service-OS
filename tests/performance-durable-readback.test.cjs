@@ -83,6 +83,8 @@ test("production SAPR import verifies the full durable payload before reporting 
   assert.equal(f.historyEvents[0].type,"performance-import");
   assert.equal(f.historyEvents[0].details.importedAt,f.disk().snapshots[f.snapshot.date].importedAt,
     "history must retain the same import timestamp as the durable SAPR snapshot");
+  assert.equal(f.historyEvents[0].details.sourceStoreConfidence,f.disk().snapshots[f.snapshot.date].sourceStoreConfidence,
+    "history must preserve the same source-store confidence as the durable SAPR snapshot");
   assert.deepEqual(f.events, ["status:working", "review-confirm", "write", "readback", "history:performance-import", "render", "status:success"]);
 });
 
