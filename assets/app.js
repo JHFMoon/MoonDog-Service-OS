@@ -4262,6 +4262,10 @@
       for await (const [name, handle] of folder.entries()) {
         if(report.entriesInspected>=maxEntries){report.inventoryLimitExceeded=true;return;}
         report.entriesInspected++;
+        if(handle.kind==="directory"){
+          if(prefix==="assets"||prefix==="vendor")report.unexpectedRuntime++;
+          continue;
+        }
         if (handle.kind !== "file") continue;
         const location = prefix ? prefix + "/" + name : name;
         if (reportFile.test(name)) report.misplacedReports++;

@@ -36,8 +36,8 @@ function fakeDir(files=[],dirs={}) {
 function fixture(overrides={}) {
   const workspace=fakeDir(["private.json"]);
   workspace.entries=async function*(){throw new Error("Protected Workspace must never be enumerated");};
-  const assets=fakeDir(overrides.assetFiles??["app.js"]);
-  const vendor=fakeDir(overrides.vendorFiles??["pdf.min.js"]);
+  const assets=fakeDir(overrides.assetFiles??["app.js"],overrides.assetDirs);
+  const vendor=fakeDir(overrides.vendorFiles??["pdf.min.js"],overrides.vendorDirs);
   const system=fakeDir(overrides.systemFiles??["index.html"],{assets,vendor,Workspace:workspace});
   const root=fakeDir(overrides.rootFiles??["00 - OPEN DASHBOARD.html","index.html"],{"System Files":system});
   return {root,system,assets,vendor,workspace};
@@ -106,6 +106,14 @@ test("layout health inventory stops at its bounded inspection budget",async()=>{
   assert.equal(result.entriesInspected,10000);
   assert.equal(result.needsReview,true,"an incomplete inventory cannot be presented as healthy");
   assert.ok(yielded<=10001,"the asynchronous iterator reads at most one sentinel beyond the budget");
+});
+
+test("unexpected runtime subdirectories require review without enumerating their contents",async()=>{
+  const hidden=fakeDir(["payload.js"]),{root}=fixture({assetDirs:{syntheticRuntime:hidden}});
+  const result=await audit(root,CATALOG);
+  assert.equal(result.unexpectedRuntime,1);
+  assert.equal(result.needsReview,true,"untracked nested runtime content cannot pass as a healthy flat layout");
+  assert.equal(hidden.operations.list,0,"layout health must identify the directory without traversing its contents");
 });
 
 test("runtime inventory rejects traversal or Workspace inspection targets",async()=>{
