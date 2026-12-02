@@ -1,0 +1,118 @@
+"use strict";
+
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const vm = require("node:vm");
+
+const app = fs.readFileSync(path.join(__dirname, "..", "assets", "app.js"), "utf8");
+const start = app.indexOf("  function supplementalSnapshotKey(");
+const end = app.indexOf("  async function processClassifiedCandidate(", start);
+assert.ok(start >= 0 && end > start, "supplemental production import boundary exists");
+const supplementalImport = app.slice(start, end);
+
+function snapshot(count, overrides = {}) {
+  return {
+    family: "parts-quality-alert",
+    asOfDate: "2026-12-01",
+    variant: "default",
+    sourceFile: "synthetic-source.xlsx",
+    sourceStoreConfidence: "configured-destination-only",
+    importedAt: "2026-12-01T10:00:00.000Z",
+    sourceModifiedAt: "2026-12-01T09:00:00.000Z",
+    validation: { parser: "synthetic-v1" },
+    syntheticData: { alertCount: count },
+    ...overrides,
+  };
+}
+
+function fixture(existing, next, confirmed = false) {
+  const key = "parts-quality-alert|2026-12-01|default";
+  const operationalMetrics = {
+    updatedAt: "2026-12-01T10:00:00.000Z",
+    supplementalReports: { snapshots: { [key]: structuredClone(existing) } },
+  };
+  let durable = structuredClone(operationalMetrics);
+  let writeCount = 0;
+  let deleteCount = 0;
+  let confirmationCount = 0;
+  const history = [];
+  const ctx = {
+    model: { operationalMetrics },
+    structuredClone,
+    slug: value => String(value ?? "").trim().toLowerCase().replace(/[^a-z0-9]+/g, "-"),
+    OPERATIONAL_METRICS_PATH: "data/operational-metrics.json",
+    sourceLocations: new Map(),
+    now: () => "2026-12-02T10:00:00.000Z",
+    prepareXlsxWorkbook: async () => {},
+    parseSupplementalWorkbook: () => structuredClone(next),
+    sourceFileHandle: async () => ({ getFile: async () => ({ lastModified: 1796200000000 }) }),
+    writeJson: async (_path, value) => { writeCount += 1; durable = structuredClone(value); },
+    readJson: async () => structuredClone(durable),
+    addHistory: async (type, summary, detail) => history.push({ type, summary, detail }),
+    removeSourceEntry: async () => { deleteCount += 1; },
+    window: { confirm: () => { confirmationCount += 1; return confirmed; } },
+  };
+  vm.runInNewContext(supplementalImport, ctx);
+  return {
+    import: (location = "inbox", deleteAfterSuccess = true) => ctx.importSupplementalSource(
+      { name: "synthetic-parts-alert.xlsx", location },
+      "supplemental-workbook",
+      new ArrayBuffer(1),
+      deleteAfterSuccess,
+    ),
+    metrics: () => ctx.model.operationalMetrics,
+    durable: () => durable,
+    history,
+    counts: () => ({ writeCount, deleteCount, confirmationCount }),
+  };
+}
+
+test("conflicting same-period supplemental inbox import is refused without replacing saved data", async () => {
+  const old = snapshot(2, { sourceFile: "synthetic-old.xlsx" });
+  const next = snapshot(3, { sourceFile: "synthetic-new.xlsx" });
+  const f = fixture(old, next, true);
+  const before = JSON.stringify(f.metrics());
+
+  await assert.rejects(f.import("inbox", true), /different .* supplemental report .* already exists/i);
+
+  assert.equal(JSON.stringify(f.metrics()), before);
+  assert.equal(JSON.stringify(f.durable()), before);
+  assert.deepEqual(f.counts(), { writeCount: 0, deleteCount: 0, confirmationCount: 0 });
+});
+
+test("equivalent supplemental reimport verifies durable data without rewriting it", async () => {
+  const old = snapshot(2, { sourceFile: "synthetic-old.xlsx" });
+  const duplicate = snapshot(2, {
+    sourceFile: "synthetic-renamed.xlsx",
+    importedAt: "2026-12-02T10:00:00.000Z",
+    sourceModifiedAt: "2026-12-02T09:00:00.000Z",
+  });
+  const f = fixture(old, duplicate);
+  const before = JSON.stringify(f.metrics());
+
+  await f.import("inbox", true);
+
+  assert.equal(JSON.stringify(f.metrics()), before);
+  assert.deepEqual(f.counts(), { writeCount: 0, deleteCount: 1, confirmationCount: 0 });
+  assert.equal(f.history[0]?.type, "supplemental-report-duplicate");
+});
+
+test("picked supplemental conflict requires confirmation before replacement", async () => {
+  const old = snapshot(2, { sourceFile: "synthetic-old.xlsx" });
+  const next = snapshot(3, { sourceFile: "synthetic-new.xlsx" });
+  const canceled = fixture(old, next, false);
+  const before = JSON.stringify(canceled.metrics());
+
+  await assert.rejects(canceled.import("picked", false), /replacement canceled/i);
+  assert.equal(JSON.stringify(canceled.metrics()), before);
+  assert.deepEqual(canceled.counts(), { writeCount: 0, deleteCount: 0, confirmationCount: 1 });
+
+  const accepted = fixture(old, next, true);
+  await accepted.import("picked", false);
+  const key = "parts-quality-alert|2026-12-01|default";
+  assert.equal(accepted.metrics().supplementalReports.snapshots[key].syntheticData.alertCount, 3);
+  assert.deepEqual(accepted.counts(), { writeCount: 1, deleteCount: 0, confirmationCount: 1 });
+  assert.match(accepted.history[0]?.summary || "", /^Replaced /);
+});
