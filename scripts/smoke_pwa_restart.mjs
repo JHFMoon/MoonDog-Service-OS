@@ -261,18 +261,16 @@ try{
  await settledSnapshot(page);
  if(process.env.PWA_SAPR==='1'){
   await page.getByRole('button',{name:'Tools',exact:true}).click();
-  await page.getByRole('button',{name:'Change how Service Operations Dashboard works',exact:true}).click();
-  await page.getByRole('button',{name:'Store',exact:true}).click();
-  await page.locator('#view-settings.active').waitFor({state:'visible',timeout:30000});
-  async function saveField(id,value,select=false){
-   if(select)await page.locator(id).selectOption(value);else await page.locator(id).fill(value);
-   await page.locator(id).dispatchEvent('change');await page.locator('#storeBrand').focus();
-   await page.waitForFunction(()=>document.querySelector('#settingsSaveStatus').textContent.startsWith('Saved '));
-   assert.equal(await page.locator(id).inputValue(),value,'Store field must survive its durable save');
-  }
-  await saveField('#storeName',STORE_NAME);
-  await saveField('#storeCode',STORE_CODE);
-  await saveField('#storeTimeZone','America/Los_Angeles',true);
+  await page.getByRole('button',{name:'Import or refresh data',exact:true}).click();
+  await page.getByRole('button',{name:'Report availability and setup',exact:true}).click();
+  await page.locator('#view-setup.active').waitFor({state:'visible',timeout:30000});
+  await page.locator('#setupStoreName').fill(STORE_NAME);
+  await page.locator('#setupStoreCode').fill(STORE_CODE);
+  await page.locator('#setupStoreTimeZone').selectOption('America/Los_Angeles');
+  await page.locator('#setupStoreSave').click();
+  await page.waitForFunction(()=>document.querySelector('#setupStoreFeedback')?.textContent.includes('Dealership saved and verified.'));
+  assert.equal(await page.locator('#setupStoreName').inputValue(),STORE_NAME,'Guided Setup must durably save synthetic store identity');
+  assert.equal(await page.locator('#setupStoreCode').inputValue(),STORE_CODE,'Guided Setup must durably save synthetic store code');
   const saprPeriod=requiredSaprPeriod(await page.evaluate(()=>
    globalThis.__moondogTrendCoverage?.currentMonthWindow?.()
   ));
@@ -293,29 +291,25 @@ try{
    const bytes=XLSX.write(book,{type:'array',bookType:'xlsx'});
    const f=await inbox.getFileHandle('synthetic-sapr.xlsx',{create:true});const writer=await f.createWritable();await writer.write(bytes);await writer.close();
   },{name:STORE_NAME,code:STORE_CODE,gross:STORE_GROSS,reportStartLabel:saprPeriod.startLabel,reportEndLabel:saprPeriod.endLabel});
-  await page.getByRole('button',{name:'Tools',exact:true}).click();
-  await page.getByRole('button',{name:'Import or refresh data',exact:true}).click();
   const sourceBytes=await page.evaluate(async()=>{
    const p=JSON.parse(localStorage.getItem('moondog-pwa-synthetic-preview-pointer-v1'));
    let d=await navigator.storage.getDirectory();for(const name of ['MoonDog-PWA-v1','stores',p.storeId,'System Files','Workspace','01 - DROP REPORTS HERE'])d=await d.getDirectoryHandle(name);
    return Array.from(new Uint8Array(await(await(await d.getFileHandle('synthetic-sapr.xlsx')).getFile()).arrayBuffer()));
   });
   saprWorkbookBytes=Buffer.from(sourceBytes);
-  const saprImport=page.locator('#dailyTools .daily-source-row[data-source="sapr"]');
-  const saprImportButton=saprImport.getByRole('button',{name:'Import SAPR',exact:true});
-  await saprImportButton.waitFor({state:'visible',timeout:30000});
-  assert.equal(await saprImportButton.isEnabled(),true,'Current SAPR must expose its production import control');
+  await page.locator('#setupSaprRefresh').click();
+  await page.waitForFunction(()=>Array.from(document.querySelector('#setupSaprSource')?.options||[]).some(option=>option.value==='synthetic-sapr.xlsx'));
+  await page.locator('#setupSaprSource').selectOption('synthetic-sapr.xlsx');
+  await page.waitForFunction(()=>document.querySelector('#setupSaprImport')&&!document.querySelector('#setupSaprImport').disabled);
   const saprReviewPending=page.waitForEvent('dialog',{timeout:30000});
-  await page.locator('#dailyTools input[type=file]').setInputFiles({name:'synthetic-sapr.xlsx',mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',buffer:saprWorkbookBytes});
+  await page.locator('#setupSaprImport').click();
   const saprReview=await saprReviewPending;
   assert.equal(saprReview.type(),'confirm');
   assert.equal(saprReview.message(),`Review SAPR import: synthetic-sapr.xlsx\n\nConfirm the original workbook is for this dealership (${STORE_NAME}) (${STORE_CODE}), and verify its complete date range and advisor detail before saving. This unsigned report cannot prove source dealership automatically. Continue?`);
   await saprReview.accept();
+  await page.waitForFunction(()=>document.querySelector('#setupSaprFeedback')?.textContent.startsWith('SAPR imported and verified.'));
   await page.waitForFunction(reportEndDate=>document.querySelector('#performancePeriod')?.textContent.includes(reportEndDate),saprReportEndDate,{timeout:30000});
   await settledSnapshot(page);assertOperational(await readOperational(page));
-  await page.getByRole('button',{name:'Tools',exact:true}).click();
-  await page.getByRole('button',{name:'Import or refresh data',exact:true}).click();
-  await page.getByRole('button',{name:/report.*setup/i}).click();
   await page.locator('#completeSetup').click();
   // Completion writes settings/history before the canonical Home transition.
   // Wait for that acknowledgement before issuing another navigation command.
