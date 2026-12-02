@@ -2431,6 +2431,10 @@
     const file = await (await sourceFileHandle(name)).getFile(), source = await file.text();
     if (!authorityCurrent()) throw new Error("Workspace source data changed during Next Appointments preparation. Reconnect and retry.");
     const snapshot = parseNextAppointmentsCsv(source, name), key = snapshot.periodEnd || `observation-${snapshot.observationDate}`;
+    // Keep the file's timestamp as provenance only; parser-verified report
+    // period and observation fields remain the source of date authority.
+    const modifiedDate=new Date(Number(file.lastModified)),sourceModifiedAt=Number.isFinite(modifiedDate.getTime())&&modifiedDate.getTime()>0?modifiedDate.toISOString():"";
+    if(sourceModifiedAt)snapshot.sourceModifiedAt=sourceModifiedAt;
     const existingSnapshot = original.nextAppointments.snapshots[key], replacing = Boolean(existingSnapshot);
     snapshot.sourceStoreConfidence="configured-destination-only";
     const comparable = value => {
@@ -2451,7 +2455,7 @@
     try {
       supplemental = parseAppointmentsCreatedSummaryCsv(source, name);
       supplemental.sourceStoreConfidence="configured-destination-only";
-      supplemental.sourceModifiedAt = new Date(file.lastModified).toISOString();
+      if(sourceModifiedAt)supplemental.sourceModifiedAt = sourceModifiedAt;
       // The paired summary's filter end may remain month-wide while NSA coverage advances daily.
       supplemental.coverageDate = snapshot.periodEnd || supplemental.periodEnd || supplemental.asOfDate || "";
     } catch (_) { /* The NSA report may not contain the supplemental service section. */ }
@@ -2472,11 +2476,11 @@
       if (comparable(check?.nextAppointments?.snapshots?.[key]) !== comparable(existingSnapshot) || supplemental && comparable(check?.supplementalReports?.snapshots?.[supplementalKey]) !== comparable(existingSupplemental))
         throw new Error("The existing Appointments snapshots could not be verified from durable storage; the source was retained.");
       if (!authorityCurrent()) throw new Error("Workspace source data changed during Next Appointments verification. Reconnect and review before retry.");
-      await addHistory("next-appointments-duplicate", `Verified duplicate Next Appointments source for ${snapshot.periodEnd || "unverified period"}; saved snapshot was unchanged`, { fileName: name, periodStart: snapshot.periodStart, periodEnd: snapshot.periodEnd, sourceStoreConfidence:existingSnapshot?.sourceStoreConfidence||"unknown" });
+      await addHistory("next-appointments-duplicate", `Verified duplicate Next Appointments source for ${snapshot.periodEnd || "unverified period"}; saved snapshot was unchanged`, { fileName: name, periodStart: snapshot.periodStart, periodEnd: snapshot.periodEnd, sourceModifiedAt, sourceStoreConfidence:existingSnapshot?.sourceStoreConfidence||"unknown" });
       if (deleteAfterSuccess) {
         if (model.root !== connectedRoot) throw new Error("Workspace changed before Next Appointments cleanup. The source was retained.");
         await removeSourceEntry(name);
-        await addHistory("source-deleted", `Deleted verified duplicate Next Appointments source file ${name}`, { fileName: name, compactSnapshotRetained: true });
+        await addHistory("source-deleted", `Deleted verified duplicate Next Appointments source file ${name}`, { fileName: name, sourceModifiedAt, compactSnapshotRetained: true });
       }
       renderOverviewIntelligence();
       return;
@@ -2499,12 +2503,12 @@
     if (!authorityCurrent()) throw new Error("Workspace source data changed during Next Appointments verification. Reconnect and review before retry.");
     model.operationalMetrics = candidate;
     if (!snapshotDuplicate)
-      await addHistory("next-appointments-import", `${replacing ? "Replaced" : "Added"} Next Appointments ${snapshot.periodEnd ? `snapshot through ${snapshot.periodEnd}` : "import observation; period unverified"}`, { fileName: name, periodStart: snapshot.periodStart, periodEnd: snapshot.periodEnd, identityConflicts: snapshot.identityConflicts.length, sourceStoreConfidence:snapshot.sourceStoreConfidence||"unknown" });
-    if (supplemental) await addHistory("supplemental-report-import", `${existingSupplemental ? "Replaced" : "Retained"} Appointments Created service summary from the same report`, { fileName: name, family: supplemental.family, supplementalOnly: true, sourceStoreConfidence:supplemental.sourceStoreConfidence||"unknown" });
+      await addHistory("next-appointments-import", `${replacing ? "Replaced" : "Added"} Next Appointments ${snapshot.periodEnd ? `snapshot through ${snapshot.periodEnd}` : "import observation; period unverified"}`, { fileName: name, periodStart: snapshot.periodStart, periodEnd: snapshot.periodEnd, sourceModifiedAt, identityConflicts: snapshot.identityConflicts.length, sourceStoreConfidence:snapshot.sourceStoreConfidence||"unknown" });
+    if (supplemental) await addHistory("supplemental-report-import", `${existingSupplemental ? "Replaced" : "Retained"} Appointments Created service summary from the same report`, { fileName: name, family: supplemental.family, sourceModifiedAt, supplementalOnly: true, sourceStoreConfidence:supplemental.sourceStoreConfidence||"unknown" });
     if (deleteAfterSuccess) {
       if (model.root !== connectedRoot) throw new Error("Workspace changed before Next Appointments cleanup. The source was retained.");
       await removeSourceEntry(name);
-      await addHistory("source-deleted", `Deleted imported Next Appointments source file ${name}`, { fileName: name, compactSnapshotRetained: true });
+      await addHistory("source-deleted", `Deleted imported Next Appointments source file ${name}`, { fileName: name, sourceModifiedAt, compactSnapshotRetained: true });
     }
     renderOverviewIntelligence();
   }
