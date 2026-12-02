@@ -215,6 +215,30 @@ test("Fresh keeps its recovery hold when NotFound is reported but the Workspace 
   assert.equal(h.events.includes("navigate:setup"),false);
 });
 
+test("Fresh keeps a new Workspace replacement intact if the selected path changes during cleanup",async()=>{
+  const h=await harness();
+  const system=await h.storeB.getDirectoryHandle("System Files");
+  const original=h.wsB.removeEntry;
+  const replacement=folder("Workspace",system);
+  await put(replacement,"data/replacement-store.json","synthetic replacement Workspace data");
+  let replaced=false;
+  h.wsB.removeEntry=async(name,options)=>{
+    const result=await original(name,options);
+    if(name==="backups"&&!replaced){
+      replaced=true;
+      system.children.set("Workspace",replacement);
+    }
+    return result;
+  };
+
+  await assert.rejects(h.reset(),/Fresh Installation is incomplete/);
+
+  assert.equal(await get(replacement,"data/replacement-store.json"),"synthetic replacement Workspace data");
+  assert.match(await get(h.storeB,"System Files/MOONDOG_FRESH_RESET_PENDING.json"),/"status":"incomplete"/);
+  assert.equal(await get(h.storeA,prefix+"backups/internal.zip"),"synthetic-private-backup");
+  assert.equal(h.events.includes("navigate:setup"),false);
+});
+
 test("identical folder name does not authorize deletion of a different store",async()=>{
   const h=await harness();
   await assert.rejects(h.reset({selectedRoot:h.storeA}),/cannot verify the selected installation/);

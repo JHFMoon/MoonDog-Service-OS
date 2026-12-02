@@ -9234,6 +9234,13 @@ function ensureUnifiedMeetingShell() { const view = document.querySelector("#vie
       const expectedNames=Object.keys(records).map(path=>path.split("/")[1]).sort();
       if(JSON.stringify(dataNames.sort())!==JSON.stringify(expectedNames))
         throw new Error("Fresh Workspace contains unexpected data or missing state files.");
+      const verifiedWorkspace=await assertSameInstallation();
+      const verifiedSystem=await installation.getDirectoryHandle("System Files",{create:false});
+      if(typeof workspace.isSameEntry!=="function"||
+          typeof system.isSameEntry!=="function"||
+          !(await verifiedWorkspace.isSameEntry(workspace))||
+          !(await verifiedSystem.isSameEntry(system)))
+        throw new Error("Fresh Installation identity changed during cleanup.");
       [model.state,model.settings,model.appointments,model.performance,model.assignNext,
         model.autoImport,model.operationalMetrics,model.meetingCycle]=Object.values(fresh);
       model.recovery=recovery;
