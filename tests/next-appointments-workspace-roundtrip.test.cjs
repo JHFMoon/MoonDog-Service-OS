@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const { readFileSync } = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
+const { createHash } = require('node:crypto');
 const { hydrateWorkspace, backupFunctions } = require('./helpers/workspace-source-roundtrip.cjs');
 
 const app = readFileSync(path.join(__dirname, '../assets/app.js'), 'utf8');
@@ -35,16 +36,19 @@ function fixture(source, { onRead = () => {}, onWrite = () => {} } = {}) {
     meetingCycle: { metrics: {} },
   };
   let durable;
+  const events = [], history = [];
   const context = vm.createContext({
     model, structuredClone, ADVISOR_NAMES: { 9901: 'Synthetic Advisor' },
     text: value => String(value ?? ''), norm: value => String(value ?? '').trim().toLowerCase(),
     now: () => '2026-11-02T18:00:00Z', localDateKey: () => '2026-11-02',
     previousOperatingDateKey: () => day, isSunday: () => false,
     OPERATIONAL_METRICS_PATH: ['data', 'operational-metrics.json'],
-    sourceFileHandle: async () => ({ getFile: async () => ({ text: async () => { onRead(model); return source; } }) }),
-    writeJson: async (_path, value) => { durable = JSON.stringify(value); onWrite(model); },
-    readJson: async () => JSON.parse(durable),
-    addHistory: async () => {}, renderOverviewIntelligence: () => {},
+    sourceFileHandle: async () => ({ getFile: async () => ({ text: async () => { events.push('source-read'); onRead(model); return source; } }) }),
+    writeJson: async (_path, value) => { events.push('write'); durable = JSON.stringify(value); onWrite(model); },
+    readJson: async () => { events.push('readback'); return JSON.parse(durable); },
+    addHistory: async (type, message, details) => { events.push('history'); history.push({ type, message, details: JSON.parse(JSON.stringify(details)) }); },
+    sha256: async bytes => createHash('sha256').update(bytes).digest('hex'), TextEncoder,
+    renderOverviewIntelligence: () => {},
   });
   const importer = vm.runInContext(
     section('  function usDateToIso(', '  const CONTROLLABLES') +
@@ -52,7 +56,7 @@ function fixture(source, { onRead = () => {}, onWrite = () => {} } = {}) {
     section('  function parseAppointmentsCreatedSummaryCsv(', '  function parseCashClearingWorkbook(') +
     section('  function latestNextAppointmentsSnapshot(', '  const VIR_NAME_CODES =') +
     '\nNEXT_APPOINTMENT_NAMES["9901"]="synthetic advisor"; importNextAppointmentsFile', context);
-  return { model, durable: () => durable, run: () => importer('synthetic-next-appointments.csv') };
+  return { model, durable: () => durable, history, events, run: () => importer('synthetic-next-appointments.csv') };
 }
 
 test('Next Appointments preserves a verified zero through archive and hydration', async () => {
@@ -76,6 +80,22 @@ test('Next Appointments preserves a verified zero through archive and hydration'
   assert.equal(snapshot.summary.opportunities, 10);
   assert.equal(snapshot.summary.successRate, 0);
   assert.equal(snapshot.advisors['9901'].successRate, 0);
+});
+
+test('Next Appointments history is bound to the exact durable snapshot after read-back', async () => {
+  const local = fixture(csv);
+  await local.run();
+  const durable = JSON.parse(local.durable());
+  const snapshot = durable.nextAppointments.snapshots[day];
+  const event = local.history.find(item => item.type === 'next-appointments-import');
+  assert.ok(event, 'the verified import publishes its production history event');
+  assert.equal(event.details.periodStart, snapshot.periodStart);
+  assert.equal(event.details.periodEnd, snapshot.periodEnd);
+  assert.equal(event.details.sourceStoreConfidence, snapshot.sourceStoreConfidence);
+  assert.equal(event.details.sourceSnapshotSha256,
+    createHash('sha256').update(new TextEncoder().encode(JSON.stringify(snapshot))).digest('hex'));
+  assert.ok(local.events.indexOf('history') > local.events.indexOf('readback'),
+    'source lineage is recorded only after durable metrics read-back');
 });
 
 test('Next Appointments refuses a missing success value before persistence', async () => {

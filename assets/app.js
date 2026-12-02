@@ -2425,6 +2425,7 @@
   function pruneDatedSnapshots(snapshots, limit = 730) { const dates = Object.keys(snapshots).sort(); return Object.fromEntries(dates.slice(-limit).map((date) => [date, snapshots[date]])); }
   async function importNextAppointmentsFile(name, deleteAfterSuccess = false, allowInteractiveReplacement = false) {
     const connectedRoot = model.root, original = model.operationalMetrics;
+    const snapshotDigest = async value => sha256(new TextEncoder().encode(JSON.stringify(value)));
     const originalBytes = JSON.stringify(original);
     const authorityCurrent = () => model.root === connectedRoot && model.operationalMetrics === original &&
       JSON.stringify(original) === originalBytes;
@@ -2472,7 +2473,9 @@
       if (comparable(check?.nextAppointments?.snapshots?.[key]) !== comparable(existingSnapshot) || supplemental && comparable(check?.supplementalReports?.snapshots?.[supplementalKey]) !== comparable(existingSupplemental))
         throw new Error("The existing Appointments snapshots could not be verified from durable storage; the source was retained.");
       if (!authorityCurrent()) throw new Error("Workspace source data changed during Next Appointments verification. Reconnect and review before retry.");
-      await addHistory("next-appointments-duplicate", `Verified duplicate Next Appointments source for ${snapshot.periodEnd || "unverified period"}; saved snapshot was unchanged`, { fileName: name, periodStart: snapshot.periodStart, periodEnd: snapshot.periodEnd, sourceStoreConfidence:existingSnapshot?.sourceStoreConfidence||"unknown" });
+      const sourceSnapshotSha256 = await snapshotDigest(check.nextAppointments.snapshots[key]);
+      if (!authorityCurrent()) throw new Error("Workspace source data changed during Next Appointments history preparation. Reconnect and review before retry.");
+      await addHistory("next-appointments-duplicate", `Verified duplicate Next Appointments source for ${snapshot.periodEnd || "unverified period"}; saved snapshot was unchanged`, { fileName: name, periodStart: snapshot.periodStart, periodEnd: snapshot.periodEnd, sourceStoreConfidence:existingSnapshot?.sourceStoreConfidence||"unknown", sourceSnapshotSha256 });
       if (deleteAfterSuccess) {
         if (model.root !== connectedRoot) throw new Error("Workspace changed before Next Appointments cleanup. The source was retained.");
         await removeSourceEntry(name);
@@ -2497,10 +2500,13 @@
     if (JSON.stringify(check) !== JSON.stringify(candidate))
       throw new Error("The Appointments Created snapshots could not be verified after saving.");
     if (!authorityCurrent()) throw new Error("Workspace source data changed during Next Appointments verification. Reconnect and review before retry.");
+    const sourceSnapshotSha256 = !snapshotDuplicate ? await snapshotDigest(check.nextAppointments.snapshots[key]) : "";
+    const supplementalSnapshotSha256 = supplemental ? await snapshotDigest(check.supplementalReports.snapshots[supplementalKey]) : "";
+    if (!authorityCurrent()) throw new Error("Workspace source data changed during Next Appointments history preparation. Reconnect and review before retry.");
     model.operationalMetrics = candidate;
     if (!snapshotDuplicate)
-      await addHistory("next-appointments-import", `${replacing ? "Replaced" : "Added"} Next Appointments ${snapshot.periodEnd ? `snapshot through ${snapshot.periodEnd}` : "import observation; period unverified"}`, { fileName: name, periodStart: snapshot.periodStart, periodEnd: snapshot.periodEnd, identityConflicts: snapshot.identityConflicts.length, sourceStoreConfidence:snapshot.sourceStoreConfidence||"unknown" });
-    if (supplemental) await addHistory("supplemental-report-import", `${existingSupplemental ? "Replaced" : "Retained"} Appointments Created service summary from the same report`, { fileName: name, family: supplemental.family, supplementalOnly: true, sourceStoreConfidence:supplemental.sourceStoreConfidence||"unknown" });
+      await addHistory("next-appointments-import", `${replacing ? "Replaced" : "Added"} Next Appointments ${snapshot.periodEnd ? `snapshot through ${snapshot.periodEnd}` : "import observation; period unverified"}`, { fileName: name, periodStart: snapshot.periodStart, periodEnd: snapshot.periodEnd, identityConflicts: snapshot.identityConflicts.length, sourceStoreConfidence:snapshot.sourceStoreConfidence||"unknown", sourceSnapshotSha256 });
+    if (supplemental) await addHistory("supplemental-report-import", `${existingSupplemental ? "Replaced" : "Retained"} Appointments Created service summary from the same report`, { fileName: name, family: supplemental.family, supplementalOnly: true, sourceStoreConfidence:supplemental.sourceStoreConfidence||"unknown", sourceSnapshotSha256:supplementalSnapshotSha256 });
     if (deleteAfterSuccess) {
       if (model.root !== connectedRoot) throw new Error("Workspace changed before Next Appointments cleanup. The source was retained.");
       await removeSourceEntry(name);
