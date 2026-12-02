@@ -171,6 +171,30 @@ test("overlapping maintenance runs coalesce and release the single-flight guard"
   assert.equal(f.engine.running,false,"the single-flight guard releases after completion");
 });
 
+test("a full retention request is queued behind an active repair-only pass",async()=>{
+  const f=fixture();
+  let signalEntered,releaseRun,ensureCalls=0,validationCalls=0;
+  const entered=new Promise(resolve=>{signalEntered=resolve;});
+  const gate=new Promise(resolve=>{releaseRun=resolve;});
+  const validateCurrent=f.api.validateCurrent;
+  f.api.ensureFolders=async()=>{ensureCalls++;if(ensureCalls===1){signalEntered();await gate;}};
+  f.api.validateCurrent=async()=>{validationCalls++;return validateCurrent();};
+
+  const repair=f.engine.run({force:true,repairOnly:true,reason:"synthetic focused repair"});
+  await entered;
+  const full=f.engine.run({force:true,reason:"synthetic full retention requested"});
+  assert.equal(f.engine.running,true);
+  releaseRun();
+  const [repairResult,fullResult]=await Promise.all([repair,full]);
+
+  assert.equal(ensureCalls,2,"the queued full pass must start after the focused repair settles");
+  assert.equal(validationCalls,1,"the follow-up performs full current-Workspace validation");
+  assert.equal(f.finished.length,2,"both authorized passes persist their own completion evidence");
+  assert.equal(repairResult.deep,true,"overlapping callers settle after the requested full pass");
+  assert.equal(fullResult.deep,true);
+  assert.equal(f.engine.running,false);
+});
+
 test("a failed retention checkpoint preserves an explicitly requested deep retry", async t => {
   t.mock.method(globalThis, "setTimeout", () => null);
   const today = "2026-10-19";

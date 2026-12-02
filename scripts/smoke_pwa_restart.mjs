@@ -7,6 +7,7 @@ import {join} from 'node:path';
 import {chromium} from 'playwright';
 import {spawn} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
+import {acceptSyntheticSaprReview} from './helpers/synthetic_sapr_review.mjs';
 const secondary=process.env.PWA_SECOND_STORE==='1';
 const STORE_NAME=secondary?'SYNTHETIC Bravo Motors':'SYNTHETIC Alpha Motors';
 const STORE_CODE=secondary?'9002':'9001';
@@ -292,7 +293,18 @@ try{
    return Array.from(new Uint8Array(await(await(await d.getFileHandle('synthetic-sapr.xlsx')).getFile()).arrayBuffer()));
   });
   saprWorkbookBytes=Buffer.from(sourceBytes);
-  await page.locator('#dailyTools input[type=file]').setInputFiles({name:'synthetic-sapr.xlsx',mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',buffer:saprWorkbookBytes});
+  let finishReview;
+  let failReview;
+  const reviewCompleted=new Promise((resolve,reject)=>{finishReview=resolve;failReview=reject;});
+  const reviewTimeout=setTimeout(()=>failReview(new Error('Expected explicit synthetic SAPR source review did not appear.')),10000);
+  page.once('dialog',dialog=>{
+   acceptSyntheticSaprReview(dialog,{fileName:'synthetic-sapr.xlsx',storeName:STORE_NAME,storeCode:STORE_CODE})
+    .then(finishReview,failReview);
+  });
+  try{
+   await page.locator('#dailyTools input[type=file]').setInputFiles({name:'synthetic-sapr.xlsx',mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',buffer:saprWorkbookBytes});
+   await reviewCompleted;
+  }finally{clearTimeout(reviewTimeout);}
   await page.waitForFunction(()=>document.querySelector('#performancePeriod').textContent.includes('2026'),{},{timeout:30000});
   await settledSnapshot(page);assertOperational(await readOperational(page));
   await page.getByRole('button',{name:'Tools',exact:true}).click();
