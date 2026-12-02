@@ -77,6 +77,12 @@ function fixture(candidate) {
     OPERATIONAL_METRICS_PATH: ["data", "operational-metrics.json"],
     now: () => "2026-10-23T12:00:00.000Z",
     localDateKey: () => "2026-10-23",
+    freshness,
+    text: value => String(value ?? ""),
+    validCoverageDate: value => freshness.validDateKey(value) ? value : "",
+    sourceExpectation: () => "recommended",
+    businessTimeZone: () => "UTC",
+    lastDayOfMonth: freshness.lastDayOfMonth,
     sourceFileHandle: async () => ({ getFile: async () => ({ lastModified: Date.UTC(2026, 9, 22) }) }),
     parseSorWorkbook: () => { throw new Error("Unexpected SOR parse"); },
     parseAppointmentActivityWorkbook: () => { throw new Error("Unexpected appointment parse"); },
@@ -93,9 +99,15 @@ function fixture(candidate) {
     addHistory: async () => { events.push("history"); },
     removeSourceEntry: async name => { events.push("delete"); removed.push(name); }
   });
-  vm.runInContext(managerImport + "\nthis.importManagerSource = importManagerSource;", context);
+  vm.runInContext(
+    managerImport + "\n" + mediaScopeProductionSource + "\n" + sourceFreshnessProduction + "\n" +
+      trendSourcesProductionDeclaration + "\n" + mediaAsrPerformanceLineageSource +
+      "\nthis.importManagerSource = importManagerSource; this.mediaAsrTrendPoints = trendPoints;",
+    context
+  );
   return {
     model, events, removed, durable: () => durable,
+    trendPoints: (measure, role, id, today) => context.mediaAsrTrendPoints(measure, role, id, today),
     run: (name = "synthetic-efficiency (1).xlsx") => context.importManagerSource(name, "efficiency", [], true)
   };
 }
@@ -110,6 +122,30 @@ test("equivalent Efficiency reimport ignores learned labels and derived metadata
   assert.equal(stored.sourceModifiedAt, "2026-10-22T00:00:00.000Z");
   assert.deepEqual(f.events, ["write", "readback", "history", "delete"]);
   assert.deepEqual(f.removed, ["synthetic-efficiency (1).xlsx"]);
+});
+
+test("verified Efficiency import projects its durable report period and source into Performance trends", async () => {
+  const f = fixture(equivalent);
+  await f.run();
+  const saved = f.durable().efficiency.snapshots["2026-10"];
+  assert.equal(saved.sourceFile, "synthetic-efficiency (1).xlsx");
+  const measure = { family: "efficiency", key: "clockHours", unit: "count", roles: ["store"] };
+  const points = f.trendPoints(measure, "store", "", "2026-10-23");
+  assert.equal(points.length, 1, "one verified Efficiency report produces one dated store trend point");
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(points[0])), {
+    date: "2026-10-21",
+    value: 120,
+    source: "Efficiency Tracking",
+    sourceFile: "synthetic-efficiency (1).xlsx",
+    entity: "Store Total",
+    periodStart: "2026-10-01",
+    periodEnd: "2026-10-21",
+    periodVerified: true,
+    benchmark: null,
+    bic: null
+  });
+  assert.deepEqual(f.events, ["write", "readback", "history", "delete"],
+    "the source is eligible for trends only after durable verification and audit");
 });
 
 
