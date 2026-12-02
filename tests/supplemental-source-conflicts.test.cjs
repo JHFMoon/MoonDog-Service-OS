@@ -9,12 +9,16 @@ const vm = require("node:vm");
 const app = readFileSync(path.join(__dirname, "..", "assets", "app.js"), "utf8");
 const comparatorStart = app.indexOf("  function comparableManagerSnapshot(");
 const comparatorEnd = app.indexOf("  function managerConflictObservationDate(", comparatorStart);
+const supplementalComparatorStart = app.indexOf("  function comparableSupplementalSnapshot(");
+const supplementalComparatorEnd = app.indexOf("\n  function pruneSupplementalSnapshots(", supplementalComparatorStart);
 const importerStart = app.indexOf("  async function importSupplementalSource(");
 const importerEnd = app.indexOf("  async function processClassifiedCandidate(", importerStart);
 assert.ok(comparatorStart >= 0 && comparatorEnd > comparatorStart, "production snapshot comparator exists");
+assert.ok(supplementalComparatorStart >= 0 && supplementalComparatorEnd > supplementalComparatorStart, "production supplemental comparator exists");
 assert.ok(importerStart >= 0 && importerEnd > importerStart, "production supplemental importer exists");
 
 const comparator = app.slice(comparatorStart, comparatorEnd);
+const supplementalComparator = app.slice(supplementalComparatorStart, supplementalComparatorEnd);
 const importer = app.slice(importerStart, importerEnd);
 
 function fixture({ location = "inbox", confirmReplacement = false } = {}) {
@@ -62,7 +66,7 @@ function fixture({ location = "inbox", confirmReplacement = false } = {}) {
     removeSourceEntry: async () => { events.push("delete-source"); },
     ui: {},
   };
-  vm.runInNewContext(comparator + "\n" + importer + "\nthis.runImport = importSupplementalSource;", context);
+  vm.runInNewContext(comparator + "\n" + supplementalComparator + "\n" + importer + "\nthis.runImport = importSupplementalSource;", context);
   return {
     model,
     before,

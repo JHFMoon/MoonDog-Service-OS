@@ -94,6 +94,7 @@ test("equivalent supplemental reimport verifies durable data without rewriting i
     sourceFile: "synthetic-renamed.xlsx",
     importedAt: "2026-12-02T10:00:00.000Z",
     sourceModifiedAt: "2026-12-02T09:00:00.000Z",
+    validation: { parser: "synthetic-v2" },
   });
   const f = fixture(old, duplicate);
   const before = JSON.stringify(f.metrics());

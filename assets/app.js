@@ -3987,14 +3987,19 @@
   async function pdfReportText(bytes,pageLimit=4) { return withLocalPdf(bytes,async pdf=>{const pages=[];for(let pageNumber=1;pageNumber<=Math.min(pdf.numPages,pageLimit);pageNumber++)pages.push(pdfTextLines(await(await pdf.getPage(pageNumber)).getTextContent()).join("\n"));return pages.join("\n__PAGE_BREAK__\n");}); }
   function supplementalSnapshotKey(snapshot) { const date=snapshot.coverageDate||snapshot.periodEnd||snapshot.asOfDate||snapshot.periodStart||"observation",variant=slug(snapshot.variant||"default").slice(0,90)||"default";return [snapshot.family,date,variant].join("|"); }
   function comparableSupplementalSnapshot(snapshot) {
+    const comparable = structuredClone(snapshot);
     const volatile = new Set(["sourceFile", "importedAt", "sourceModifiedAt"]);
-    const normalize = (value, root = false) => {
+    for (const key of volatile) delete comparable[key];
+    // Parser revisions are implementation metadata; measured values and all
+    // other validation evidence still participate in the comparison.
+    if (comparable.validation && typeof comparable.validation === "object") delete comparable.validation.parser;
+    const normalize = value => {
       if (Array.isArray(value)) return value.map((item) => normalize(item));
       if (value && typeof value === "object")
-        return Object.fromEntries(Object.keys(value).filter((key) => !(root && volatile.has(key))).sort().map((key) => [key, normalize(value[key])]));
+        return Object.fromEntries(Object.keys(value).sort().map((key) => [key, normalize(value[key])]));
       return value;
     };
-    return JSON.stringify(normalize(snapshot, true));
+    return JSON.stringify(normalize(comparable));
   }
 
   function pruneSupplementalSnapshots(snapshots,limit=500) { const rows=Object.entries(snapshots||{}).sort((a,b)=>text(a[1]?.importedAt).localeCompare(text(b[1]?.importedAt)));return Object.fromEntries(rows.slice(-limit)); }
@@ -4016,12 +4021,12 @@
     model.operationalMetrics.supplementalReports ||= { snapshots: {} };
     const key = supplementalSnapshotKey(snapshot);
     const existing = model.operationalMetrics.supplementalReports.snapshots[key] || null;
-    const comparableExisting = existing && comparableManagerSnapshot(existing, "supplemental");
-    const comparableIncoming = comparableManagerSnapshot(snapshot, "supplemental");
+    const comparableExisting = existing && comparableSupplementalSnapshot(existing);
+    const comparableIncoming = comparableSupplementalSnapshot(snapshot);
     if (existing && comparableExisting === comparableIncoming) {
       const check = await readJson(OPERATIONAL_METRICS_PATH, null);
       const durableSnapshot = check?.supplementalReports?.snapshots?.[key];
-      if (!durableSnapshot || comparableManagerSnapshot(durableSnapshot, "supplemental") !== comparableExisting)
+      if (!durableSnapshot || comparableSupplementalSnapshot(durableSnapshot) !== comparableExisting)
         throw new Error("The existing supplemental report could not be verified from durable storage; the source was retained.");
       sourceLocations.set(candidate.name, candidate.location);
       await addHistory("supplemental-report-duplicate",
