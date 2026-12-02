@@ -2910,14 +2910,20 @@
       if (!prior || keepLaterSurvey(prior, survey)) return count;
       return count + (["surveyDate", "score", "classification", "advisorCode"].some((field) => prior[field] !== survey[field]) ? 1 : 0);
     }, 0);
+    const authorityCurrent = () => model.root === connectedRoot &&
+      model.operationalMetrics === priorMetrics &&
+      JSON.stringify(priorMetrics) === priorSignature;
+    if(!authorityCurrent())throw new Error("CSI source authority changed during report preparation. Reconnect and retry.");
+    if(revisedMetricSurveyCount>0){
+      const approved=window.confirm(`This cumulative CSI export would revise ${revisedMetricSurveyCount} previously imported scoring response${revisedMetricSurveyCount===1?"":"s"}. This updates saved CSI metrics. No survey identifiers or response values are shown. Continue with this correction?`);
+      if(!approved)throw new Error("Needs Review: CSI metric corrections were not approved; source retained.");
+      if(!authorityCurrent())throw new Error("CSI source authority changed during correction review. Reconnect and retry.");
+    }
     Object.values(parsed.surveys).forEach((survey) => { const prior = existing[survey.id]; existing[survey.id] = keepLaterSurvey(prior, survey) ? prior : { ...prior, ...survey, extensionRecordIds: [...new Set([...(prior?.extensionRecordIds || []), ...survey.extensionRecordIds])], lastSeenAt: now() }; });
     const newest = Object.values(existing).map((survey) => survey.surveyDate).sort().at(-1); if (newest) { const cutoff = freshness.addDays(newest,-730); Object.keys(existing).forEach((id) => { if (existing[id].surveyDate < cutoff) delete existing[id]; }); }
     candidate.csi.surveys = existing; candidate.csi.imports ||= []; candidate.csi.imports.push({ sourceFile: name, sourceStoreConfidence:"configured-destination-only", importedAt: refreshAt, refreshDate, coverageStart: parsed.coverageStart, coverageEnd: parsed.coverageEnd, scopeStart:parsed.scopeStart,scopeEnd:parsed.scopeEnd,scopeVerified:parsed.scopeVerified, metricSnapshotSha256, dailySummary:npsSummary(parsed.surveys), rows: Object.keys(parsed.surveys).length, unresolvedAdvisorCount: parsed.unresolvedAdvisorCount, format: /\.xlsx$/i.test(name) ? "xlsx" : "csv" }); candidate.csi.imports = candidate.csi.imports.slice(-250); candidate.csi.lastSuccessfulRefreshAt = refreshAt; candidate.csi.lastSuccessfulRefreshDate = refreshDate; candidate.updatedAt = refreshAt; try {
       // Import data and its source lineage must not become visible to Home,
       // Meeting or reports before the entire durable candidate is verified.
-      const authorityCurrent = () => model.root === connectedRoot &&
-        model.operationalMetrics === priorMetrics &&
-        JSON.stringify(priorMetrics) === priorSignature;
       if (!authorityCurrent()) throw new Error("CSI source authority changed during report preparation. Reconnect and retry.");
       await writeJson(OPERATIONAL_METRICS_PATH, candidate);
       const check = await readJson(OPERATIONAL_METRICS_PATH, null);
