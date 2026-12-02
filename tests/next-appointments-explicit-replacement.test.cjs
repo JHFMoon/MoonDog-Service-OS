@@ -4,6 +4,7 @@ const assert=require("node:assert/strict");
 const fs=require("node:fs");
 const path=require("node:path");
 const vm=require("node:vm");
+const {createHash}=require("node:crypto");
 
 const app=fs.readFileSync(path.join(__dirname,"..","assets","app.js"),"utf8");
 const helperStart=app.indexOf("  function supplementalSnapshotKey(");
@@ -29,7 +30,7 @@ function fixture({failWrite=false,mismatchReadback=false,confirmReplacement=true
   let durable=unreadableDuplicate?null:structuredClone(model.operationalMetrics);
   const context={
     model,structuredClone,window:{confirm:()=>confirmReplacement},slug:value=>String(value).toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,""),
-    sourceFileHandle:async()=>({getFile:async()=>({text:async()=>"synthetic report",lastModified:0})}),
+    sourceFileHandle:async()=>({getFile:async()=>({text:async()=>"synthetic report",lastModified:Date.parse("2026-10-24T16:30:00.000Z")})}),
     parseNextAppointmentsCsv:()=>structuredClone(incoming),
     parseAppointmentsCreatedSummaryCsv:()=>{if(!supplementalMode)throw Error("not a supplemental source");return{family:"appointments-created-summary",sourceFile:"synthetic-summary.csv",importedAt:"2026-10-24T00:00:00.000Z",periodStart:"2026-10-01",periodEnd:"2026-10-31",variant:"service-department",metrics:{appointmentCount:equivalent?1:2},validation:{parser:"synthetic"}};},
     supplementalSnapshotKey:undefined,
@@ -37,6 +38,7 @@ function fixture({failWrite=false,mismatchReadback=false,confirmReplacement=true
     pruneSupplementalSnapshots:snapshots=>snapshots,
     OPERATIONAL_METRICS_PATH:["data","operational-metrics.json"],
     now:()=>"2026-10-24T00:00:00.000Z",
+    sha256:async bytes=>createHash("sha256").update(bytes).digest("hex"),TextEncoder,
     writeJson:async(_path,value)=>{events.push("write");if(failWrite)throw Error("synthetic durable write failure");durable=structuredClone(value);},
     readJson:async()=>{events.push("read");const value=structuredClone(durable);if(mismatchReadback&&value)value.nextAppointments.snapshots[key].appointmentCount+=1;return value;},
     addHistory:async(type,message,details)=>events.push({type,message,details}),
@@ -58,13 +60,15 @@ test("manual same-period replacement requires confirmation and verifies durable 
   const f=fixture();
   await f.run(true,true);
   const saved=f.model.operationalMetrics.nextAppointments.snapshots[f.key];
-  assert.deepEqual(JSON.parse(JSON.stringify(saved)),JSON.parse(JSON.stringify({...f.incoming,sourceStoreConfidence:"configured-destination-only"})));
+  assert.deepEqual(JSON.parse(JSON.stringify(saved)),JSON.parse(JSON.stringify({...f.incoming,sourceModifiedAt:"2026-10-24T16:30:00.000Z",sourceStoreConfidence:"configured-destination-only"})));
   assert.equal(f.durable().nextAppointments.snapshots[f.key].sourceStoreConfidence,"configured-destination-only");
   assert.deepEqual(JSON.parse(JSON.stringify(f.durable().nextAppointments.snapshots[f.key])),JSON.parse(JSON.stringify(saved)));
   assert.deepEqual(f.events.slice(0,2),["write","read"],"read-back must follow the durable write");
   assert.equal(f.events[2].type,"next-appointments-import");
   assert.match(f.events[2].message,/^Replaced Next Appointments snapshot through 2026-10-20$/);
   assert.equal(f.events[2].details.fileName,"synthetic-next-appointments.csv");
+  assert.equal(f.events[2].details.sourceModifiedAt,"2026-10-24T16:30:00.000Z",
+    "source file time is retained as provenance alongside the report's independent period");
   assert.equal(f.events[2].details.sourceStoreConfidence,"configured-destination-only");
   assert.equal(f.events[3].type,"remove");
   assert.equal(f.events[3].name,"synthetic-next-appointments.csv");
@@ -97,6 +101,11 @@ test("equivalent reimport ignores changing observation and provenance metadata a
   await f.run(true);
   assert.equal(f.events[0],"read");
   assert.equal(f.events[1].type,"next-appointments-duplicate");
+  assert.equal(f.events[1].details.sourceModifiedAt,"2026-10-24T16:30:00.000Z",
+    "duplicate intake history retains the current source file's provenance without rewriting saved metrics");
+  assert.equal(f.events[1].details.sourceSnapshotSha256,
+    createHash("sha256").update(new TextEncoder().encode(JSON.stringify(f.before.nextAppointments.snapshots[f.key]))).digest("hex"),
+    "duplicate history points to the previously verified durable snapshot");
   assert.equal(f.events.some(item=>item==="write"),false,"equivalent report must not rewrite saved metrics");
   assert.equal(f.events[2].type,"remove","source cleanup follows durable duplicate verification");
   assert.equal(f.events[3].type,"source-deleted");
@@ -121,10 +130,16 @@ test("paired daily summaries use advancing verified coverage instead of collidin
   assert.ok(saved.supplementalReports.snapshots[newKey],"new daily coverage is stored under its effective date");
   assert.equal(saved.supplementalReports.snapshots[newKey].periodEnd,"2026-10-31","source report filter end remains unchanged");
   assert.equal(saved.supplementalReports.snapshots[newKey].coverageDate,"2026-10-23","effective paired coverage is explicit");
+  assert.equal(saved.supplementalReports.snapshots[newKey].sourceModifiedAt,"2026-10-24T16:30:00.000Z");
   assert.equal(saved.supplementalReports.snapshots[newKey].sourceStoreConfidence,"configured-destination-only");
   assert.equal(saved.nextAppointments.snapshots["2026-10-23"].sourceStoreConfidence,"configured-destination-only");
   assert.equal(f.events[2].details.sourceStoreConfidence,"configured-destination-only");
   assert.equal(f.events[3].details.sourceStoreConfidence,"configured-destination-only");
+  assert.equal(f.events[3].details.sourceModifiedAt,"2026-10-24T16:30:00.000Z");
+  assert.equal(f.events[2].details.sourceSnapshotSha256,
+    createHash("sha256").update(new TextEncoder().encode(JSON.stringify(saved.nextAppointments.snapshots["2026-10-23"]))).digest("hex"));
+  assert.equal(f.events[3].details.sourceSnapshotSha256,
+    createHash("sha256").update(new TextEncoder().encode(JSON.stringify(saved.supplementalReports.snapshots[newKey]))).digest("hex"));
   assert.deepEqual(f.events.slice(0,2),["write","read"]);
 });
 

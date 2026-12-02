@@ -230,6 +230,13 @@ test("production freshness states render truthful source confidence labels acros
   }
 });
 
+test("a contradictory stale state without a loaded source is shown as unverified, not missing",()=>{
+  const labels=productionLineageLabels();
+  const label=labels.sourceLineageLabel({key:"openRo",status:"stale",loaded:false});
+  assert.equal(label,
+    "Unverified · Review required · Report period: Not verified · Last imported: Not verified");
+});
+
 
 test("a current Open RO workload snapshot never conceals invalid source evidence in report readiness",()=>{
   const invalidReasons=[
