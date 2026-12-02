@@ -14,6 +14,8 @@ function production(startToken, endToken, label) {
 }
 const levels = production("  function controllableLevel(", "  function controllableNextWin(", "controllable level");
 const aggregate = production("  function controllableTeamStatus(", "  function meetingGrossGoal(", "Meeting/TV controllable aggregate");
+const additionalVins = production("  function additionalVinsNeeded(", "  function controllableLevel(", "additional controllable sales calculation");
+const nextWin = production("  function meetingNextWin(", "  const rawMeetingNextWin", "Meeting advisor next-win calculation");
 const meetingMetrics = production("  function meetingCurrentMetrics(", "  // Distinct triggers", "Meeting baseline metrics");
 const context = vm.createContext({});
 vm.runInContext(levels + "\n" + aggregate + "\nthis.calculate = controllableTeamStatus;", context);
@@ -84,4 +86,28 @@ test("Meeting baseline and TV scoreboard share incomplete controllable status", 
     /controllableTeamStatus\(latest\?\.controllables\?\.store\)/,
     "the TV renderer must keep using the shared aggregate"
   );
+});
+
+test("Meeting advisor next-win does not treat a missing controllable actual as zero", () => {
+  const context = vm.createContext({
+    CONTROLLABLES: [{ key: "tires" }],
+    virMeetingEvidence: () => ({ verified: false }),
+    menuMeetingEvidence: () => ({ verified: false }),
+    latestOperationalSnapshot: () => null,
+    standard: () => null,
+  });
+  vm.runInContext(
+    additionalVins + "\n" + nextWin + "\nthis.makeNextWin = meetingNextWin;",
+    context
+  );
+  const result = context.makeNextWin("SYN-01", {
+    controllables: { advisors: { "SYN-01": {
+      tires: { actual: null, brandAverage: 50, bic: 60, soldVins: 0, eligibleVins: 2 },
+    } } },
+    advisors: { "SYN-01": {} },
+  });
+
+  assert.notEqual(result.label, "TIRES");
+  assert.doesNotMatch(result.text, /NEED \d+ MORE SALE/);
+  assert.equal(result.achieved, false);
 });
