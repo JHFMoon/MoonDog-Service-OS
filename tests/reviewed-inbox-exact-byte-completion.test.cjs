@@ -104,7 +104,7 @@ test("Daily importer runs approved source persistence before optional exact-byte
   const cleared=code.indexOf("await completeExactReviewedInboxSource(file.name,kind,bytes,requestedRoot)");
   assert.ok(committed>=0&&cleared>committed,"manager-approved actual import must succeed before ledger clearing");
   assert.match(code,/catch\(error\) \{[\s\S]*?Completed report import but source review marker was retained/);
-  assert.match(code,/finally \{ dailyPickedSources\.clear\(\); dailyImportBusy=false/);
+  assert.match(code,/finally \{ dailyPickedSources\.clear\(\); setDailyImportBusy\(false\)/);
   new vm.Script(app);
 });
 
