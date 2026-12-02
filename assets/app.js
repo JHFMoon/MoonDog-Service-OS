@@ -8448,7 +8448,7 @@ function ensureUnifiedMeetingShell() { const view = document.querySelector("#vie
       renderRecovery();
       throw error;
     }
-    let mutationStarted=false;
+    let mutationStarted=false,completionStatusPersisted=false;
     const previousLastRestore=model.recovery.lastRestore;
     const restoreMarkerPath=["data","restore-in-progress.json"];
     const restoreId=crypto.randomUUID();
@@ -8484,6 +8484,7 @@ function ensureUnifiedMeetingShell() { const view = document.querySelector("#vie
       model.recovery.lastRestore={sourceFile:name,restoredAt:now(),sourceCreatedAt:selected.manifest.createdAt,safetyBackup:safety.name,validationStatus:"Verified"};
       model.recovery.status="Restore verified";
       await writeJson(RECOVERY_PATH,model.recovery,restoreId);
+      completionStatusPersisted=true;
       await addHistory("full-restore-complete","Restored and verified complete Service Operations Dashboard state",{sourceFile:name,safetyBackup:safety.name,openRos:model.state.records.length},restoreId);
       renderAll();renderSettings();await scanRecoveryBackups();renderRecovery();
       await maintenanceIO.remove(restoreMarkerPath.join("/"),null,false,restoreId);
@@ -8497,7 +8498,14 @@ function ensureUnifiedMeetingShell() { const view = document.querySelector("#vie
       model.recovery.status=mutationStarted
         ?"Restore interrupted; safety backup retained; controlled recovery required"
         :"Restore stopped before changing operational files";
-      if(mutationStarted)writeAuthority.disable();
+      if(mutationStarted){
+        // Keep durable recovery status aligned with the retained restore
+        // marker when final verification or marker cleanup fails. The marker
+        // remains the authority if this best-effort status write is denied.
+        if(completionStatusPersisted)
+          try{await writeJson(RECOVERY_PATH,model.recovery,restoreId);}catch(_){}
+        writeAuthority.disable();
+      }
       else writeAuthority.endRestore();
       recordDiagnostic("RESTORE FAILED",`Restore stopped without automatic rollback (${error.name||"Error"}); safety backup retained for review`);
       renderRecovery();

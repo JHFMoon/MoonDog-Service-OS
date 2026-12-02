@@ -111,11 +111,16 @@ function fixture(options={}){
       if(p==="data/restore-in-progress.json"){
         actions.push(["restore-marker-created"]);
         files.set(p,json(value));
-      }else actions.push(["persist-recovery"]);
+      }else{
+        actions.push(["persist-recovery"]);
+        if(p==="data/recovery.json")files.set(p,json(value));
+      }
     },
     maintenanceIO:{remove:async(p,_token,_restore,restoreId)=>{
       assert.equal(restoreId,"123e4567-e89b-42d3-a456-426614174000","restore marker deletion must be scoped");
-      actions.push(["restore-marker-removed"]);files.delete(p);
+      actions.push([options.failMarkerRemoval?"restore-marker-remove-denied":"restore-marker-removed"]);
+      if(options.failMarkerRemoval)throw Object.assign(Error("synthetic restore marker removal denied"),{name:"NotAllowedError"});
+      files.delete(p);
     }},
     writeAuthority:{
       beginRestore:async restoreId=>{actions.push(["restore-begun",restoreId]);tamperSafety=Boolean(options.afterBeginRestore);},
@@ -161,6 +166,23 @@ test("denied safety archive read resets restore status before any operational mu
   assert.equal(f.actions.filter(([action])=>action==="write").length,0);
   assert.equal(f.disabled,0,"no operational mutation means normal write authority remains available");
   assert.equal(f.safetyExists,true,"the generated safety archive remains available for review");
+});
+
+test("denied restore marker cleanup durably records controlled recovery after verified file writes",async()=>{
+  const f=fixture({failMarkerRemoval:true});
+  await assert.rejects(f.restore(),/synthetic restore marker removal denied/);
+  assert.equal(JSON.parse(decode(f.files.get(keys[0]))).records[0].id,"restored",
+    "verified restored bytes remain in place; cleanup failure must not trigger a blind rollback");
+  assert.equal(f.files.has("data/restore-in-progress.json"),true,"the durable editing hold remains");
+  assert.equal(f.model.recovery.status,"Restore interrupted; safety backup retained; controlled recovery required");
+  assert.deepEqual(f.model.recovery.lastRestore,{sourceFile:"previous.zip"},
+    "in-memory status must not claim a completed restore after its durable hold could not be removed");
+  assert.equal(f.disabled,1,"a failed marker cleanup keeps the Workspace read-only");
+  assert.equal(f.safetyExists,true);
+  const durable=JSON.parse(decode(f.files.get("data/recovery.json")));
+  assert.equal(durable.status,"Restore interrupted; safety backup retained; controlled recovery required",
+    "the persisted recovery status must match the retained interrupted-restore marker");
+  assert.deepEqual(durable.lastRestore,{sourceFile:"previous.zip"});
 });
 
 test("an external writer changing a later file after preflight is never overwritten or blindly rolled back",async()=>{
