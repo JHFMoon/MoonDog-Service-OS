@@ -12,7 +12,8 @@ function production(startToken, endToken, label) {
   assert.ok(start >= 0 && end > start, "production " + label + " exists");
   return app.slice(start, end);
 }
-const levels = production("  function controllableLevel(", "  function controllableNextWin(", "controllable level");
+const levels = production("  function usableControllableRate(", "  function controllableNextWin(", "controllable rate and level");
+const controllableNextWin = production("  function controllableNextWin(", "  function renderControllables(", "controllable next-win");
 const aggregate = production("  function controllableTeamStatus(", "  function meetingGrossGoal(", "Meeting/TV controllable aggregate");
 const additionalVins = production("  function additionalVinsNeeded(", "  function controllableLevel(", "additional controllable sales calculation");
 const nextWin = production("  function meetingNextWin(", "  const rawMeetingNextWin", "Meeting advisor next-win calculation");
@@ -43,6 +44,29 @@ test("no measurable controllables remain unknown", () => {
   assert.deepEqual({ ...calculate({ labor: { actual: null, brandAverage: 80 } }) }, {
     className: "unknown", progress: 0, met: 0, bic: 0
   });
+});
+
+test("zero Brand Average stays unknown instead of becoming an achieved target", () => {
+  const unavailable = { actual: 0, brandAverage: 0, bic: null, soldVins: 0, eligibleVins: 1 };
+  const result = calculate({ labor: unavailable, menu: met });
+  assert.equal(result.className, "unknown");
+  assert.equal(result.progress, 0);
+  assert.equal(result.met, 1, "only the row with a usable target contributes to the complete aggregate");
+
+  const nextWinContext = vm.createContext({});
+  vm.runInContext(levels + "\n" + additionalVins + "\n" + controllableNextWin + "\nthis.next=controllableNextWin;", nextWinContext);
+  assert.match(nextWinContext.next(unavailable), /not available/i,
+    "a zero benchmark cannot produce a false Brand Average achieved result");
+
+  for (const invalid of [
+    { actual: -1, brandAverage: 80, bic: null, soldVins: 0, eligibleVins: 1 },
+    { actual: 101, brandAverage: 80, bic: null, soldVins: 1, eligibleVins: 1 },
+    { actual: 0, brandAverage: 80, bic: 0, soldVins: 0, eligibleVins: 1 },
+  ]) {
+    const status = calculate({ labor: invalid, menu: met });
+    if (invalid.actual < 0 || invalid.actual > 100) assert.equal(status.className, "unknown");
+    assert.doesNotMatch(nextWinContext.next(invalid), /BIC achieved|Brand Average achieved/);
+  }
 });
 
 test("a malformed null metric cannot crash shared Meeting and TV aggregation", () => {
