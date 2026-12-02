@@ -90,6 +90,17 @@ test("month-end SAPR cannot lock without verified working-day and final-total au
   }
 });
 
+test("month-end SAPR rejects an impossible period end even with verified totals",()=>{
+  const {month,metrics,performance}=completeSources(),ctx=harness();
+  performance.synthetic.periodEnd="2026-09-99";
+  const result=ctx.buildSummary(month,performance,metrics);
+  assert.equal(result.status,"pending-finalization");
+  assert.equal(result.readiness.sources.sapr.state,"pending");
+  assert.equal(result.readiness.sources.sapr.status,"invalid");
+  assert.deepEqual(Object.entries(result.readiness.sources).filter(([,source])=>source.state==="pending").map(([key])=>key),["sapr"]);
+  assert.equal("store" in result,false,"an impossible report end must not become a locked historical value");
+});
+
 test("a malformed explicit historical source start cannot finalize the month",()=>{
   const {month,metrics,performance}=completeSources(),ctx=harness();
   metrics.menu.snapshots.synthetic.periodStart="2026-02-30";
