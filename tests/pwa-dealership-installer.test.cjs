@@ -207,4 +207,41 @@ test('two installed synthetic stores keep production SAPR import, Home lineage, 
  assert.equal(resultA.performanceGross,2437);assert.equal(resultB.performanceGross,4901);
  assert.match(resultA.meeting,/<div class="aa-money">\$2K<\/div>/);assert.match(resultB.meeting,/<div class="aa-money">\$5K<\/div>/);
  assert.equal(JSON.parse(await f.saved(dataA,'settings.json')).store.brand,'Dodge');assert.equal(JSON.parse(await f.saved(dataB,'settings.json')).store.brand,'BMW');
+
+ const backups=await import('../src/pwa/synthetic_external_backup.mjs');
+ const backupArgs=(storage,pointer)=>({storage,crypto:f.webcrypto,locks:f.locks,storeId:pointer.storeId,
+  version:pointer.version,expectedManifestHash:pointer.manifestHash});
+ const backupA=await backups.createBrowserExternalBackup(backupArgs(storageA,pointerA));
+ const backupB=await backups.createBrowserExternalBackup(backupArgs(storageB,pointerB));
+ assert.notEqual(backupA.storeId,backupB.storeId);
+ assert.notEqual(backupA.sha256,backupB.sha256,'overlapping identifiers must remain in distinct authenticated backups');
+ for(const [backup,pointer,profile] of [[backupA,pointerA,profileA],[backupB,pointerB,profileB]]){
+  const inspected=await backups.inspectBrowserExternalBackup({backup,crypto:f.webcrypto,expectedStoreId:pointer.storeId,
+   version:pointer.version,expectedManifestHash:pointer.manifestHash});
+  assert.equal(inspected.mode,'operational');assert.deepEqual(inspected.enrollment.store,profile);
+ }
+ const recovery=backup=>({api:backups,backup,sourceStoreId:backup.storeId,checksum:backup.sha256});
+ const restoredA=await harness({profile:profileA});await restoredA.install(recovery(backupA));
+ const restoredB=await harness({profile:profileB});await restoredB.install(recovery(backupB));
+ const restoredPointerA=restoredA.pointer(),restoredPointerB=restoredB.pointer();
+ assert.ok(restoredPointerA);assert.ok(restoredPointerB);
+ assert.notEqual(restoredPointerA.storeId,pointerA.storeId,'restore creates a fresh physical store');
+ assert.equal(restoredPointerA.workspaceId,pointerA.workspaceId,'restore keeps Store A logical identity');
+ assert.equal(restoredPointerB.workspaceId,pointerB.workspaceId,'restore keeps Store B logical identity');
+ const restoredData=async(h,storeId)=>{
+  const reopened=await openExistingStore({storage:h.storage,storeId});return dataFor(reopened);
+ };
+ const restoredDataA=await restoredData(restoredA,restoredPointerA.storeId),restoredDataB=await restoredData(restoredB,restoredPointerB.storeId);
+ assert.equal(JSON.parse(await f.saved(restoredDataA,'settings.json')).store.brand,'Dodge');
+ assert.equal(JSON.parse(await f.saved(restoredDataB,'settings.json')).store.brand,'BMW');
+ assert.equal(JSON.parse(await f.saved(restoredDataA,'advisor-performance.json')).snapshots['2026-10-21'].store.totalGross,2437);
+ assert.equal(JSON.parse(await f.saved(restoredDataB,'advisor-performance.json')).snapshots['2026-10-20'].store.totalGross,4901);
+ assert.match(await f.saved(restoredDataA,'history/2026-10-22T12-00-00Z-performance-import.json'),/2026-10-21/);
+ assert.match(await f.saved(restoredDataB,'history/2026-10-22T12-00-00Z-performance-import.json'),/2026-10-20/);
+ const rejected=await harness({profile:profileB});await rejected.install(recovery(backupA));
+ assert.equal(rejected.pointer(),null,'Store B must not accept Store A operational backup bytes');
+ assert.equal(rejected.storage.root.map.size,0,'wrong-store refusal leaves the replacement store untouched');
+ assert.match(rejected.messages.at(-1),/different dealership/);
+ assert.equal(JSON.parse(await f.saved(dataA,'advisor-performance.json')).snapshots['2026-10-21'].store.totalGross,2437);
+ assert.equal(JSON.parse(await f.saved(dataB,'advisor-performance.json')).snapshots['2026-10-20'].store.totalGross,4901);
 });
