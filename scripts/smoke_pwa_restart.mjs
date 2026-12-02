@@ -304,6 +304,10 @@ try{
   });
   saprWorkbookBytes=Buffer.from(sourceBytes);
   await page.locator('#dailyTools input[type=file]').setInputFiles({name:'synthetic-sapr.xlsx',mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',buffer:saprWorkbookBytes});
+  // Import returns to the previously selected view. Render Performance before
+  // checking its period so the proof observes the same UI a user opens.
+  await page.getByRole('button',{name:'Advisor Performance',exact:true}).click();
+  await page.locator('#view-performance.active').waitFor({state:'visible',timeout:30000});
   await page.waitForFunction(()=>document.querySelector('#performancePeriod').textContent.includes('2026'),{},{timeout:30000});
   assert.equal(reviewedSaprImports,1,'the synthetic SAPR report must receive exactly one explicit source-store review');
   await settledSnapshot(page);assertOperational(await readOperational(page));
