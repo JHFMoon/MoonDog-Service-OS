@@ -292,7 +292,12 @@ try{
    return Array.from(new Uint8Array(await(await(await d.getFileHandle('synthetic-sapr.xlsx')).getFile()).arrayBuffer()));
   });
   saprWorkbookBytes=Buffer.from(sourceBytes);
+  const saprReviewPending=page.waitForEvent('dialog',{timeout:30000});
   await page.locator('#dailyTools input[type=file]').setInputFiles({name:'synthetic-sapr.xlsx',mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',buffer:saprWorkbookBytes});
+  const saprReview=await saprReviewPending;
+  assert.equal(saprReview.type(),'confirm');
+  assert.equal(saprReview.message(),`Review SAPR import: synthetic-sapr.xlsx\n\nConfirm the original workbook is for this dealership (${STORE_NAME}) (${STORE_CODE}), and verify its complete date range and advisor detail before saving. This unsigned report cannot prove source dealership automatically. Continue?`);
+  await saprReview.accept();
   await page.waitForFunction(()=>document.querySelector('#performancePeriod').textContent.includes('2026'),{},{timeout:30000});
   await settledSnapshot(page);assertOperational(await readOperational(page));
   await page.getByRole('button',{name:'Tools',exact:true}).click();
