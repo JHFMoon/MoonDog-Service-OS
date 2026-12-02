@@ -98,14 +98,14 @@ function fixture({foreign=false,interrupted=false}={}){
   const setup="const encoder=new TextEncoder();"+
     "const REVISION=['System Files','Workspace','data','store-revision.json'];"+
     "const originals=new WeakMap();let localRestoreOwner=null,nativeRoot=null,loadedRevision=null,activeToken=null,validationGeneration=0,validationInFlight=null;"+
-    "let validationReason='NO_WORKSPACE';const notify=()=>{};let editable=true;let tail=Promise.resolve();const transientValidationDelays=[0];"+
+    "let validationReason='NO_WORKSPACE';let authorityEpoch=0;const notify=()=>{};let editable=true;let tail=Promise.resolve();const transientValidationDelays=[0];"+
     "const sleep=async()=>{};const denied=()=>new Error('read only');"+
     "const transientInterfaceState=()=>false;"+
     "function setEditable(v){editable=v;}function setTransientValidation(_){};"+
     "function requireWrite(){if(!editable)throw denied();}";
   vm.runInContext(setup+"\n"+actualSetValidationReason+"\n"+production+
     "\nglobalThis.beginRestore=({"+actualBeginRestore+"}).beginRestore;"+
-    "\nglobalThis.validate=validate;globalThis.isEditable=()=>editable;globalThis.setRestoreSession=v=>{localRestoreOwner=v};",ctx);
+    "\nglobalThis.validate=validate;globalThis.isEditable=()=>editable;globalThis.getAuthorityEpoch=()=>authorityEpoch;globalThis.setRestoreSession=v=>{localRestoreOwner=v};",ctx);
   function physicalPath(p){return "System Files/Workspace/"+p;}
   function read(p){const b=files.get(physicalPath(p));if(!b)throw missing();return Promise.resolve(new Uint8Array(b));}
   const io={
@@ -129,6 +129,7 @@ function fixture({foreign=false,interrupted=false}={}){
     io,files,actions,events,
     validate:()=>ctx.validate(directory(),false),
     editable:()=>ctx.isEditable(),
+    authorityEpoch:()=>ctx.getAuthorityEpoch(),
     setRestoreSession:value=>ctx.setRestoreSession(value),
     beginRestore:owner=>ctx.beginRestore(owner),
     journals:()=>[...files.keys()].filter(p=>p.startsWith(journalParent+".moondog-txn-"))
@@ -209,7 +210,9 @@ test("production beginRestore accepts only a fresh unique owner and checks recor
   const f=fixture();
   assert.equal(await f.validate(),true);
   const id="123e4567-e89b-42d3-a456-426614174001";
+  const epoch=f.authorityEpoch();
   await f.beginRestore(id);
+  assert.ok(f.authorityEpoch()>epoch,"restore ownership advances the same-root asynchronous operation epoch");
   const marker="System Files/Workspace/data/restore-in-progress.json";
   f.files.set(marker,encode({schemaVersion:1,restoreId:id,safetyBackup:"synthetic.zip"}));
   assert.equal(await f.validate(),true,"initiating tab retains its write permission");

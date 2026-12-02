@@ -4416,7 +4416,9 @@
     // reconnect, or Watch OFF can begin while either awaits: never promote a
     // candidate observed under an earlier source-operation authority.
     const scanRoot=model.root;
+    const scanAuthorityEpoch=writeAuthority.authorityEpoch;
     const eligible=()=>model.root===scanRoot&&Boolean(scanRoot)&&
+      writeAuthority.authorityEpoch===scanAuthorityEpoch&&
       writeAuthority.canWrite&&!workspaceConnectionBusy&&!workspaceRecoveryBusy&&
       !(postConnectionScanBusy&&reason!=="connection")&&
       !dailyImportBusy&&!appointmentImportBusy&&folderWatchEnabled();

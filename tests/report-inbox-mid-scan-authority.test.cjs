@@ -22,6 +22,7 @@ function harness({pauseAt="",permissionState="granted",watchError=null}={}){
   const retries=[], reloadRetries=[], connectionStates=[];
   const writeAuthority={
     canWrite:true,
+    authorityEpoch:1,
     disable(){this.canWrite=false;}
   };
   const state={dailyImportBusy:false,appointmentImportBusy:false,
@@ -129,6 +130,25 @@ test("Watch OFF and lost write authority during enumeration both fail closed",as
     assert.equal(h.folderWatch.pending.get(candidate.relativePath).confirmations,1);
     assert.equal(h.folderWatch.busy,false);
   }
+});
+
+test("authority loss and recovery on the same Workspace cannot revive an older inbox scan",async()=>{
+  const h=harness({pauseAt:"enumeration"});
+  const scan=h.scan();
+  await h.entered;
+  h.writeAuthority.canWrite=false;
+  h.writeAuthority.authorityEpoch++;
+  h.writeAuthority.canWrite=true;
+  h.writeAuthority.authorityEpoch++;
+  h.release();
+  await scan;
+  assert.equal(h.model.root,h.oldRoot,"the Workspace handle itself did not change");
+  assert.equal(h.counters.imports,0,"verification of the same handle cannot authorize candidates enumerated by an older operation");
+  assert.equal(h.counters.writes,0,"a stale scan cannot advance the durable intake ledger");
+  assert.equal(h.counters.renders,0,"a stale scan cannot publish completion into the recovered Workspace");
+  assert.equal(h.folderWatch.pending.get(candidate.relativePath).confirmations,1,
+    "the unconsumed stability observation remains available for a fresh scan");
+  assert.equal(h.folderWatch.busy,false);
 });
 
 test("manual import beginning while permission is pending prevents enumeration",async()=>{
