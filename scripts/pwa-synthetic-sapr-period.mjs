@@ -1,15 +1,20 @@
-export function requiredSaprPeriod(text) {
-  const match = String(text).match(/\bLoad SAPR for (\d{4}-\d{2}-\d{2})\b/);
-  if (!match) throw new Error('Current Home must identify the SAPR report end date required by this synthetic installation');
-
-  const endDate = match[1];
-  const parsedEndDate = new Date(`${endDate}T00:00:00Z`);
-  if (!Number.isFinite(parsedEndDate.getTime()) || parsedEndDate.toISOString().slice(0, 10) !== endDate) {
-    throw new Error('Application-required SAPR end date must be a real ISO calendar date');
+export function requiredSaprPeriod(currentMonthWindow) {
+  if (!currentMonthWindow || typeof currentMonthWindow !== 'object') {
+    throw new Error('The application must expose its current SAPR coverage window');
   }
 
-  const [year, month] = endDate.split('-');
-  const startDate = `${year}-${month}-01`;
+  const startDate = String(currentMonthWindow.start || '');
+  const endDate = String(currentMonthWindow.end || startDate);
+  const validDate = value => {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+    const parsed = new Date(`${value}T00:00:00Z`);
+    return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
+  };
+  if (!validDate(startDate) || !validDate(endDate) ||
+      startDate !== `${endDate.slice(0, 7)}-01` || endDate < startDate) {
+    throw new Error('Application SAPR coverage must be a valid current-month date range');
+  }
+
   const label = value => {
     const [labelYear, labelMonth, labelDay] = value.split('-');
     return `${Number(labelMonth)}/${Number(labelDay)}/${labelYear}`;

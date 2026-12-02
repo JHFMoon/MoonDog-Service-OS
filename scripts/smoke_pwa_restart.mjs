@@ -262,9 +262,6 @@ try{
  if(process.env.PWA_SAPR==='1'){
   await page.getByRole('button',{name:'Home',exact:true}).click();
   await page.locator('#view-home.active').waitFor({state:'visible',timeout:30000});
-  const requirementText=await page.locator('#view-home').innerText();
-  const saprPeriod=requiredSaprPeriod(requirementText);
-  saprReportEndDate=saprPeriod.endDate;
   await page.getByRole('button',{name:'Open Store settings',exact:true}).click();
   async function saveField(id,value,select=false){
    if(select)await page.locator(id).selectOption(value);else await page.locator(id).fill(value);
@@ -275,6 +272,10 @@ try{
   await saveField('#storeName',STORE_NAME);
   await saveField('#storeCode',STORE_CODE);
   await saveField('#storeTimeZone','America/Los_Angeles',true);
+  const saprPeriod=requiredSaprPeriod(await page.evaluate(()=>
+   globalThis.__moondogTrendCoverage?.currentMonthWindow?.()
+  ));
+  saprReportEndDate=saprPeriod.endDate;
   await page.evaluate(async({name,code,gross,reportStartLabel,reportEndLabel})=>{
    const pointer=JSON.parse(localStorage.getItem('moondog-pwa-synthetic-preview-pointer-v1'));
    const root=await navigator.storage.getDirectory();
