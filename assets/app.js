@@ -1351,8 +1351,11 @@
       throw new Error("Month-end correction could not be verified after saving.");
     if(!authorityCurrent())throw new Error("Month-end Workspace changed during durable verification. Reconnect and review before retry.");
     model.operationalMetrics=updated;
-    await addHistory("month-end-correction",`Applied verified late month-end sources for ${month}`,{month,basis:candidate.basis});
+    let historyWriteFailed=false;
+    try{await addHistory("month-end-correction",`Applied verified late month-end sources for ${month}`,{month,basis:candidate.basis});}
+    catch(_error){historyWriteFailed=true;}
     renderAll();
+    if(historyWriteFailed){const error=new Error("Month-end correction was saved and verified, but its history entry could not be confirmed. Review history and the saved correction before retrying.");error.name="HistoryWriteError";throw error;}
   }
   function syncArrivalDate() { const date = localDateKey(); ui.appointmentDate.value = date; ui.currentArrivalDate.textContent = new Date(`${date}T12:00:00Z`).toLocaleDateString(undefined, { timeZone:"UTC",weekday: "long", month: "long", day: "numeric" }); return date; }
   const stamp = () => now().replace(/[:.]/g, "-");

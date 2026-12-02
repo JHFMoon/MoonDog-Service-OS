@@ -12,7 +12,7 @@ const start=app.indexOf("  async function applyMonthEndCorrection(");
 const end=app.indexOf("  function syncArrivalDate(",start);
 assert.ok(start>=0&&end>start,"production month-end correction apply function must exist");
 
-function fixture({failBackup=false,failWrite=false,mismatchReadback=false}={}){
+function fixture({failBackup=false,failWrite=false,mismatchReadback=false,failHistory=false}={}){
   const month="2026-09",original={schemaVersion:2,status:"locked",lockedAt:"original-lock",basis:{saprPeriodEnd:"2026-09-30"},advisors:{}},candidate={schemaVersion:2,status:"locked",lockedAt:"new-lock",basis:{saprPeriodEnd:"2026-09-30"},advisors:{"123":{name:"Synthetic Advisor",metrics:{syntheticValue:0.75}}}};
   const model={operationalMetrics:{updatedAt:"prior-update",monthlySummaries:{[month]:original}}};
   const events=[];
@@ -22,7 +22,7 @@ function fixture({failBackup=false,failWrite=false,mismatchReadback=false}={}){
     monthEndCorrectionCandidate:()=>structuredClone(candidate),stamp:()=>"2026-10-21T12-00-00-000Z",now:()=>"2026-10-21T12:00:00Z",
     writeJson:async(parts,value)=>{const key=parts.join("/");events.push(["write",key]);if(key.startsWith("backups/")&&failBackup)throw Error("synthetic backup failure");if(key==="data/operational-metrics.json"&&failWrite)throw Error("synthetic operational-metrics write failure");if(key==="data/operational-metrics.json")durable=structuredClone(value);},
     readJson:async()=>mismatchReadback?{monthlySummaries:{[month]:{status:"locked",lockedAt:"other"}}}:structuredClone(durable),
-    addHistory:async(type)=>events.push(["history",type]),renderAll:()=>events.push(["render"])
+    addHistory:async(type)=>{events.push(["history",type]);if(failHistory)throw Error("synthetic history write failure");},renderAll:()=>events.push(["render"])
   };
   const apply=vm.runInNewContext(app.slice(start,end)+"\nglobalThis.apply=applyMonthEndCorrection;",context);
   return{run:()=>context.apply(month),model,events,original};
@@ -32,6 +32,16 @@ test("verified correction persists before history and render",async()=>{
   const f=fixture();await f.run();
   assert.equal(f.model.operationalMetrics.monthlySummaries["2026-09"].correctedAt,"2026-10-21T12:00:00Z");
   assert.equal(f.model.operationalMetrics.monthlySummaries["2026-09"].correctionOf,"original-lock");
+  assert.deepEqual(f.events.map(([type])=>type),["write","write","history","render"]);
+});
+
+test("verified late correction remains visible when its history append is denied",async()=>{
+  const f=fixture({failHistory:true});
+  await assert.rejects(f.run(),error=>error.name==="HistoryWriteError"&&/saved and verified.*history entry could not be confirmed/i.test(error.message));
+  const saved=f.model.operationalMetrics.monthlySummaries["2026-09"];
+  assert.equal(saved.correctedAt,"2026-10-21T12:00:00Z");
+  assert.equal(saved.correctionOf,"original-lock");
+  assert.ok(f.events.some(([type])=>type==="render"),"verified durable state must render before the failure is reported");
   assert.deepEqual(f.events.map(([type])=>type),["write","write","history","render"]);
 });
 
