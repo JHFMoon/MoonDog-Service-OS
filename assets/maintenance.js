@@ -78,7 +78,7 @@ function migrationResolved(family,backup,current){
 function retiredRecoveryDirectory(path){return /^backups\/(?:deployment-20\d{6}(?:-|$)|20\d{2}-\d{2}-\d{2}-before-[\w-]*(?:deployment|fix|coverage|availability)$)/.test(path);}
 
 function create(io,api){
- let running=null,lastLight=0,deepDate='',timer=null,retryDeep=false;const metadata=()=>api.recovery().housekeeping||{};
+ let running=null,activeOptions=null,pendingOptions=null,lastLight=0,deepDate='',timer=null,retryDeep=false;const metadata=()=>api.recovery().housekeeping||{};
  let activeWorkspace;
  function resetWorkspaceCounters(){
   const selected=api.workspace?.();
@@ -95,14 +95,12 @@ function create(io,api){
    if(api.workspace?.()===selected)run({reason}).catch(()=>{});
   },1500);
  }
- async function run(options={}){
-  if(running)return running;
+ async function runSingle(options={}){
   resetWorkspaceCounters();
   const at=api.now?.()||Date.now(),day=api.day();const prior=metadata();
   const deep=!options.repairOnly&&(retryDeep||prior.deepRetryPending===true||(deepDate||prior.lastDeepHousekeepingDate)!==day);
   if(!options.force&&!deep&&at-(lastLight||Date.parse(prior.lastLightHousekeepingAt)||0)<300000)return {throttled:true};
   if(api.busy?.())return {busy:true};
-  running=(async()=>{
    const result={at:new Date(at).toISOString(),deep,filesRemoved:0,bytesReclaimed:0,issues:deep?[]:(prior.issues||[]).filter(i=>/^(backups|Files To Learn|imports|exports|support)/.test(i.path)),events:[],removed:[]};
    const issue=(path,reason)=>{if(!result.issues.some(i=>i.path===path))result.issues.push({path,reason});};
    const refs=api.references();const referenced=p=>refs.some(r=>r===p||p.endsWith('/'+r)||r.startsWith(p+'/')||p.startsWith(r+'/'));
@@ -205,7 +203,33 @@ function create(io,api){
     if(deep)deepDate='';
     try{await api.finish({...prior,...(deep?{deepRetryPending:true}:{}),lastHousekeepingStatus:'Retry needed',unresolvedMaintenanceCount:1,issues:[{path:'maintenance',reason:'Storage unavailable; automatic retry pending'}]});}catch(_){}await api.diagnostic('HOUSEKEEPING FAILED','Storage inspection incomplete; retry later').catch(()=>{});}
    api.changed?.();return result;
-  })();try{return await running}finally{running=null;}
+ }
+ function run(options={}){
+  if(running){
+   if(activeOptions?.repairOnly&&!options.repairOnly){
+    pendingOptions=pendingOptions
+      ?{...pendingOptions,...options,force:Boolean(pendingOptions.force||options.force),repairOnly:false,reason:options.reason||pendingOptions.reason}
+      :{...options,repairOnly:false};
+   }
+   return running;
+  }
+  let next=options;
+  const task=(async()=>{
+   let result;
+   while(next){
+    activeOptions=next;
+    pendingOptions=null;
+    result=await runSingle(next);
+    next=pendingOptions;
+   }
+   activeOptions=null;
+   if(running===task)running=null;
+   return result;
+  })();
+  running=task;
+  const clear=()=>{if(running===task){running=null;activeOptions=null;pendingOptions=null;}};
+  task.then(clear,clear);
+  return task;
  }
  return {
   run,schedule,
