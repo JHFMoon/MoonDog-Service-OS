@@ -293,11 +293,11 @@ try{
   });
   saprWorkbookBytes=Buffer.from(sourceBytes);
   const saprImport=page.locator('#dailyTools .daily-source-row[data-source="sapr"]');
-  const saprChooserPending=page.waitForEvent('filechooser',{timeout:30000});
-  await saprImport.getByRole('button',{name:'Import SAPR',exact:true}).click();
-  const saprChooser=await saprChooserPending;
+  const saprImportButton=saprImport.getByRole('button',{name:'Import SAPR',exact:true});
+  await saprImportButton.waitFor({state:'visible',timeout:30000});
+  assert.equal(await saprImportButton.isEnabled(),true,'Current SAPR must expose its production import control');
   const saprReviewPending=page.waitForEvent('dialog',{timeout:30000});
-  await saprChooser.setFiles({name:'synthetic-sapr.xlsx',mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',buffer:saprWorkbookBytes});
+  await page.locator('#dailyTools input[type=file]').setInputFiles({name:'synthetic-sapr.xlsx',mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',buffer:saprWorkbookBytes});
   const saprReview=await saprReviewPending;
   assert.equal(saprReview.type(),'confirm');
   assert.equal(saprReview.message(),`Review SAPR import: synthetic-sapr.xlsx\n\nConfirm the original workbook is for this dealership (${STORE_NAME}) (${STORE_CODE}), and verify its complete date range and advisor detail before saving. This unsigned report cannot prove source dealership automatically. Continue?`);
