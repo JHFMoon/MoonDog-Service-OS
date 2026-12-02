@@ -2,8 +2,18 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
 const f=require('./helpers/pwa_install_fixture.cjs');
 const source=fs.readFileSync(path.join(__dirname,'../distribution/site/web-preview/setup.mjs'),'utf8');
+const app=fs.readFileSync(path.join(__dirname,'../assets/app.js'),'utf8');
 const PROFILE={name:'Example Motors (SYNTHETIC TEST ONLY)',code:'0001',brand:'',timeZone:'America/Los_Angeles'};
 const VERSION='0.10.18-beta.456',COMMIT='a'.repeat(40),SITE='https://jhfmoon.github.io/MoonDog-Service-OS/';
+const mergeStart=app.indexOf('  function defaultManagementFor('),mergeEnd=app.indexOf('  async function importCdkRepairOrdersDocx(',mergeStart);
+const ownershipStart=app.indexOf('  function verifyBackupStoreOwnership('),ownershipEnd=app.indexOf('  async function restoreSelectedBackup()',ownershipStart);
+assert.ok(mergeStart>=0&&mergeEnd>mergeStart&&ownershipStart>=0&&ownershipEnd>ownershipStart);
+function productionMerge(state){
+ const context={model:{state},CLOSED_RO_RETENTION_DAYS:730,
+  canonicalCdkStatus:value=>value==='Review'?'Ready for Review':value==='Working'?'Being Repaired':''};
+ return vm.runInNewContext(app.slice(mergeStart,mergeEnd)+'\n({mergeCompleteOpenRoRecords})',context).mergeCompleteOpenRoRecords;
+}
+const backupOwnerCheck=vm.runInNewContext(app.slice(ownershipStart,ownershipEnd)+'\nverifyBackupStoreOwnership',{});
 async function stablePlan(){
  const plan=await f.plan();
  for(const name of ['jszip.min.js','pdf.min.js','pdf.worker.min.js'])plan.files.push({path:'System Files/vendor/'+name,bytes:f.bytes('SYNTHETIC vendor '+name)});
@@ -23,8 +33,8 @@ async function transport(wrongHash=false){
   return {ok:true,url,type:'cors',redirected:false,headers:{get:()=>String(bytes.length)},body:{getReader(){let sent=false;return {async read(){if(sent)return {done:true};sent=true;return {done:false,value:bytes};},async cancel(){}};}}};
  }};
 }
-async function harness({profile=PROFILE,consent=true,quota=10**9,wrongHash=false}={}){
- const storage=f.storage(),plan=await stablePlan(),network=await transport(wrongHash),nodes=new Map(),saved=new Map(),messages=[];
+async function harness({profile=PROFILE,consent=true,quota=10**9,wrongHash=false,storage=f.storage(),saved=new Map()}={}){
+ const plan=await stablePlan(),network=await transport(wrongHash),nodes=new Map(),messages=[];
  storage.estimate=async()=>({quota,usage:0});storage.persist=async()=>false;
  const $=id=>{if(!nodes.has(id))nodes.set(id,{value:'',checked:false,handlers:{},addEventListener(type,fn){this.handlers[type]=fn;}});return nodes.get(id);};
  $('workspaceMode').value='operational';$('consent').checked=consent;
@@ -65,4 +75,136 @@ test('enrolled external recovery confirms the matching profile and restores into
  const recovery={api,backup,sourceStoreId:backup.storeId,checksum:backup.sha256},b=await harness();await b.install(recovery);const restored=b.pointer();assert.ok(restored,b.messages.at(-1));
  assert.notEqual(restored.storeId,original.storeId);assert.equal(restored.workspaceId,original.workspaceId);assert.match(b.$('openApp').href,/0\.10\.18-beta\.456/);
  const wrong=await harness({profile:{...PROFILE,code:'0002'}});await wrong.install(recovery);assert.equal(wrong.pointer(),null);assert.equal(wrong.storage.root.map.size,0);assert.equal(wrong.network.calls.length,0);assert.match(wrong.messages.at(-1),/different dealership/);
+});
+
+test('two independently enrolled synthetic stores keep overlapping Open RO identifiers and manager edits isolated',async()=>{
+ const storageA=f.storage(),storageB=f.storage(),savedA=new Map(),savedB=new Map();
+ const profileA={...PROFILE,code:'9001',brand:'Dodge'},profileB={...PROFILE,code:'9001',brand:'BMW'};
+ const a=await harness({profile:profileA,storage:storageA,saved:savedA});await a.install();const pointerA=a.pointer();
+ const b=await harness({profile:profileB,storage:storageB,saved:savedB});await b.install();const pointerB=b.pointer();
+ assert.notEqual(pointerA.storeId,pointerB.storeId,'each confirmed Guided Setup must get its own physical OPFS store');
+ assert.notEqual(pointerA.workspaceId,pointerB.workspaceId,'independent operational stores must not share a Workspace identity');
+ const {openExistingStore}=await import('../src/pwa/opfs-store.mjs');
+ const openedA=await openExistingStore({storage:storageA,storeId:pointerA.storeId}),openedB=await openExistingStore({storage:storageB,storeId:pointerB.storeId});
+ assert.deepEqual(openedA.identity.enrollment.store,profileA);
+ assert.deepEqual(openedB.identity.enrollment.store,profileB);
+ const dataFor=async opened=>{
+  const system=await opened.store.getDirectoryHandle('System Files');
+  return (await system.getDirectoryHandle('Workspace')).getDirectoryHandle('data');
+ };
+ const dataA=await dataFor(openedA),dataB=await dataFor(openedB);
+ const settingsA=JSON.parse(await f.saved(dataA,'settings.json')),settingsB=JSON.parse(await f.saved(dataB,'settings.json'));
+ assert.throws(()=>backupOwnerCheck(settingsA,settingsB,true),/Needs Review/,
+  'the production restore authority rejects a same-name/code backup from the other brand');
+ const previous=brand=>({schemaVersion:1,updatedAt:'2026-11-19T09:00:00.000Z',
+  records:[{id:'synthetic-overlap',ro:'SYN-301',sourceStatus:'Working',advisor:'Synthetic Advisor 101',
+   sourceFields:{'RO Number':'SYN-301','Source Status':'Working','Advisor':'Synthetic Advisor 101'},
+   management:{status:'Being Repaired',owner:`Synthetic ${brand} Manager`,nextAction:`Review ${brand} follow-up`,
+    reviewDate:'2026-11-20',updatedAt:'2026-11-19T08:55:00.000Z'}}],closedRecords:[],
+  source:{fileName:`synthetic-open-ro-${brand}.csv`,importedAt:'2026-11-19T08:50:00.000Z'}});
+ const imported=brand=>({id:'synthetic-overlap',ro:'SYN-301',sourceStatus:'Review',advisor:`Synthetic ${brand} Advisor 101`,
+  sourceFields:{'RO Number':'SYN-301','Source Status':'Review','Advisor':`Synthetic ${brand} Advisor 101`},
+  management:{owner:'Must not replace manager history'}});
+ const reconcile=(brand)=>productionMerge(previous(brand))([imported(brand)],'2026-11-19T10:00:00.000Z',`synthetic-open-ro-${brand}.csv`);
+ const resultA=reconcile('Dodge'),resultB=reconcile('BMW');
+ const saveState=async(data,value)=>{
+  const file=await data.getFileHandle('current-state.json',{create:true}),writer=await file.createWritable({keepExistingData:false});
+  await writer.write(JSON.stringify(value));await writer.close();
+  return JSON.parse(await f.saved(data,'current-state.json'));
+ };
+ const readA=await saveState(dataA,resultA),readB=await saveState(dataB,resultB);
+ assert.equal(readA.records[0].management.owner,'Synthetic Dodge Manager');
+ assert.equal(readB.records[0].management.owner,'Synthetic BMW Manager');
+ assert.equal(readA.records[0].sourceFields['Source Status'],'Review');
+ assert.equal(readB.records[0].sourceFields['Source Status'],'Review');
+ assert.equal(readA.records[0].sourceFields.Advisor,'Synthetic Dodge Advisor 101');
+ assert.equal(readB.records[0].sourceFields.Advisor,'Synthetic BMW Advisor 101');
+ assert.equal(JSON.parse(await f.saved(dataA,'current-state.json')).records[0].management.owner,'Synthetic Dodge Manager',
+  'writing and reading Store B cannot replace Store A manual history');
+});
+
+function productionSlice(startToken,endToken,label){
+ const start=app.indexOf(startToken),end=app.indexOf(endToken,start+startToken.length);
+ assert.ok(start>=0&&end>start,'Missing production '+label);return app.slice(start,end);
+}
+function testNode(){return{textContent:'',value:'',innerHTML:'',children:[],className:'',replaceChildren(...items){this.children=[...items];},append(...items){this.children.push(...items);},add(item){this.children.push(item);}};}
+function syntheticSapr(gross,day){
+ const metrics=[['Days Completed 8 out of 22'],['Total Gross',1600,null,null,null,null,gross],['Total Revenue',4000,null,null,null,null,6000],['RO Count',8,null,null,null,null,10],['Hours per RO',2],['ELR',200]];
+ const benchmark=label=>[label,...Array.from({length:7},()=>[25,30,40,null,null]).flat()];
+ return{SheetNames:['Store','Advisor','Controllables'],Sheets:{Store:[[`Service Advisor Performance From 10/01/2026 to 10/${day}/2026`],...metrics],Advisor:[['Synthetic Advisor [SYN-01]'],...metrics],Controllables:[[],['Tires','Brakes'],[],[],[],benchmark('Synthetic Store'),benchmark('Synthetic Advisor [SYN-01]')]}};
+}
+async function importSaprIntoInstalledStore(data,profile,gross,day){
+ const filename=`synthetic-sapr-${profile.brand.toLowerCase()}.xlsx`,periodEnd=`2026-10-${day}`,events=[],history=[],chartPoints=[],confirmed=[];
+ const settings=JSON.parse(await f.saved(data,'settings.json'));
+ const model={root:{},state:{records:[],closedRecords:[]},settings:{...settings,setup:{sourceExpectations:{sapr:'recommended'}},advisors:{'SYN-01':{number:'SYN-01',name:'Synthetic Advisor',active:true}}},appointments:{days:{}},performance:{snapshots:{},updatedAt:null},assignNext:{days:{}},autoImport:{seen:{}},operationalMetrics:{csi:{}},meetingCycle:{metrics:{}}};
+ const ui=Object.fromEntries(['performanceSourceSelect','performanceAdvisor','performanceMetric','performancePeriod','performanceSource','performanceKpis','performanceTrendTitle','performanceTrendNote','performanceTrendCount','performanceChanges','performanceAdvisorNote','performanceAdvisorTable'].map(key=>[key,testNode()]));
+ ui.performanceAdvisor.value='store';ui.performanceMetric.value='totalGross';
+ const performancePath=productionSlice('  function performanceNumber(','  function prunePerformanceSnapshots(','SAPR parser');
+ const prune=productionSlice('  function prunePerformanceSnapshots(','  function performanceFormat(','SAPR retention');
+ const historyWriter=productionSlice('  async function addHistory(','  function migrateOpenRoFieldIdentity(','history writer');
+ const importer=productionSlice('  async function importPerformanceFile(','  function performanceFormat(','SAPR importer');
+ const format=productionSlice('  function performanceFormat(','  function performanceEntity(','Performance formatting');
+ const entity=productionSlice('  function performanceEntity(','  function performanceDelta(','Performance entity');
+ const delta=productionSlice('  function performanceDelta(','  function trackerOpenCount(','Performance delta');
+ const saprSelector=productionSlice('  function saprImportRank(','  function verifiedSaprSnapshot(','SAPR selector');
+ const performanceView=productionSlice('  function renderPerformance() {','  const renderPerformanceBase = renderPerformance;','Performance renderer');
+ const meeting=productionSlice('  function meetingAdvisorTv(','  function renderMeetingArenaStore(','Meeting renderer');
+ const sourceExpectation=productionSlice('  function sourceExpectation(','  function sourceAvailable(','Home SAPR expectation');
+ const sourceFreshness=productionSlice('  function sourceFreshness(','  function sourceStatusLabel(','Home source freshness');
+ const sourceStatus=productionSlice('  function sourceStatusLabel(','  function advisorNextWin(','Home status label');
+ const sourceLineage=productionSlice('  function sourceLineageLabel(','  function advisorNextWin(','Home lineage label');
+ const freshness={...require('../assets/freshness.js'),timeParts:()=>({hour:12})};
+ const context=vm.createContext({model,ui,structuredClone,sourceLocations:new Map(),PERFORMANCE_PATH:['data','advisor-performance.json'],dailyPickedSources:new Set([filename]),
+  now:()=> '2026-10-22T12:00:00Z',stamp:()=> '2026-10-22T12-00-00Z',slug:value=>String(value).toLowerCase().replace(/[^a-z0-9]+/g,'-'),
+  XLSX:{read:()=>syntheticSapr(gross,day),utils:{sheet_to_json:rows=>rows}},ADVISOR_NAMES:{'SYN-01':'Synthetic Advisor'},
+  text:value=>String(value??''),norm:value=>String(value??'').trim().toLowerCase(),storeRowPattern:()=>/^Synthetic Store$/,PERFORMANCE_RETENTION_DAYS:400,
+  window:{confirm:message=>{confirmed.push(message);return true;}},status:()=>{},recordDiagnostic:()=>{},freshness,localDateKey:()=> '2026-10-22',businessTimeZone:()=> 'UTC',
+  writeJson:async(target,value)=>{const parts=target.slice(1);let dir=data;for(const part of parts.slice(0,-1))dir=await dir.getDirectoryHandle(part,{create:true});const file=await dir.getFileHandle(parts.at(-1),{create:true}),writer=await file.createWritable({keepExistingData:false});await writer.write(JSON.stringify(value));await writer.close();events.push(target.join('/'));if(target[1]==='history')history.push(structuredClone(value));},
+  readJson:async target=>JSON.parse(await f.saved(data,target.slice(1).join('/'))),
+  renderPerformanceChart:points=>chartPoints.push(...points),performanceMetricMeta:{totalGross:['Total gross','money']},
+  performanceFormat:(value,kind)=>!Number.isFinite(value)?'—':kind==='money'?'$'+Math.round(value):kind==='number'?value.toFixed(2):String(Math.round(value)),
+  advisorShownInSection:()=>true,document:{createElement:()=>testNode()},Option:function Option(label,value){this.label=label;this.value=value;},
+  performanceSetting:()=>30000,meetingSetting:()=>30000,configuredNumber:value=>Number(value),lastDayOfMonth:month=>month+'-31',
+  standard:key=>key==='cpElr'?150:key==='cpHoursPerRo'?1.8:key==='mediaViewed'?80:key==='texting'?90:0,shortDate:value=>value==='2026-10-21'?'Oct 21':String(value||''),compactMoney:value=>'$'+Math.round(value/1000)+'K',
+  virMeetingEvidence:()=>({verified:false,status:'missing-source'}),csiMetricEvidence:()=>({verified:false,status:'missing-source'}),latestOperationalSnapshot:()=>null,virObservationDate:()=>'',menuMeetingEvidence:()=>({verified:false,status:'missing-source'}),npsSummary:()=>({responses:0,nps:null}),currentCsiSurveys:()=>({}),meetingEscape:value=>String(value),
+  console});
+ vm.runInContext([performancePath,prune,historyWriter,importer,format,entity,delta,saprSelector,performanceView,meeting,sourceExpectation,sourceFreshness,sourceStatus,sourceLineage,
+  'this.api={importPerformanceFile,performanceEntity,renderPerformance,meetingAdvisorTv,sourceFreshness,sourceLineageLabel};'].join('\n'),context);
+ const settingsBefore=await f.saved(data,'settings.json');
+ await context.api.importPerformanceFile(filename,false,new ArrayBuffer(8));
+ const saved=JSON.parse(await f.saved(data,'advisor-performance.json'));
+ assert.deepEqual(events,['data/advisor-performance.json','data/history/2026-10-22T12-00-00Z-performance-import.json'],'production history must follow each store-local durable readback');
+ assert.equal(history.length,1);assert.equal(confirmed.length,1,'the unsigned synthetic SAPR report must receive explicit store confirmation');
+ assert.equal(await f.saved(data,'settings.json'),settingsBefore,'SAPR import must preserve installed store identity');
+ assert.equal(saved.snapshots[periodEnd].store.totalGross,gross);
+ assert.equal(model.settings.store.brand,profile.brand);
+ assert.match(context.api.sourceLineageLabel(context.api.sourceFreshness('sapr')),new RegExp(`Report period: 2026-10-01 through ${periodEnd}`));
+ assert.equal(ui.performancePeriod.textContent,`2026-10-01 through ${periodEnd}`);
+ assert.deepEqual(JSON.parse(JSON.stringify(chartPoints)),[{date:periodEnd,value:gross}]);
+ const latest=saved.snapshots[periodEnd],html=context.api.meetingAdvisorTv('store',latest,context.api.performanceEntity(latest,'store'),
+  {configured:true,target:4500,roundedDaily:100,remainingDays:5,achieved:false},{current:{missingDates:[]}},
+  {label:'Synthetic next win',measure:'Synthetic measure'},{responses:0,nps:null});
+ assert.match(html,new RegExp('\\$'+Math.round(gross/1000)+'K'));
+ return{saved,home:context.api.sourceLineageLabel(context.api.sourceFreshness('sapr')),performanceGross:chartPoints[0].value,meeting:html};
+}
+test('two installed synthetic stores keep production SAPR import, Home lineage, Performance, and Meeting outputs isolated',async()=>{
+ const storageA=f.storage(),storageB=f.storage(),savedA=new Map(),savedB=new Map(),profileA={...PROFILE,code:'9001',brand:'Dodge'},profileB={...PROFILE,code:'9001',brand:'BMW'};
+ const a=await harness({profile:profileA,storage:storageA,saved:savedA});await a.install();const pointerA=a.pointer();
+ const b=await harness({profile:profileB,storage:storageB,saved:savedB});await b.install();const pointerB=b.pointer();
+ const {openExistingStore}=await import('../src/pwa/opfs-store.mjs');
+ const openedA=await openExistingStore({storage:storageA,storeId:pointerA.storeId}),openedB=await openExistingStore({storage:storageB,storeId:pointerB.storeId});
+ const dataFor=async opened=>{const system=await opened.store.getDirectoryHandle('System Files');return(await system.getDirectoryHandle('Workspace')).getDirectoryHandle('data');};
+ const dataA=await dataFor(openedA),dataB=await dataFor(openedB),settingsA=await f.saved(dataA,'settings.json'),settingsB=await f.saved(dataB,'settings.json');
+ assert.equal(JSON.parse(settingsA).store.brand,'Dodge');assert.equal(JSON.parse(settingsB).store.brand,'BMW');
+ const resultA=await importSaprIntoInstalledStore(dataA,profileA,2437,'21');
+ assert.deepEqual(JSON.parse(await f.saved(dataB,'settings.json')),JSON.parse(settingsB));
+ await assert.rejects(()=>f.saved(dataB,'advisor-performance.json'),/Not found/,'Store A SAPR must not create bytes in Store B');
+ const resultB=await importSaprIntoInstalledStore(dataB,profileB,4901,'20');
+ assert.equal(JSON.parse(await f.saved(dataA,'advisor-performance.json')).snapshots['2026-10-21'].store.totalGross,2437);
+ assert.equal(JSON.parse(await f.saved(dataB,'advisor-performance.json')).snapshots['2026-10-20'].store.totalGross,4901);
+ assert.match(resultA.home,/Report period: 2026-10-01 through 2026-10-21/);
+ assert.match(resultB.home,/Report period: 2026-10-01 through 2026-10-20/);
+ assert.equal(resultA.performanceGross,2437);assert.equal(resultB.performanceGross,4901);
+ assert.match(resultA.meeting,/<div class="aa-money">\$2K<\/div>/);assert.match(resultB.meeting,/<div class="aa-money">\$5K<\/div>/);
+ assert.equal(JSON.parse(await f.saved(dataA,'settings.json')).store.brand,'Dodge');assert.equal(JSON.parse(await f.saved(dataB,'settings.json')).store.brand,'BMW');
 });
