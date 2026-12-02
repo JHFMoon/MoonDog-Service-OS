@@ -60,7 +60,7 @@
   function detectFormat(text,rules=[]){
     const sample=lines(text),joined=sample.slice(0,100).join(" ");
     for(const adapter of trustedAdapters.values()){
-      if(adapter.detect(joined))return{sourceId:adapter.id,name:adapter.name,status:"recognized",
+      if(adapter.detect(joined)===true)return{sourceId:adapter.id,name:adapter.name,status:"recognized",
         writeEnabled:adapter.writeEnabled,version:adapter.version||"1",evidence:adapter.evidence||[]};
     }
     const first=sample[0]||"";
