@@ -2896,7 +2896,7 @@
   function npsSummary(surveys) { const rows = Object.values(surveys), promoters = rows.filter((row) => row.classification === "Promoter").length, passives = rows.filter((row) => row.classification === "Passive").length, detractors = rows.filter((row) => row.classification === "Detractor").length; return { responses: rows.length, promoters, passives, detractors, nps: rows.length ? (promoters - detractors) / rows.length * 100 : null }; }
   async function importCsiFile(name, deleteAfterSuccess = false, providedBytes = null) {
     const connectedRoot = model.root;
-    const file = await (await sourceFileHandle(name)).getFile(), sourceBytes = providedBytes || (/\.xlsx$/i.test(name) ? await file.arrayBuffer() : null); if (/\.xlsx$/i.test(name)) if (typeof prepareXlsxWorkbook === "function") await prepareXlsxWorkbook(sourceBytes, { type: "array", cellDates: true }); const parsed = /\.xlsx$/i.test(name) ? parseCsiWorkbook(sourceBytes, name) : parseCsiCsv(await file.text(), name), priorMetrics = model.operationalMetrics, priorSignature = JSON.stringify(priorMetrics), candidate = structuredClone(priorMetrics), existing = candidate.csi.surveys || {}, refreshAt = now(), refreshDate = localDateKey(); const metricSnapshotSha256 = await sha256(new TextEncoder().encode(csiMetricSnapshotPayload(parsed.surveys)));
+    const file = await (await sourceFileHandle(name)).getFile(), sourceBytes = providedBytes || (/\.xlsx$/i.test(name) ? await file.arrayBuffer() : null); if (/\.xlsx$/i.test(name)) if (typeof prepareXlsxWorkbook === "function") await prepareXlsxWorkbook(sourceBytes, { type: "array", cellDates: true }); const parsed = /\.xlsx$/i.test(name) ? parseCsiWorkbook(sourceBytes, name) : parseCsiCsv(await file.text(), name), priorMetrics = model.operationalMetrics, priorSignature = JSON.stringify(priorMetrics), candidate = structuredClone(priorMetrics), existing = candidate.csi.surveys || {}, refreshAt = now(), refreshDate = localDateKey(), modifiedAt=Number(file.lastModified),modifiedDate=new Date(modifiedAt),sourceModifiedAt=Number.isFinite(modifiedDate.getTime())&&modifiedDate.getTime()>0?modifiedDate.toISOString():null; const metricSnapshotSha256 = await sha256(new TextEncoder().encode(csiMetricSnapshotPayload(parsed.surveys)));
     // Cumulative CSI exports may legitimately correct a previously imported
     // response. Count metric-bearing revisions before merging so the durable
     // source history identifies a correction without copying response values
@@ -2912,7 +2912,7 @@
     }, 0);
     Object.values(parsed.surveys).forEach((survey) => { const prior = existing[survey.id]; existing[survey.id] = keepLaterSurvey(prior, survey) ? prior : { ...prior, ...survey, extensionRecordIds: [...new Set([...(prior?.extensionRecordIds || []), ...survey.extensionRecordIds])], lastSeenAt: now() }; });
     const newest = Object.values(existing).map((survey) => survey.surveyDate).sort().at(-1); if (newest) { const cutoff = freshness.addDays(newest,-730); Object.keys(existing).forEach((id) => { if (existing[id].surveyDate < cutoff) delete existing[id]; }); }
-    candidate.csi.surveys = existing; candidate.csi.imports ||= []; candidate.csi.imports.push({ sourceFile: name, sourceStoreConfidence:"configured-destination-only", importedAt: refreshAt, refreshDate, coverageStart: parsed.coverageStart, coverageEnd: parsed.coverageEnd, scopeStart:parsed.scopeStart,scopeEnd:parsed.scopeEnd,scopeVerified:parsed.scopeVerified, metricSnapshotSha256, dailySummary:npsSummary(parsed.surveys), rows: Object.keys(parsed.surveys).length, unresolvedAdvisorCount: parsed.unresolvedAdvisorCount, format: /\.xlsx$/i.test(name) ? "xlsx" : "csv" }); candidate.csi.imports = candidate.csi.imports.slice(-250); candidate.csi.lastSuccessfulRefreshAt = refreshAt; candidate.csi.lastSuccessfulRefreshDate = refreshDate; candidate.updatedAt = refreshAt; try {
+    candidate.csi.surveys = existing; candidate.csi.imports ||= []; candidate.csi.imports.push({ sourceFile: name, sourceStoreConfidence:"configured-destination-only", importedAt: refreshAt, refreshDate, sourceModifiedAt, coverageStart: parsed.coverageStart, coverageEnd: parsed.coverageEnd, scopeStart:parsed.scopeStart,scopeEnd:parsed.scopeEnd,scopeVerified:parsed.scopeVerified, metricSnapshotSha256, dailySummary:npsSummary(parsed.surveys), rows: Object.keys(parsed.surveys).length, unresolvedAdvisorCount: parsed.unresolvedAdvisorCount, format: /\.xlsx$/i.test(name) ? "xlsx" : "csv" }); candidate.csi.imports = candidate.csi.imports.slice(-250); candidate.csi.lastSuccessfulRefreshAt = refreshAt; candidate.csi.lastSuccessfulRefreshDate = refreshDate; candidate.updatedAt = refreshAt; try {
       // Import data and its source lineage must not become visible to Home,
       // Meeting or reports before the entire durable candidate is verified.
       const authorityCurrent = () => model.root === connectedRoot &&
@@ -2937,6 +2937,9 @@
     if (model.root !== connectedRoot) throw new Error("CSI Workspace changed after verification. Reconnect and review before recording history.");
     await addHistory("csi-import", `Merged CSI surveys through ${parsed.coverageEnd}${revisionNote}`, {
       fileName: name,
+      importedAt: refreshAt,
+      refreshDate,
+      sourceModifiedAt,
       sourcePeriodStart: parsed.scopeStart || parsed.coverageStart,
       sourcePeriodEnd: parsed.scopeEnd || parsed.coverageEnd,
       sourceScopeVerified: Boolean(parsed.scopeVerified),

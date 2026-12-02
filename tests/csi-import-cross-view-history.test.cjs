@@ -58,7 +58,7 @@ test("synthetic CSI import keeps period and lineage aligned through durable stor
     validCoverageDate:value=>/^20\d{2}-\d{2}-\d{2}$/.test(String(value||""))?value:"",
     strictReportDate:()=>"",csvNumber:value=>value===""?null:Number(value),
     parseCsv:value=>value.trimEnd().split(/\r?\n/).map(line=>line.split(",")),
-    sourceFileHandle:async()=>({getFile:async()=>({text:async()=>csv})}),freshness,
+    sourceFileHandle:async()=>({getFile:async()=>({lastModified:Date.parse("2026-10-06T08:30:00.000Z"),text:async()=>csv})}),freshness,
     writeJson:async(_,value)=>{durable=structuredClone(value);},
     readJson:async()=>durable,
     addHistory:async(type,message,details)=>{history.push({type,message,details});},
@@ -93,9 +93,14 @@ test("synthetic CSI import keeps period and lineage aligned through durable stor
   assert.equal(survey.surveyDate,"2026-10-06");
   assert.equal(durable.csi.imports[0].scopeStart,"2026-10-01");
   assert.equal(durable.csi.imports[0].scopeEnd,"2026-10-06");
+  assert.equal(durable.csi.imports[0].sourceModifiedAt,"2026-10-06T08:30:00.000Z",
+    "durable CSI lineage keeps the file modification time distinct from the source report period");
   assert.equal(durable.csi.imports[0].dailySummary.nps,100);
   assert.deepEqual(history.map(entry=>entry.type),["csi-import"]);
   assert.equal(history[0].details.fileName,"synthetic-csi.csv");
+  assert.equal(history[0].details.importedAt,"2026-10-07T15:00:00Z");
+  assert.equal(history[0].details.refreshDate,"2026-10-07");
+  assert.equal(history[0].details.sourceModifiedAt,"2026-10-06T08:30:00.000Z");
   assert.equal(history[0].details.scoringSurveys,1);
 
   const archive=backupFunctions(app,model,"2026-10-07");
