@@ -16,7 +16,7 @@ assert.ok(helperStart>=0&&helperEnd>helperStart,"production supplemental snapsho
 assert.ok(start>=0&&end>start,"production Next Appointments importer must exist");
 const importer=app.slice(start,end);
 
-function fixture({failWrite=false,mismatchReadback=false,confirmReplacement=true,equivalent=false,unreadableDuplicate=false,incomingPeriodEnd="2026-10-20",previousPeriodEnd=incomingPeriodEnd,supplementalMode=false,legacySupplemental=false}={}){
+function fixture({failWrite=false,mismatchReadback=false,confirmReplacement=true,equivalent=false,unreadableDuplicate=false,incomingPeriodEnd="2026-10-20",previousPeriodEnd=incomingPeriodEnd,supplementalMode=false,legacySupplemental=false,onHash=async bytes=>createHash("sha256").update(bytes).digest("hex")}={}){
   const key=incomingPeriodEnd,previousKey=previousPeriodEnd;
   const previous={sourceFile:"older.csv",importedAt:"2026-10-21T00:00:00.000Z",periodStart:"2026-10-20",periodEnd:previousKey,observationDate:"2026-10-21",appointmentCount:1,appointments:[{id:"synthetic-old"}],validation:{parser:"v1"}};
   const incoming=equivalent
@@ -38,7 +38,7 @@ function fixture({failWrite=false,mismatchReadback=false,confirmReplacement=true
     pruneSupplementalSnapshots:snapshots=>snapshots,
     OPERATIONAL_METRICS_PATH:["data","operational-metrics.json"],
     now:()=>"2026-10-24T00:00:00.000Z",
-    sha256:async bytes=>createHash("sha256").update(bytes).digest("hex"),TextEncoder,
+    sha256:async bytes=>onHash(bytes,model),TextEncoder,
     writeJson:async(_path,value)=>{events.push("write");if(failWrite)throw Error("synthetic durable write failure");durable=structuredClone(value);},
     readJson:async()=>{events.push("read");const value=structuredClone(durable);if(mismatchReadback&&value)value.nextAppointments.snapshots[key].appointmentCount+=1;return value;},
     addHistory:async(type,message,details)=>events.push({type,message,details}),
@@ -135,6 +135,26 @@ test("paired daily summaries use advancing verified coverage instead of collidin
   assert.equal(f.events[3].details.sourceSnapshotSha256,
     createHash("sha256").update(new TextEncoder().encode(JSON.stringify(saved.supplementalReports.snapshots[newKey]))).digest("hex"));
   assert.deepEqual(f.events.slice(0,2),["write","read"]);
+});
+
+test("paired snapshot hashing stops when Workspace authority changes after the first digest",async()=>{
+  let hashCalls=0,markStarted,releaseHash;
+  const started=new Promise(resolve=>{markStarted=resolve;});
+  const pendingHash=new Promise(resolve=>{releaseHash=resolve;});
+  const f=fixture({supplementalMode:true,onHash:bytes=>{
+    hashCalls+=1;
+    if(hashCalls===1){markStarted();return pendingHash;}
+    return createHash("sha256").update(bytes).digest("hex");
+  }});
+  const importing=f.run(false,true);
+  await started;
+  f.model.root={};
+  releaseHash("synthetic-digest");
+  await assert.rejects(importing,/Workspace source data changed during Next Appointments history preparation/);
+  assert.equal(hashCalls,1,"the supplemental snapshot must not be hashed after authority is revoked");
+  assert.equal(f.events.some(item=>item&&item.type==="next-appointments-import"||item&&item.type==="supplemental-report-import"),false,
+    "stale Workspace data cannot publish source history");
+  assert.equal(f.events.some(item=>item&&item.type==="remove"),false,"source cleanup must remain blocked");
 });
 
 test("legacy paired summary without coverageDate remains an idempotent duplicate at period end",async()=>{

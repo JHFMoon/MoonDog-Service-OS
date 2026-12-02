@@ -2501,6 +2501,7 @@
       throw new Error("The Appointments Created snapshots could not be verified after saving.");
     if (!authorityCurrent()) throw new Error("Workspace source data changed during Next Appointments verification. Reconnect and review before retry.");
     const sourceSnapshotSha256 = !snapshotDuplicate ? await snapshotDigest(check.nextAppointments.snapshots[key]) : "";
+    if (!authorityCurrent()) throw new Error("Workspace source data changed during Next Appointments history preparation. Reconnect and review before retry.");
     const supplementalSnapshotSha256 = supplemental ? await snapshotDigest(check.supplementalReports.snapshots[supplementalKey]) : "";
     if (!authorityCurrent()) throw new Error("Workspace source data changed during Next Appointments history preparation. Reconnect and review before retry.");
     model.operationalMetrics = candidate;
