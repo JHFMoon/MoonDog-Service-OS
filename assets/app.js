@@ -1219,9 +1219,12 @@
       }
       return false;
     };
-    const saprCurrent=item=>item.periodStart===`${month}-01`&&item.periodEnd>=operatingEnd&&Number.isFinite(item.saprDaysCompleted)&&Number.isFinite(item.saprTotalDays)&&item.saprTotalDays>0&&item.saprDaysCompleted===item.saprTotalDays;
-    const saprConflict=samePeriodConflict(performanceSnapshots,saprCurrent);
-    const sapr=saprConflict?null:latestMonthlySnapshot(performanceSnapshots,month,saprCurrent);
+    const saprCandidate=item=>String(item?.periodEnd||"").slice(0,7)===month&&item?.periodStart===`${month}-01`&&item.periodEnd>=operatingEnd;
+    const saprPeriod=item=>saprCandidate(item)&&Number.isFinite(item.saprDaysCompleted)&&Number.isFinite(item.saprTotalDays)&&item.saprTotalDays>0&&item.saprDaysCompleted===item.saprTotalDays;
+    const saprVerified=item=>item.validation?.saprDaysVerified===true&&item.validation?.finalTotalsVerified===true;
+    const saprConflict=samePeriodConflict(performanceSnapshots,saprCandidate);
+    const saprUnverified=Object.values(performanceSnapshots||{}).some(item=>saprCandidate(item)&&(!saprPeriod(item)||!saprVerified(item)));
+    const sapr=saprConflict||saprUnverified?null:latestMonthlySnapshot(performanceSnapshots,month,item=>saprPeriod(item)&&saprVerified(item));
     const virSnapshots=metrics?.vir?.snapshots||{},virPending=metrics?.vir?.pending||{};
     const virCurrent=item=>virObservationDate(item)>=operatingEnd;
     const virConflict=samePeriodConflict([...Object.values(virSnapshots),...Object.values(virPending)],virCurrent);
@@ -1256,7 +1259,9 @@
     const csiImport=csiConflict?null:csiImports.at(-1)||null;
     const csiExpectation=sourceExpectation("csi");
     const sources={
-      sapr:state("sapr",sapr,sapr?.periodEnd,saprConflict),
+      sapr:saprConflict?state("sapr",null,null,true):saprUnverified
+        ?{state:"pending",status:"unverified-snapshot",detail:"Month-end SAPR requires verified working-day and final-total validation"}
+        :state("sapr",sapr,sapr?.periodEnd),
       vir:state("vir",vir,virObservationDate(vir),virConflict),
       menu:state("menu",menu,menu?.periodEnd,menuConflict),
       mediaAsr:state("mediaAsr",media,media?.periodEnd,mediaConflict),

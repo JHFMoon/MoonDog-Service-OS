@@ -40,7 +40,8 @@ function harness(expectations={}){
 function completeSources(){
   const month="2026-09";
   const period={periodStart:month+"-01",periodEnd:month+"-30"};
-  const performance={...period,saprDaysCompleted:22,saprTotalDays:22,store:{},advisors:{}};
+  const performance={...period,saprDaysCompleted:22,saprTotalDays:22,
+    validation:{saprDaysVerified:true,finalTotalsVerified:true},store:{},advisors:{}};
   const metrics={
     csi:{imports:[{refreshDate:"2026-10-01",scopeStart:month+"-01",scopeEnd:month+"-30",scopeVerified:true}],surveys:{}},
     vir:{snapshots:{synthetic:{...period,observationTimestamp:month+"-30T12:00:00.000Z"}}},
@@ -73,6 +74,19 @@ test("complete synthetic source periods lock with explicit source provenance and
   assert.equal(result.readiness.csi.state,"ready");
   for(const metric of ["totalGross","cpGross","roCount","cpHoursPerRo","cpElr","vir","menuPresentation","menuPenetration","mediaViewed","nps"]){
     assert.equal(result.store[metric],null,`missing ${metric} remains unknown instead of zero`);
+  }
+});
+
+test("month-end SAPR cannot lock without verified working-day and final-total authority",()=>{
+  for(const validation of [undefined,{saprDaysVerified:true,finalTotalsVerified:false},{saprDaysVerified:false,finalTotalsVerified:true}]){
+    const {month,metrics,performance}=completeSources(),ctx=harness();
+    if(validation)performance.synthetic.validation=validation;
+    else delete performance.synthetic.validation;
+    const result=ctx.buildSummary(month,performance,metrics);
+    assert.equal(result.status,"pending-finalization");
+    assert.equal(result.readiness.sources.sapr.state,"pending");
+    assert.equal(result.readiness.sources.sapr.status,"unverified-snapshot");
+    assert.equal("store" in result,false,"unverified SAPR totals must not become historical locked values");
   }
 });
 
@@ -203,6 +217,17 @@ test("conflicting duplicate monthly snapshots across source families cannot sile
     assert.ok(Array.from(result.needed).includes(source),source+" conflict remains actionable");
     assert.equal("store" in result,false,source+" conflicting data cannot produce final totals");
   }
+});
+
+test("an incomplete same-period SAPR snapshot cannot be ignored beside a verified complete snapshot",()=>{
+  const {month,metrics,performance}=completeSources(),ctx=harness();
+  performance.incomplete={...performance.synthetic,saprDaysCompleted:20,store:{totalGross:1200}};
+  performance.synthetic.store={totalGross:1400};
+  const result=ctx.buildSummary(month,performance,metrics);
+  assert.equal(result.status,"pending-finalization");
+  assert.equal(result.readiness.sources.sapr.status,"conflict");
+  assert.ok(Array.from(result.needed).includes("sapr"));
+  assert.equal("store" in result,false,"a complete snapshot cannot conceal contradictory same-period SAPR evidence");
 });
 
 test("equivalent duplicate monthly snapshots remain idempotent across source families",()=>{
