@@ -20,6 +20,7 @@ class VerificationPlanTests(unittest.TestCase):
                            'docs/DATA-BOUNDARY.md':'protected', 'updates/manifest.json':json.dumps({'stable':{'version':'0.10.17'},'beta':{}})}.items():
             self.write(name, text)
         self.base = self.commit()
+        self.git('update-ref', 'refs/remotes/origin/main', self.base)
 
     def tearDown(self): self.tmp.cleanup()
     def git(self,*args):
@@ -72,19 +73,28 @@ class VerificationPlanTests(unittest.TestCase):
         self.write('assets/app.js','trusted runtime');self.write('.verification-plan.json','{"scope":"documentation"}')
         self.assertEqual(plan(self.root,self.base,head)['scope'],'full')
 
-    def test_real_workflow_shell_ignores_candidate_classifier_and_checks_exact_merge_parents(self):
+    def test_real_workflow_shell_ignores_candidate_classifier_and_checks_exact_merge_ref(self):
         trusted=(ROOT/'scripts/verification_plan.py').read_text()
-        self.write('scripts/verification_plan.py',trusted);self.base=self.commit()
+        self.write('scripts/verification_plan.py',trusted)
+        self.write('scripts/verify_pr_merge_ref.py',(ROOT/'scripts/verify_pr_merge_ref.py').read_text())
+        self.base=self.commit()
+        self.git('update-ref','refs/remotes/origin/main',self.base)
+        event_base=self.base
+        self.git('branch','pull-request',event_base)
+        self.write('docs/main-advance.md','protected base advanced after event')
+        current_base=self.commit()
+        self.git('update-ref','refs/remotes/origin/main',current_base)
+        self.git('checkout','-q','pull-request')
         shell=(ROOT/'.github/workflows/clean-install-proof.yml').read_text().split('      - name: Classify exact pull request change scope',1)[1].split('      - name:',1)[0]
         shell=shell.split('        run: |\n',1)[1]
         shell='\n'.join(line[10:]for line in shell.splitlines())
         def execute(head,expected_head=None):
             tree=self.git('rev-parse',head+'^{tree}')
-            merge=self.git('commit-tree',tree,'-p',self.base,'-p',head,'-m','Synthetic GitHub merge')
+            merge=self.git('commit-tree',tree,'-p',current_base,'-p',head,'-m','Synthetic GitHub merge')
             with tempfile.TemporaryDirectory()as td:
                 output=Path(td)/'outputs'
                 env={**os.environ,'GITHUB_EVENT_NAME':'pull_request','GITHUB_SHA':merge,
-                     'PR_BASE_SHA':self.base,'PR_HEAD_SHA':expected_head or head,
+                     'PR_BASE_REF':'main','PR_BASE_SHA':event_base,'PR_HEAD_SHA':expected_head or head,
                      'RUNNER_TEMP':td,'GITHUB_OUTPUT':str(output)}
                 run=subprocess.run(['bash','-c',shell],cwd=self.root,env=env,capture_output=True)
                 return run.returncode,output.read_text()if output.exists()else ''
@@ -126,7 +136,8 @@ class VerificationWorkflowTests(unittest.TestCase):
             text=(ROOT/'.github/workflows'/f'{name}.yml').read_text()
             self.assertIn('git show "$base:scripts/verification_plan.py" > "$helper"',text)
             self.assertIn('echo \'scope=full\' >> "$GITHUB_OUTPUT"',text)
-            self.assertIn('test "$(git rev-parse "${GITHUB_SHA}^2")" = "$head"',text)
+            self.assertIn('scripts/verify_pr_merge_ref.py',text)
+            self.assertIn('--pr-head-sha "$head"',text)
             self.assertNotIn('python3 scripts/verification_plan.py',text)
     def test_publication_aggregator_rejects_failures_cancelled_skipped_missing_unknown(self):
         text=(ROOT/'.github/workflows/publication-check.yml').read_text()
