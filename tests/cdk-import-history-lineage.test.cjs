@@ -15,6 +15,7 @@ const productionImporter = app.slice(importStart, importEnd);
 test("CDK DOCX import history preserves durable import and source file timestamps", async () => {
   const importedAt = "2026-10-26T12:00:00.000Z";
   const sourceModifiedAt = "2026-10-25T18:30:00.000Z";
+  const sourceSha256 = "a".repeat(64);
   const events = [];
   const history = [];
   const model = { state: { records: [], closedRecords: [], source: {} } };
@@ -33,10 +34,10 @@ test("CDK DOCX import history preserves durable import and source file timestamp
       getFile: async () => ({ lastModified: Date.parse(sourceModifiedAt) })
     }),
     verifyCompleteRoImport: async () => ({
-      sha256: "synthetic-digest",
+      sha256: sourceSha256,
       sourceModifiedAt,
-      acceptedDigests: ["synthetic-digest"],
-      verification: "synthetic-explicit-review"
+      acceptedDigests: [sourceSha256],
+      verification: "explicit-local-source-review; unsigned"
     }),
     markSupervisorWorkbookStale: async () => {},
     backupState: async () => {},
@@ -72,6 +73,12 @@ test("CDK DOCX import history preserves durable import and source file timestamp
     "source history retains when the import was accepted");
   assert.equal(history[0].details.sourceModifiedAt, sourceModifiedAt,
     "source history retains the file timestamp independently of import time");
+  assert.equal(history[0].details.sourceSha256, sourceSha256,
+    "source history retains the independently verified source digest");
+  assert.equal(history[0].details.verification, "explicit-local-source-review; unsigned",
+    "source history retains the review method that authorized the imported source");
+  assert.equal(history[0].details.sourceStoreConfidence, "configured-destination-only",
+    "source history retains the same destination confidence as the durable Open RO source");
   assert.ok(events.indexOf("write-state") < events.indexOf("history"),
     "lineage is audited only after source state is durable");
 });

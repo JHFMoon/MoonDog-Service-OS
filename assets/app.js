@@ -3977,7 +3977,7 @@
     await writeJson(STATE_PATH,nextState);model.state=nextState;
     await retainDailyReport("openRo",{...model.state.source,coverageDate:coverageTimestamp(sourceModifiedAt),rowCount:merged.records.length,advisors:Object.fromEntries([...new Set(merged.records.map((row)=>row.advisorCode).filter(Boolean))].map((code)=>[code,merged.records.filter((row)=>row.advisorCode===code).length]))});
     await saveOpenRoWorkload(openRoWorkloadSnapshot(parsed.workloadRecords,model.state.source,sourceModifiedAt));
-    await ensureDailyFocus();await addHistory("source-import","Imported active Open ROs from CDK Repair Orders DOCX",{fileName:candidate.name,importedAt:model.state.source.importedAt,sourceModifiedAt:model.state.source.sourceModifiedAt,format:parsed.format,recordCount:merged.records.length,closedByReconciliation:merged.closedCount,reopenedFromRetention:merged.reopenedCount,rawCopyRetained:false,assignNextWorkload:true});
+    await ensureDailyFocus();await addHistory("source-import","Imported active Open ROs from CDK Repair Orders DOCX",{fileName:candidate.name,importedAt:model.state.source.importedAt,sourceModifiedAt:model.state.source.sourceModifiedAt,sourceSha256:model.state.source.sha256,verification:model.state.source.verification,sourceStoreConfidence:model.state.source.sourceStoreConfidence||"unknown",format:parsed.format,recordCount:merged.records.length,closedByReconciliation:merged.closedCount,reopenedFromRetention:merged.reopenedCount,rawCopyRetained:false,assignNextWorkload:true});
     renderAll();if(deleteAfterSuccess)await removeSourceEntry(candidate.name);return{records:merged.records.length,deleted:deleteAfterSuccess};
   }
   function parseTechnicianVideoPlaybook(source,fileName) {
