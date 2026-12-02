@@ -106,6 +106,7 @@ test("confirmed SAPR writes exact Inbox review completion only after full readba
   const ctx=vm.createContext({
     model,structuredClone,Map,Set,Date,
     ui:{performanceSourceSelect:{value:name}},sourceLocations:new Map([[name,"inbox"]]),
+    ADVISOR_NAMES:{},
     REPORT_INBOX:"01 - DROP REPORTS HERE",
     PERFORMANCE_PATH:["data","performance.json"],AUTO_IMPORT_PATH:["data","auto-import.json"],
     status:()=>{},
