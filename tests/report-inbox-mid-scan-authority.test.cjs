@@ -27,7 +27,7 @@ function harness({pauseAt="",permissionState="granted",watchError=null}={}){
   };
   const state={dailyImportBusy:false,appointmentImportBusy:false,
     workspaceConnectionBusy:false,postConnectionScanBusy:false,watchEnabled:true,intakeOperationEpoch:0};
-  for(const key of ["dailyImportBusy","appointmentImportBusy"]){
+  for(const key of ["dailyImportBusy","appointmentImportBusy","watchEnabled"]){
     let value=state[key];
     Object.defineProperty(state,key,{get:()=>value,set:next=>{
       next=Boolean(next);
@@ -174,6 +174,23 @@ test("a completed foreground import invalidates an inbox scan that began before 
   assert.equal(h.counters.renders,0,"the stale scan cannot render completion");
   assert.equal(h.folderWatch.pending.get(candidate.relativePath).confirmations,1,
     "fresh intake must obtain a new stability observation");
+  assert.equal(h.folderWatch.busy,false);
+});
+
+test("turning Report Inbox Watch off and back on invalidates an older scan",async()=>{
+  const h=harness({pauseAt:"enumeration"});
+  const scan=h.scan();
+  await h.entered;
+  h.state.watchEnabled=false;
+  h.state.watchEnabled=true;
+  h.release();
+  await scan;
+  assert.equal(h.state.watchEnabled,true,"watching is enabled again for a fresh scan");
+  assert.equal(h.counters.imports,0,"a renewed watch must not revive candidates from an older scan");
+  assert.equal(h.counters.writes,0,"a stale watcher cannot advance the durable intake ledger");
+  assert.equal(h.counters.renders,0,"a stale watcher cannot render completion");
+  assert.equal(h.folderWatch.pending.get(candidate.relativePath).confirmations,1,
+    "a fresh scan must confirm stability after Watch is re-enabled");
   assert.equal(h.folderWatch.busy,false);
 });
 
