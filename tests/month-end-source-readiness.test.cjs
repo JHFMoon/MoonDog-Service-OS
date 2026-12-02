@@ -77,6 +77,38 @@ test("complete synthetic source periods lock with explicit source provenance and
   }
 });
 
+test("locked monthly readiness retains selected source lineage for later correction review",()=>{
+  const {month,metrics,performance}=completeSources(),ctx=harness();
+  const stamp="2026-10-01T09:15:00.000Z";
+  performance.synthetic.sourceFile="synthetic-sapr-september.xlsx";
+  performance.synthetic.importedAt=stamp;
+  performance.synthetic.sourceModifiedAt="2026-10-01T08:45:00.000Z";
+  metrics.vir.snapshots.synthetic.sourceFile="synthetic-vir-september.csv";
+  metrics.vir.snapshots.synthetic.importedAt=stamp;
+  metrics.vir.snapshots.synthetic.sourceModifiedAt="2026-10-01T08:50:00.000Z";
+  metrics.menu.snapshots.synthetic.sourceFile="synthetic-menu-september.xlsx";
+  metrics.menu.snapshots.synthetic.importedAt=stamp;
+  metrics.mediaAsr.snapshots.synthetic.sourceFile="synthetic-media-september.xlsx";
+  metrics.mediaAsr.snapshots.synthetic.importedAt=stamp;
+  Object.assign(metrics.csi.imports[0],{
+    sourceFile:"synthetic-csi-september.csv",importedAt:stamp,
+    metricSnapshotSha256:"a".repeat(64)
+  });
+  const result=ctx.buildSummary(month,performance,metrics);
+  assert.equal(result.status,"locked");
+  assert.equal(result.readiness.sapr.lineage.sourceFile,"synthetic-sapr-september.xlsx");
+  assert.equal(result.readiness.sapr.lineage.sourceModifiedAt,"2026-10-01T08:45:00.000Z");
+  assert.equal(result.readiness.vir.lineage.sourceFile,"synthetic-vir-september.csv");
+  assert.equal(result.readiness.menu.lineage.sourceFile,"synthetic-menu-september.xlsx");
+  assert.equal(result.readiness.mediaAsr.lineage.sourceFile,"synthetic-media-september.xlsx");
+  assert.equal(result.readiness.csi.lineage.sourceFile,"synthetic-csi-september.csv");
+  assert.equal(result.readiness.csi.lineage.contentSha256,"a".repeat(64));
+  for(const source of Object.values(result.readiness)){
+    assert.equal("store" in source.lineage,false,"month-end provenance must not copy operational rows");
+    assert.equal("advisors" in source.lineage,false,"month-end provenance must not copy advisor records");
+  }
+});
+
 test("month-end SAPR cannot lock without verified working-day and final-total authority",()=>{
   for(const validation of [undefined,{saprDaysVerified:true,finalTotalsVerified:false},{saprDaysVerified:false,finalTotalsVerified:true}]){
     const {month,metrics,performance}=completeSources(),ctx=harness();

@@ -1189,13 +1189,27 @@
   function monthFinalOperatingDate(month){return freshness.finalOperatingDay(month);}
   function monthEndSourceReadiness(month,metrics=model.operationalMetrics,performanceSnapshots=model.performance?.snapshots||{}){
     const monthEnd=lastDayOfMonth(month),operatingEnd=monthFinalOperatingDate(month);
+    const safeLineageText=value=>typeof value==="string"?value.trim():"";
+    // Preserve import provenance for locked corrections only after freshness has accepted the source; never copy operational rows into this audit metadata.
+    const sourceLineage=item=>{
+      const contentSha256=[item?.metricSnapshotSha256,item?.contentSha256,item?.sha256].map(safeLineageText).find(value=>/^[a-f0-9]{64}$/i.test(value))||"";
+      return{
+        sourceFile:safeLineageText(item?.sourceFile||item?.fileName),
+        reportPeriodStart:safeLineageText(item?.periodStart||item?.scopeStart),
+        reportPeriodEnd:safeLineageText(item?.periodEnd||item?.scopeEnd),
+        sourceModifiedAt:safeLineageText(item?.sourceModifiedAt||item?.sourceTimestamp),
+        importedAt:safeLineageText(item?.importedAt),
+        format:safeLineageText(item?.format||item?.sourceFormat),
+        contentSha256
+      };
+    };
     const state=(key,item,periodEnd,conflict=false)=>{
       const expectation=sourceExpectation(key);
       if(expectation==="not-used")return{state:"not-used",status:"not-used"};
       if(expectation==="temporarily-unavailable")return{state:"pending",status:"temporarily-unavailable",detail:"Historical source still required before finalization"};
       if(conflict)return{state:"pending",status:"conflict",detail:"Conflicting validated source snapshots for the same reporting period"};
       const evidence=freshness.evaluateSource({key,exists:Boolean(item),purpose:"historical",targetStart:`${month}-01`,targetEnd:operatingEnd,periodStart:item?.periodStart||periodEnd,periodEnd:periodEnd||item?.periodEnd,sourceTimestamp:item?.importedAt,expectation:"recommended"});
-      return evidence.safeForPurpose?{state:"ready",status:evidence.status,detail:evidence.periodEnd}:{state:"pending",status:evidence.status,detail:evidence.reason};
+      return evidence.safeForPurpose?{state:"ready",status:evidence.status,detail:evidence.periodEnd,lineage:sourceLineage(item)}:{state:"pending",status:evidence.status,detail:evidence.reason};
     };
     const stable=value=>{
       if(Array.isArray(value))return value.map(stable);
