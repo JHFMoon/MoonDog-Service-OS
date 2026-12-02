@@ -2816,7 +2816,7 @@
     if (!authorityCurrent())
       throw new Error("Workspace source data changed during Menu Sales verification. Reconnect and review before retry.");
     model.operationalMetrics = candidate;
-    await addHistory("menu-sales-import", `Saved Menu Sales report for release week ${snapshot.releaseWeek}`, { fileName: name, releaseWeek: snapshot.releaseWeek, periodStart: snapshot.periodStart, periodEnd: snapshot.periodEnd, importedAt: snapshot.importedAt, advisors: Object.keys(snapshot.advisors).length });
+    await addHistory("menu-sales-import", `Saved Menu Sales report for release week ${snapshot.releaseWeek}`, { fileName: name, releaseWeek: snapshot.releaseWeek, periodStart: snapshot.periodStart, periodEnd: snapshot.periodEnd, importedAt: snapshot.importedAt, storeIdentityMethod:snapshot.validation?.storeIdentityMethod||"unknown", advisors: Object.keys(snapshot.advisors).length });
     if (deleteAfterSuccess) { await removeSourceEntry(name); await addHistory("source-deleted", `Deleted imported Menu Sales source file ${name}`, { fileName: name, compactSnapshotRetained: true }); }
     renderOverviewIntelligence();
   }

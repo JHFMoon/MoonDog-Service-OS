@@ -19,7 +19,7 @@ function fixture(mode = "verified") {
   const snapshot = {
     releaseWeek: "2026-10-19", periodStart: "2026-10-01", periodEnd: "2026-10-18",
     store: { roCount: 10 }, advisors: { "9001": { roCount: 10 } },
-    validation: { parser: "synthetic-only" }, importedAt: "synthetic-current-import"
+    validation: { parser: "synthetic-only", storeIdentityMethod: "configured-store-name" }, importedAt: "synthetic-current-import"
   };
   const priorSnapshot = { ...structuredClone(snapshot), importedAt: "synthetic-prior-import" };
   const old = { menu: { snapshots: { "2026-10-19": priorSnapshot } }, updatedAt: "prior-time" };
@@ -81,6 +81,8 @@ test("actual Menu Sales importer deletes source only after exact durable read-ba
     "audit history records the same release-week key as the durable snapshot");
   assert.equal(f.history[0].details.importedAt, f.snapshot.importedAt,
     "audit history records when the verified Menu Sales snapshot was imported");
+  assert.equal(f.history[0].details.storeIdentityMethod, f.snapshot.validation.storeIdentityMethod,
+    "audit history retains how the workbook's source store identity was verified");
   assert.deepEqual(f.events, ["write", "readback", "history", "delete-source", "history", "render"]);
 });
 
