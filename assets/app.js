@@ -7060,6 +7060,15 @@ function ensureUnifiedMeetingShell() { const view = document.querySelector("#vie
         if(!record||JSON.stringify(record)!==identity)
           throw Error("This RO changed while waiting to close. Refresh it before retrying.");
         const previous=structuredClone(model.state),closedAt=now();
+        const source=previous.source||{};
+        const sourceLineage={
+          sourceFile:typeof source.fileName==="string"?source.fileName:"",
+          reportDate:typeof source.reportDate==="string"?source.reportDate:"",
+          importedAt:typeof source.importedAt==="string"?source.importedAt:"",
+          sourceModifiedAt:typeof source.sourceModifiedAt==="string"?source.sourceModifiedAt:"",
+          format:typeof source.format==="string"?source.format:"",
+          sourceSha256:typeof source.sha256==="string"&&/^[a-f0-9]{64}$/.test(source.sha256)?source.sha256:null
+        };
         const archive={...record,closedAt,closedReason:"manual-manager-close"};
         const next={...previous,appVersion:VERSION,updatedAt:closedAt,
           records:previous.records.filter(item=>item.id!==id),
@@ -7070,7 +7079,7 @@ function ensureUnifiedMeetingShell() { const view = document.querySelector("#vie
         await writeJson(STATE_PATH,next);
         model.state=next;committed=true;
         await followup("RO CLOSE HISTORY",()=>addHistory("ro-closed","Marked RO "+ro+" closed",
-          {ro,method:"manual",retentionDays:CLOSED_RO_RETENTION_DAYS}),
+          {ro,method:"manual",retentionDays:CLOSED_RO_RETENTION_DAYS,sourceLineage}),
           "Closure history could not be verified.");
         if(model.state.source)await followup("RO CLOSE WORKLOAD",
           ()=>saveOpenRoWorkload(openRoWorkloadSnapshot(model.state.records,model.state.source)),

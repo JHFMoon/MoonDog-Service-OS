@@ -14,10 +14,11 @@ function fixture(options={}){
  const rec={id:"synthetic-ro-1",ro:"123456",management:{owner:"Synthetic Advisor",nextAction:"Call customer",note:"Preserve manual edit"},sourceStatus:"Working"};
  const other={id:"synthetic-ro-2",ro:"123457",management:{owner:"Another advisor",nextAction:"Verify part"}};
  const model={root:{name:"Synthetic Workspace"},selectedId:rec.id,
-  openRoSaveInFlight:false,state:{appVersion:"previous",updatedAt:"before",source:{fileName:"synthetic-verified-ro"},
+  openRoSaveInFlight:false,state:{appVersion:"previous",updatedAt:"before",source:{fileName:"synthetic-verified-ro",reportDate:"2026-10-24",
+   importedAt:"2026-10-24T10:30:00.000Z",sourceModifiedAt:"2026-10-24T10:00:00.000Z",format:"Synthetic Open RO",sha256:"c".repeat(64)},
   records:[rec,other],closedRecords:[]}};
  let durable=copy(model.state),writes=0,backups=0,locks=0,releaseLock;
- const events=[],messages=[],diagnostics=[];
+ const events=[],messages=[],diagnostics=[],history=[];
  const held=options.holdLock?new Promise(resolve=>{releaseLock=resolve;}):null;
  const ui={editDialog:{open:true,close:()=>{ui.editDialog.open=false;events.push("dialog-close");}}};
  const cx={
@@ -47,7 +48,7 @@ function fixture(options={}){
    durable=copy(next);
    if(options.failReadback)throw Error("Synthetic read-back failure");
   },
-  addHistory:async()=>{events.push("history");if(options.failHistory)throw Error("Synthetic history failure");},
+  addHistory:async(type,summary,details)=>{events.push("history");history.push({type,summary,details});if(options.failHistory)throw Error("Synthetic history failure");},
   openRoWorkloadSnapshot:()=>({sourceType:"open-ro"}),
   saveOpenRoWorkload:async()=>{events.push("workload");if(options.failWorkload)throw Error("Synthetic workload failure");},
   ensureDailyFocus:async()=>{
@@ -59,7 +60,7 @@ function fixture(options={}){
   status:(message,type)=>messages.push({message,type})
  };
  vm.runInNewContext(source+"\nthis.closeRo=closeRo;",cx);
- return{cx,model,ui,events,messages,diagnostics,get writes(){return writes;},
+ return{cx,model,ui,events,messages,diagnostics,history,get writes(){return writes;},
   get backups(){return backups;},get locks(){return locks;},
   get durable(){return copy(durable);},changeDurable:v=>{durable=copy(v);},releaseLock:()=>releaseLock?.()};
 }
@@ -71,12 +72,23 @@ test("manual close uses browser-wide lock and publishes state only after verifie
  assert.equal(f.model.state.records.length,1);assert.equal(f.durable.records.length,1);
  assert.equal(f.model.state.closedRecords[0].management.note,"Preserve manual edit");
  assert.equal(f.durable.closedRecords[0].closedReason,"manual-manager-close");
+ assert.deepEqual(JSON.parse(JSON.stringify(f.history[0].details.sourceLineage)),{
+  sourceFile:"synthetic-verified-ro",reportDate:"2026-10-24",importedAt:"2026-10-24T10:30:00.000Z",
+  sourceModifiedAt:"2026-10-24T10:00:00.000Z",format:"Synthetic Open RO",sourceSha256:"c".repeat(64)
+ },"manual close history binds the closure to the exact verified source without retaining report rows");
  assert.equal(f.model.openRoSaveInFlight,false);assert.equal(f.cx.dailyImportBusy,false);
  assert.equal(f.messages.at(-1).type,"success");
  assert.match(f.messages.at(-1).message,/read-back verified/);
  const writes=f.writes;
  assert.equal(await f.cx.closeRo("synthetic-ro-1"),false,"retry cannot reclose an already-closed RO");
  assert.equal(f.writes,writes,"no duplicate durable events on retry");
+});
+test("manual close history leaves a malformed source hash explicitly unknown",async()=>{
+ const f=fixture();
+ f.model.state.source.sha256="not-a-verified-digest";
+ f.changeDurable(f.model.state);
+ assert.equal(await f.cx.closeRo("synthetic-ro-1"),true);
+ assert.equal(f.history[0].details.sourceLineage.sourceSha256,null);
 });
 test("failed or unauthorized pre-commit close leaves memory, durable state and draft untouched",async()=>{
  for(const options of [{failWrite:true},{failBackup:true},{permissionDenied:true}]){
