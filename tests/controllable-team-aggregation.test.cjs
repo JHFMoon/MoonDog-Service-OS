@@ -43,6 +43,14 @@ test("no measurable controllables remain unknown", () => {
   });
 });
 
+test("a malformed null metric cannot crash shared Meeting and TV aggregation", () => {
+  const result = calculate({ labor: met, menu: null });
+  assert.equal(result.className, "unknown");
+  assert.equal(result.progress, 0);
+  assert.equal(result.met, 1, "valid rows remain countable without promoting the partial aggregate");
+  assert.equal(result.bic, 1);
+});
+
 test("Meeting baseline and TV scoreboard share incomplete controllable status", () => {
   const snapshot = {
     periodStart: "2026-09-01",
