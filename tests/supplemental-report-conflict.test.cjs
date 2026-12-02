@@ -31,11 +31,15 @@ function snapshot(count, overrides = {}) {
   };
 }
 
-function fixture(existing, next, confirmed = false) {
+function fixture(existing, next, confirmed = false, switchWorkspaceDuringPrepare = false) {
   const key = "parts-quality-alert|2026-12-01|default";
   const operationalMetrics = {
     updatedAt: "2026-12-01T10:00:00.000Z",
     supplementalReports: { snapshots: { [key]: structuredClone(existing) } },
+  };
+  const replacementMetrics = {
+    updatedAt: "2026-12-02T10:00:00.000Z",
+    supplementalReports: { snapshots: {} },
   };
   let durable = structuredClone(operationalMetrics);
   let writeCount = 0;
@@ -43,13 +47,18 @@ function fixture(existing, next, confirmed = false) {
   let confirmationCount = 0;
   const history = [];
   const ctx = {
-    model: { operationalMetrics },
+    model: { root: "/synthetic/store-a", operationalMetrics },
     structuredClone,
     slug: value => String(value ?? "").trim().toLowerCase().replace(/[^a-z0-9]+/g, "-"),
     OPERATIONAL_METRICS_PATH: "data/operational-metrics.json",
     sourceLocations: new Map(),
     now: () => "2026-12-02T10:00:00.000Z",
-    prepareXlsxWorkbook: async () => {},
+    prepareXlsxWorkbook: async () => {
+      if (switchWorkspaceDuringPrepare) {
+        ctx.model.root = "/synthetic/store-b";
+        ctx.model.operationalMetrics = replacementMetrics;
+      }
+    },
     parseSupplementalWorkbook: () => structuredClone(next),
     sourceFileHandle: async () => ({ getFile: async () => ({ lastModified: 1796200000000 }) }),
     writeJson: async (_path, value) => { writeCount += 1; durable = structuredClone(value); },
@@ -69,6 +78,8 @@ function fixture(existing, next, confirmed = false) {
       allowInteractiveReplacement,
     ),
     metrics: () => ctx.model.operationalMetrics,
+    originalMetrics: () => operationalMetrics,
+    replacementMetrics: () => replacementMetrics,
     durable: () => durable,
     history,
     counts: () => ({ writeCount, deleteCount, confirmationCount }),
@@ -86,6 +97,21 @@ test("conflicting same-period supplemental inbox import is refused without repla
   assert.equal(JSON.stringify(f.metrics()), before);
   assert.equal(JSON.stringify(f.durable()), before);
   assert.deepEqual(f.counts(), { writeCount: 0, deleteCount: 0, confirmationCount: 0 });
+});
+
+test("workspace switch during supplemental parsing cannot import the old store report into the new store", async () => {
+  const f = fixture(null, snapshot(3), false, true);
+  const originalBefore = JSON.stringify(f.originalMetrics());
+  const before = JSON.stringify(f.replacementMetrics());
+  const durableBefore = JSON.stringify(f.durable());
+
+  await assert.rejects(f.import("picked", true, true), /Workspace changed during supplemental report import/i);
+
+  assert.equal(JSON.stringify(f.metrics()), before, "new store data must remain untouched");
+  assert.equal(JSON.stringify(f.originalMetrics()), originalBefore, "disconnected source store state must remain untouched");
+  assert.equal(JSON.stringify(f.durable()), durableBefore, "neither store may be written after the authority changes");
+  assert.deepEqual(f.counts(), { writeCount: 0, deleteCount: 0, confirmationCount: 0 });
+  assert.deepEqual(f.history, []);
 });
 
 test("equivalent supplemental reimport verifies durable data without rewriting it", async () => {

@@ -4010,21 +4010,42 @@
   }
 
   async function importSupplementalSource(candidate,kind,bytes,deleteAfterSuccess=false,layoutOverride=null,allowInteractiveReplacement=false) {
-    if(kind==="supplemental-workbook")if (typeof prepareXlsxWorkbook === "function") await prepareXlsxWorkbook(bytes, { type: "array", raw: true, cellDates: true });
-    let snapshot;if(kind==="supplemental-pdf"){const signature=await pdfSignatureText(bytes),family=supplementalPdfFamily(signature,candidate.name),pages=family==="controllable-ranking"?80:family==="service-consulting-audit"?20:4;snapshot=parseSupplementalPdfReport(await pdfReportText(bytes,pages),candidate.name,{storeCode:model.settings.store?.code||""});}
+    const connectedRoot=model.root,originalMetrics=model.operationalMetrics;
+    const assertWorkspaceAuthority=()=>{
+      if(model.root!==connectedRoot||model.operationalMetrics!==originalMetrics)
+        throw new Error("Workspace changed during supplemental report import. Reconnect and review before retry; the source was retained.");
+    };
+    assertWorkspaceAuthority();
+    if(kind==="supplemental-workbook"&&typeof prepareXlsxWorkbook==="function"){
+      await prepareXlsxWorkbook(bytes,{type:"array",raw:true,cellDates:true});
+      assertWorkspaceAuthority();
+    }
+    let snapshot;
+    if(kind==="supplemental-pdf"){
+      const signature=await pdfSignatureText(bytes);assertWorkspaceAuthority();
+      const family=supplementalPdfFamily(signature,candidate.name),pages=family==="controllable-ranking"?80:family==="service-consulting-audit"?20:4;
+      const reportText=await pdfReportText(bytes,pages);assertWorkspaceAuthority();
+      snapshot=parseSupplementalPdfReport(reportText,candidate.name,{storeCode:model.settings.store?.code||""});
+    }
     else if(kind==="supplemental-csv"){snapshot=parseAppointmentsCreatedSummaryCsv(new TextDecoder().decode(new Uint8Array(bytes)),candidate.name);snapshot.sourceStoreConfidence="configured-destination-only";}
     else if(kind==="supplemental-workbook")snapshot=parseSupplementalWorkbook(bytes,candidate.name,layoutOverride);
-    else if(kind==="supplemental-docx")snapshot=parseSupplementalDocxReport(await docxText(bytes),candidate.name);
+    else if(kind==="supplemental-docx"){
+      const reportText=await docxText(bytes);assertWorkspaceAuthority();
+      snapshot=parseSupplementalDocxReport(reportText,candidate.name);
+    }
+    assertWorkspaceAuthority();
     if (!snapshot) throw new Error("The supplemental report structure could not be verified.");
-    const sourceFile = await (await sourceFileHandle(candidate.name)).getFile();
+    const sourceHandle=await sourceFileHandle(candidate.name);assertWorkspaceAuthority();
+    const sourceFile=await sourceHandle.getFile();assertWorkspaceAuthority();
     snapshot.sourceModifiedAt = new Date(sourceFile.lastModified).toISOString();
-    model.operationalMetrics.supplementalReports ||= { snapshots: {} };
+    originalMetrics.supplementalReports ||= { snapshots: {} };
     const key = supplementalSnapshotKey(snapshot);
-    const existing = model.operationalMetrics.supplementalReports.snapshots[key] || null;
+    const existing = originalMetrics.supplementalReports.snapshots[key] || null;
     const comparableExisting = existing && comparableSupplementalSnapshot(existing);
     const comparableIncoming = comparableSupplementalSnapshot(snapshot);
     if (existing && comparableExisting === comparableIncoming) {
       const check = await readJson(OPERATIONAL_METRICS_PATH, null);
+      assertWorkspaceAuthority();
       const durableSnapshot = check?.supplementalReports?.snapshots?.[key];
       if (!durableSnapshot || comparableSupplementalSnapshot(durableSnapshot) !== comparableExisting)
         throw new Error("The existing supplemental report could not be verified from durable storage; the source was retained.");
@@ -4034,10 +4055,13 @@
         { fileName: candidate.name, family: snapshot.family, periodStart: snapshot.periodStart,
           periodEnd: snapshot.periodEnd, asOfDate: snapshot.asOfDate || "", supplementalOnly: true,
           sourceStoreConfidence: existing.sourceStoreConfidence || "unknown" });
+      assertWorkspaceAuthority();
       if (deleteAfterSuccess) {
         await removeSourceEntry(candidate.name);
+        assertWorkspaceAuthority();
         await addHistory("source-deleted", `Deleted verified duplicate supplemental report ${candidate.name}`,
           { fileName: candidate.name, compactSnapshotRetained: true });
+        assertWorkspaceAuthority();
       }
       return;
     }
@@ -4051,13 +4075,21 @@
         throw new Error("Replacement canceled. The saved snapshot and original report were retained; the original source remains unchanged.");
     }
     sourceLocations.set(candidate.name, candidate.location);
-    const prior = structuredClone(model.operationalMetrics.supplementalReports);
-    model.operationalMetrics.supplementalReports.snapshots[key] = snapshot;
-    model.operationalMetrics.supplementalReports.snapshots = pruneSupplementalSnapshots(model.operationalMetrics.supplementalReports.snapshots);
-    model.operationalMetrics.updatedAt = now();
-    try{await writeJson(OPERATIONAL_METRICS_PATH,model.operationalMetrics);const check=await readJson(OPERATIONAL_METRICS_PATH,null);if(JSON.stringify(check?.supplementalReports?.snapshots?.[key])!==JSON.stringify(snapshot))throw new Error("The supplemental report snapshot could not be verified after saving.");}catch(error){model.operationalMetrics.supplementalReports=prior;throw error;}
+    assertWorkspaceAuthority();
+    const prior = structuredClone(originalMetrics.supplementalReports);
+    originalMetrics.supplementalReports.snapshots[key] = snapshot;
+    originalMetrics.supplementalReports.snapshots = pruneSupplementalSnapshots(originalMetrics.supplementalReports.snapshots);
+    originalMetrics.updatedAt = now();
+    try{
+      await writeJson(OPERATIONAL_METRICS_PATH,originalMetrics);assertWorkspaceAuthority();
+      const check=await readJson(OPERATIONAL_METRICS_PATH,null);assertWorkspaceAuthority();
+      if(JSON.stringify(check?.supplementalReports?.snapshots?.[key])!==JSON.stringify(snapshot))throw new Error("The supplemental report snapshot could not be verified after saving.");
+    }catch(error){if(model.root===connectedRoot&&model.operationalMetrics===originalMetrics)originalMetrics.supplementalReports=prior;throw error;}
+    assertWorkspaceAuthority();
     if(snapshot.family==="ato-task-performance"){invalidateNavigationRenders();if(ui["view-performance"]?.classList.contains("active"))renderAtoTaskPerformance();}
-    await addHistory("supplemental-report-import",(replacing?"Replaced ":"Added ")+snapshot.family+" supplemental report",{fileName:candidate.name,family:snapshot.family,periodStart:snapshot.periodStart,periodEnd:snapshot.periodEnd,asOfDate:snapshot.asOfDate||"",supplementalOnly:true,sourceStoreConfidence:snapshot.sourceStoreConfidence||"unknown"});if(deleteAfterSuccess)await removeSourceEntry(candidate.name);
+    await addHistory("supplemental-report-import",(replacing?"Replaced ":"Added ")+snapshot.family+" supplemental report",{fileName:candidate.name,family:snapshot.family,periodStart:snapshot.periodStart,periodEnd:snapshot.periodEnd,asOfDate:snapshot.asOfDate||"",supplementalOnly:true,sourceStoreConfidence:snapshot.sourceStoreConfidence||"unknown"});
+    assertWorkspaceAuthority();
+    if(deleteAfterSuccess){await removeSourceEntry(candidate.name);assertWorkspaceAuthority();}
   }
 
   async function processClassifiedCandidate(candidate, kind, bytes, deleteAfterSuccess = true, layoutOverride = null) {
