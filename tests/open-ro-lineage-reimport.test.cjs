@@ -201,12 +201,17 @@ test("verified backup restore keeps manager-owned RO lineage authoritative throu
       "data/meeting-cycle.json":{}
     };
   };
-  const makeBackup=async(values,createdAt)=>{
+  const makeBackup=async(values,createdAt,historyEntries=[])=>{
     const payloads=new Map(),entries=[];
     for(const path of canonicalPaths){
       const bytes=encode(values[path]);
       payloads.set(path,bytes);
       entries.push({path,size:bytes.byteLength,sha256:await hash(bytes)});
+    }
+    for(const item of historyEntries){
+      const bytes=new Uint8Array(item.bytes);
+      payloads.set(item.path,bytes);
+      entries.push({path:item.path,size:bytes.byteLength,sha256:await hash(bytes)});
     }
     return{
       manifest:{createdAt,appVersion:"synthetic",entries},
@@ -214,22 +219,41 @@ test("verified backup restore keeps manager-owned RO lineage authoritative throu
       zip:{file:name=>({async:async()=>new Uint8Array(payloads.get(name.startsWith("payload/")?name.slice(8):name)||[])})}
     };
   };
-  const selected=await makeBackup(valuesFor(manualState),"2026-10-26T08:45:00.000Z");
+  const selectedEdit={schemaVersion:1,id:"20261026-085500-ro-update",at:"2026-10-26T08:55:00.000Z",
+    type:"ro-update",summary:"Updated RO SYN-301",details:{
+      before:{status:"Being Repaired",nextAction:"Check synthetic delivery"},
+      after:copy(manualState.records[0].management),
+      sourceLineage:{sourceFile:"synthetic-open-ro-backup.xlsx",reportDate:"2026-10-26",
+        importedAt:"2026-10-26T08:50:00.000Z",sourceModifiedAt:"2026-10-26T08:40:00.000Z",format:"Synthetic Open RO"},
+      dailyFocus:false
+    }};
+  const liveEdit={schemaVersion:1,id:"20261026-095900-ro-update",at:"2026-10-26T09:59:00.000Z",
+    type:"ro-update",summary:"Updated RO SYN-301",details:{
+      after:{status:"Being Repaired",nextAction:"Live-only synthetic edit"},
+      sourceLineage:{sourceFile:"synthetic-open-ro-live.xlsx",reportDate:"2026-10-26",
+        importedAt:"2026-10-26T09:58:00.000Z",sourceModifiedAt:"2026-10-26T09:50:00.000Z",format:"Synthetic Open RO"}
+    }};
+  const selectedHistory=[{path:"data/history/20261026-085500-ro-update.json",bytes:encode(selectedEdit)}];
+  const liveHistory=[{path:"data/history/20261026-095900-ro-update.json",bytes:encode(liveEdit)}];
+  const selected=await makeBackup(valuesFor(manualState),"2026-10-26T08:45:00.000Z",selectedHistory);
   const files=new Map();
   for(const[path,value]of Object.entries(valuesFor(liveState)))files.set(path,encode(value));
+  for(const item of liveHistory)files.set(item.path,new Uint8Array(item.bytes));
   files.set("backups/synthetic-selected.zip",new TextEncoder().encode("selected"));
   files.set("backups/synthetic-safety.zip",new TextEncoder().encode("safety"));
   const safety=await makeBackup(Object.fromEntries([...files.entries()]
     .filter(([path])=>canonicalPaths.includes(path))
     .map(([path,bytes])=>[path,JSON.parse(new TextDecoder().decode(bytes))])),
-    "2026-10-26T10:00:00.000Z");
-  const histories=[];
+    "2026-10-26T10:00:00.000Z",liveHistory);
   const events=[];
   const model={
     state:copy(liveState),settings:copy(valuesFor(liveState)["data/settings.json"]),appointments:{},performance:{},assignNext:{},autoImport:{},
     operationalMetrics:{},meetingCycle:{},recovery:{status:"Ready",lastRestore:null},root:{}
   };
-  const historyDirectory={kind:"directory",async *entries(){}};
+  const historyDirectory={kind:"directory",async *entries(){
+    for(const key of files.keys())if(key.startsWith("data/history/"))
+      yield [key.slice("data/history/".length),{kind:"file"}];
+  }};
   const directory=async path=>path.join("/")==="data/history"?historyDirectory:historyDirectory;
   const readFileBytes=async path=>{
     const key=path.join("/");
@@ -242,7 +266,9 @@ test("verified backup restore keeps manager-owned RO lineage authoritative throu
     try{return JSON.parse(new TextDecoder().decode(await readFileBytes(path)));}
     catch(error){if(error.name==="NotFoundError")return fallback;throw error;}
   };
-  const directoryFiles=async()=>histories.map(file=>({name:file.name,bytes:new Uint8Array(file.bytes)}));
+  const directoryFiles=async()=>[...files.entries()]
+    .filter(([key])=>key.startsWith("data/history/"))
+    .map(([key,bytes])=>({name:key.slice("data/history/".length),bytes:new Uint8Array(bytes)}));
   const validateBackupBytes=async bytes=>{
     const tag=new TextDecoder().decode(bytes);
     if(tag==="selected")return selected;
@@ -262,7 +288,11 @@ test("verified backup restore keeps manager-owned RO lineage authoritative throu
     decodeUtf8:bytes=>new TextDecoder().decode(bytes),
     sha256:hash,validateBackupBytes,
     writeValidatedBackup:async()=>({name:"synthetic-safety.zip",path:"backups/synthetic-safety.zip"}),
-    writeAuthority:{beginRestore:async()=>{},endRestore:()=>{},disable:()=>{},journaledDelete:async()=>{}},
+    writeAuthority:{beginRestore:async()=>{},endRestore:()=>{},disable:()=>{},journaledDelete:async target=>{
+      const prefix="System Files/Workspace/data/history/";
+      if(target.startsWith(prefix))files.delete("data/history/"+target.slice(prefix.length));
+      events.push("delete:"+target);
+    }},
     maintenanceIO:{remove:async path=>{files.delete(path);events.push("remove:"+path);}},
     physicalWorkspacePath:path=>["System Files","Workspace",...path],
     status:()=>{},console
@@ -300,6 +330,14 @@ test("verified backup restore keeps manager-owned RO lineage authoritative throu
     "the restore marker is removed only after verified completion");
   assert.ok(events.some(event=>event.startsWith("history:full-restore-complete:1")),
     "a verified restore records its audit after durable read-back");
+  const restoredHistory=await directoryFiles(["data","history"]);
+  assert.deepEqual(restoredHistory.map(file=>file.name),["20261026-085500-ro-update.json"],
+    "verified restore replaces live history with the selected backup history inventory");
+  const restoredEdit=JSON.parse(new TextDecoder().decode(restoredHistory[0].bytes));
+  assert.deepEqual(restoredEdit,selectedEdit,
+    "the selected backup restores the exact saved manual edit event");
+  assert.deepEqual(restoredEdit.details.sourceLineage,selectedEdit.details.sourceLineage,
+    "manual edit source lineage remains durable through whole-state recovery");
 
   const merge=productionMerge(model.state);
   const incoming={
@@ -318,6 +356,8 @@ test("verified backup restore keeps manager-owned RO lineage authoritative throu
   assert.deepEqual(result.sourceFields,incoming.sourceFields,
     "the fresh source replaces source-owned fields after recovery");
   assert.equal(result.cdkOperational.status,"Ready for Review");
+  assert.deepEqual(JSON.parse(new TextDecoder().decode(files.get(selectedHistory[0].path))),selectedEdit,
+    "the following complete-source reimport leaves the restored manual edit history and lineage intact");
 
   // Exercise the production edit dialog after verified restore and source reimport.
   // The report identity remains visible beside manager-owned workflow fields.
