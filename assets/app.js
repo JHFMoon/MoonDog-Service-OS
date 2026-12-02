@@ -1584,6 +1584,9 @@
     finally{supervisorWorkbookInFlight--;}
   }
   const dailyPickedSources = new Map(); let dailyImportBusy = false, appointmentImportBusy = false;
+  let intakeOperationEpoch=0;
+  function setDailyImportBusy(value){value=Boolean(value);if(dailyImportBusy!==value)intakeOperationEpoch++;dailyImportBusy=value;}
+  function setAppointmentImportBusy(value){value=Boolean(value);if(appointmentImportBusy!==value)intakeOperationEpoch++;appointmentImportBusy=value;}
   async function sourceFileHandle(name) { if(dailyPickedSources.has(name))return dailyPickedSources.get(name); const location = sourceLocations.get(name); if (location === "root") return model.root.getFileHandle(name); if (location === "learn") return (await directory(["Files To Learn"], false)).getFileHandle(name); if (location === "inbox") return (await reportInbox(false)).getFileHandle(name); try { return await (await reportInbox(false)).getFileHandle(name); } catch (error) { if (error.name !== "NotFoundError") throw error; return model.root.getFileHandle(name); } }
   async function removeSourceEntryWithByteGuard(name, bytes) {
     if (!bytes) return removeSourceEntry(name);
@@ -4126,7 +4129,7 @@
     if(!selectedRoot||!stillSelected())return {deferred:true};
     let failures=0,attempts=0,recovered=0,unsupported=0,skipped=0;
     const memo=model.autoImport.learnedFileMemo||=( {} );
-    let memoDirty=false,failureLedgerDirty=false;dailyImportBusy=true;try{
+    let memoDirty=false,failureLedgerDirty=false;setDailyImportBusy(true);try{
     let folder; try { folder = await directory(["Files To Learn"], false); } catch (error) { if(!stillSelected())return {deferred:true};if(error.name === "NotFoundError") return {failures:0,attempts:0,recovered:0,unsupported:0}; throw error; }
     if(!stillSelected())return {deferred:true};
     const entries = []; for await (const [name, handle] of folder.entries()) if (handle.kind === "file" && !/^~\$/.test(name)) { try { const file = await handle.getFile(); if(!stillSelected())return {deferred:true}; const relativePath=`Files To Learn/${name}`; entries.push({ name, location:"learn", relativePath, handle, file, signature:`${relativePath}|${file.size}|${file.lastModified}` }); } catch (error) { if(!stillSelected())return {deferred:true};failures++;const diagnostic=`Learned-source open deferred: ${error?.name||"Error"}`;model.autoImport.seen||={};model.autoImport.seen[`learn-open|${name}`]={fileName:name,storedAs:name,importFailed:true,readError:true,diagnostic,failedAt:now()};failureLedgerDirty=true;recordDiagnostic("FILES TO LEARN",diagnostic); } }
@@ -4165,7 +4168,7 @@
       if(!stillSelected())return {deferred:true};
     }
     return {failures,attempts,recovered,unsupported,skipped};
-    }finally{dailyImportBusy=false;}
+    }finally{setDailyImportBusy(false);}
   }
 
   // Read-only catalog-to-disk check after an installed update, never on each
@@ -4417,8 +4420,11 @@
     // candidate observed under an earlier source-operation authority.
     const scanRoot=model.root;
     const scanAuthorityEpoch=writeAuthority.authorityEpoch;
+    const currentIntakeEpoch=()=>typeof intakeOperationEpoch==="number"?intakeOperationEpoch:0;
+    const scanIntakeEpoch=currentIntakeEpoch();
     const eligible=()=>model.root===scanRoot&&Boolean(scanRoot)&&
       writeAuthority.authorityEpoch===scanAuthorityEpoch&&
+      currentIntakeEpoch()===scanIntakeEpoch&&
       writeAuthority.canWrite&&!workspaceConnectionBusy&&!workspaceRecoveryBusy&&
       !(postConnectionScanBusy&&reason!=="connection")&&
       !dailyImportBusy&&!appointmentImportBusy&&folderWatchEnabled();
@@ -4936,7 +4942,7 @@
       throw new Error("Needs Review: configure dealership identity before importing an Arrivals source.");
     const name=selectedName||ui.appointmentSource.value;syncArrivalDate();if(!name)throw new Error("Choose an appointment source file.");
     if(appointmentImportBusy||arrivalStatusWriteBusy||(!dailyPickedSources.has(name)&&(folderWatch.busy||dailyImportBusy)))throw new DOMException("Service Operations Dashboard is finishing another import. Try again in a moment.","InvalidStateError");
-    appointmentImportBusy=true;const reading=`Reading today’s appointments from ${name}…`,prior=model.appointments;let saved=false;status(reading,"working");
+    setAppointmentImportBusy(true);const reading=`Reading today’s appointments from ${name}…`,prior=model.appointments;let saved=false;status(reading,"working");
     try{
       const file=await boundedPdfRead(async()=> (await sourceFileHandle(name)).getFile(),"Appointment source read"),bytes=providedBytes||await boundedPdfRead(()=>file.arrayBuffer(),"Appointment source bytes"),isPdf=String.fromCharCode(...new Uint8Array(bytes).slice(0,4))==="%PDF",signature=isPdf?await pdfSignatureText(bytes):""; if(/\.xlsx$/i.test(name))if (typeof prepareXlsxWorkbook === "function") await prepareXlsxWorkbook(bytes,{type:"array",cellDates:true});
       if(isPdf&&!isAppointmentPdf(signature))throw new Error("This PDF is not a verified PreRO appointment report. Keep it in Files To Learn for review.");
@@ -4969,7 +4975,7 @@
       if(!dailyPickedSources.has(name)&&window.confirm(`Appointment import complete and verified.\n\nDelete the original source file "${name}" from the Report Inbox?\n\nA timestamped audit copy remains in imports.`)){try{const current=await(await sourceFileHandle(name)).getFile();if(current.size!==file.size||current.lastModified!==file.lastModified)throw new Error("The source changed during intake and was retained for the next scan.");if (typeof removeSourceEntryWithByteGuard === "function") await removeSourceEntryWithByteGuard(name, bytes); else await removeSourceEntry(name);deleted=true;await addHistory("source-deleted",`Deleted imported appointment source file ${name}`,{fileName:name,retainedAuditCopy:true});await scanFiles();await scanAppointmentFiles();}catch(error){if(/changed while/i.test(error.message||""))throw error;retainedReason=error.message||String(error);await recordDiagnostic("APPOINTMENT INTAKE",`Verified save; source retained: ${error.name}: ${retainedReason}`);}}
       status(`${appointments.length} appointments are ready for ${date}. ${deleted?"Source removed after verification.":"Source retained."}${retainedReason?" Removal failed: "+retainedReason:""}`,retainedReason?"info":"success");return {saved:true,deleted,retainedReason,date};
     }catch(error){if(!saved)model.appointments=prior;status(`Appointments were ${saved?"saved; follow-up failed":"not imported"}: ${error.message||error}. Source kept for retry/review.`,"error");recordDiagnostic("APPOINTMENT INTAKE",error.name+": "+(error.message||error));try{await addHistory("appointments-import-failed","Appointment intake failed; source preserved",{fileName:name,saved,errorName:error.name,reason:error.message||String(error)});}catch(historyError){console.error("Appointment failure history could not be saved:",historyError);}throw error;}
-    finally{appointmentImportBusy=false;if(ui.status.textContent===reading)status("Appointment intake stopped. Source kept; check diagnostics and retry.","error");}
+    finally{setAppointmentImportBusy(false);if(ui.status.textContent===reading)status("Appointment intake stopped. Source kept; check diagnostics and retry.","error");}
   }
   let arrivalStatusWriteBusy = false;
   async function updateArrivalStatus(id, value) {
@@ -7034,7 +7040,7 @@ function ensureUnifiedMeetingShell() { const view = document.querySelector("#vie
     const root=model.root,identity=JSON.stringify(requested),ro=requested.ro;
     const warnings=[];
     let committed=false;
-    model.openRoSaveInFlight=true;dailyImportBusy=true;
+    model.openRoSaveInFlight=true;setDailyImportBusy(true);
     const followup=async(label,operation,warning)=>{
       try{await operation();}
       catch(error){
@@ -7096,7 +7102,7 @@ function ensureUnifiedMeetingShell() { const view = document.querySelector("#vie
       recordDiagnostic("RO CLOSE FOLLOWUP","RO closed durably, but completion was interrupted ("+(error?.name||"Error")+")");
       warnings.push("Some closure follow-ups were interrupted. Review diagnostics and refresh the Workspace.");
     }finally{
-      model.openRoSaveInFlight=false;dailyImportBusy=false;
+      model.openRoSaveInFlight=false;setDailyImportBusy(false);
     }
     if(!committed)return false;
     try{renderAll();}catch(error){
@@ -7616,7 +7622,7 @@ function ensureUnifiedMeetingShell() { const view = document.querySelector("#vie
       postConnectionScanBusy||workspaceConnectionBusy||workspaceRecoveryBusy)
       throw new Error("Another Workspace task is finishing. Retry SAPR import when it finishes.");
     const resumeWatch=folderWatchEnabled();
-    dailyImportBusy=true;setupImportBusy=true;ui.setupSaprImport.disabled=true;
+    setDailyImportBusy(true);setupImportBusy=true;ui.setupSaprImport.disabled=true;
     ui.setupSaprFeedback.textContent="Verifying and saving your SAPR report…";
     try{
       stopFolderWatch();
@@ -7631,7 +7637,7 @@ function ensureUnifiedMeetingShell() { const view = document.querySelector("#vie
         String(error?.message||error);
       throw error;
     }finally{
-      dailyImportBusy=false;setupImportBusy=false;
+      setDailyImportBusy(false);setupImportBusy=false;
       if(resumeWatch)startFolderWatch();
       renderSetup();
     }
@@ -8784,7 +8790,7 @@ function ensureUnifiedMeetingShell() { const view = document.querySelector("#vie
         if(!approvedRule||!approvedProof)throw new Error("Save a validated layout before retrying.");
         if(dailyImportBusy||folderWatch.busy)throw new Error("Another report scan or import is active. Retry when it finishes.");
         const controls=[sheetSelect,headerSelect,...fieldsHost.querySelectorAll("select[data-field]"),validate,save,retry,cancel];
-        controls.forEach(control=>control.disabled=true);dailyImportBusy=true;
+        controls.forEach(control=>control.disabled=true);setDailyImportBusy(true);
         try{
           const current=await source.handle.getFile(),currentBytes=new Uint8Array(await current.arrayBuffer());
           if(savedRule!==approvedRule||previewProof!==approvedProof)
@@ -8813,7 +8819,7 @@ function ensureUnifiedMeetingShell() { const view = document.querySelector("#vie
           dialog.close();await refreshFailedLearnedReportNotice();await scanFilesToTeachReportLayouts();
           status(familyName+" report saved and verified; source cleanup followed the successful read-back policy.","success");
         }finally{
-          dailyImportBusy=false;
+          setDailyImportBusy(false);
           if(dialog.open){
             sheetSelect.disabled=false;headerSelect.disabled=false;
             for(const control of fieldsHost.querySelectorAll("select[data-field]"))control.disabled=false;
@@ -9412,12 +9418,12 @@ function ensureUnifiedMeetingShell() { const view = document.querySelector("#vie
     if(folderWatch.busy||dailyImportBusy||appointmentImportBusy||postConnectionScanBusy||workspaceConnectionBusy||workspaceRecoveryBusy)
       throw new Error("Another Workspace operation is in progress. Retry Import Performance when it finishes.");
     const resumeWatch=folderWatchEnabled();
-    dailyImportBusy=true;
+    setDailyImportBusy(true);
     try{
       stopFolderWatch();
       await importPerformanceFile();
     }finally{
-      dailyImportBusy=false;
+      setDailyImportBusy(false);
       if(resumeWatch)startFolderWatch();
     }
   })); ui.performanceAdvisor.addEventListener("change", renderPerformance); ui.performanceMetric.addEventListener("change", renderPerformance); ui.assignAdvisorGrid.addEventListener("click", (event) => { const button = event.target.closest("button[data-assign-availability]"); if (button) run(() => toggleAssignAvailability(button.dataset.assignAvailability)); }); ui.meetingSapr.addEventListener("click", () => showMeetingPanel("sapr")); ui.meetingCsi.addEventListener("click", () => showMeetingPanel("csi")); ui.meetingFullscreen.addEventListener("click", () => run(toggleMeetingFullscreen)); document.addEventListener("fullscreenchange", () => { const active = Boolean(document.fullscreenElement); /* The Arena goes fullscreen on its own element. Do not toggle a BODY class and reflow every other dashboard view. The legacy whole-document fullscreen path still uses its existing body rules. */ const arenaIsPresenting=Boolean(document.querySelector("#view-meeting.meeting-scoreboard.presentation-active.active")); document.body.classList.toggle("meeting-fullscreen", document.fullscreenElement === document.documentElement && !arenaIsPresenting); ui.meetingFullscreen.textContent = active ? "Exit full screen" : "Enter full screen"; });
@@ -9692,7 +9698,7 @@ function ensureUnifiedMeetingShell() { const view = document.querySelector("#vie
     writeAuthority.requireWrite();
     // Share the same import exclusion used by report watching, picked imports,
     // reconnection, and manual RO saves. No await separates the guard/set.
-    pasteCommitBusy=true;dailyImportBusy=true;
+    pasteCommitBusy=true;setDailyImportBusy(true);
     try{
       // Use the same browser-wide lock and durable-state comparison as RO
       // edits and Supervisor Workbook operations, including across tabs.
@@ -9764,7 +9770,7 @@ function ensureUnifiedMeetingShell() { const view = document.querySelector("#vie
       renderAll();
       return{status:"saved",added:added.length,updated:changed.length,missingClosed:0,warning:followupWarning};
       },{allowInitialEmptyState:true});
-    }finally{pasteCommitBusy=false;dailyImportBusy=false;}
+    }finally{pasteCommitBusy=false;setDailyImportBusy(false);}
   }
   async function savePasteLearningRule(candidate){
     const engine=globalThis.MoonDogPasteLearn;
@@ -9875,7 +9881,7 @@ function ensureUnifiedMeetingShell() { const view = document.querySelector("#vie
       const record = model.state.records.find(r => r.id === id);
       if (!record || JSON.stringify(record) !== expected) throw new Error('This RO changed while you were working. Refresh this task before saving. Your draft is still shown.');
       if(folderWatch.busy||dailyImportBusy)throw new Error('Service Operations Dashboard is finishing an import. Your draft is still here; try Save again in a moment.');
-      dailyImportBusy=true; try {
+      setDailyImportBusy(true); try {
       model.selectedId=id; model.editOrigin='home';
       populateSelect(ui.editStatus, selectableStatusesFor(record)); ui.editStatus.value=values.status; updateStatusDetailEditor(record); ui.editStatusDetail.value=values.statusDetail||''; ui.editStatusDetailOther.value=values.statusDetailOther||'';
       for (const [key, field] of Object.entries({owner:'editOwner',nextAction:'editNextAction',reviewDate:'editReviewDate',communication:'editCommunication',note:'editNote'})) ui[field].value=values[key]||'';
@@ -9889,14 +9895,14 @@ function ensureUnifiedMeetingShell() { const view = document.querySelector("#vie
       const saved=await saveRecord(null,false,{currentTechnician:values.currentTechnician||'',reviewTime:values.reviewTime||''});
       if (!saved) throw new Error(ui.editValidation.textContent||'This RO could not be saved. Check folder access and try again.');
       return true;
-      } finally { dailyImportBusy=false; }
+      } finally { setDailyImportBusy(false); }
     },
     importFile: async function(file) {
       if (!model.root) throw new Error('Connect your Service Operations Dashboard folder first.');
       if (folderWatch.busy || dailyImportBusy || appointmentImportBusy || workspaceConnectionBusy || postConnectionScanBusy || workspaceRecoveryBusy)
         throw new Error('Another Workspace operation is in progress. Retry the Daily import when it finishes.');
       const requestedRoot=model.root;
-      dailyImportBusy=true; const watchEnabled=folderWatchEnabled(); stopFolderWatch();
+      setDailyImportBusy(true); const watchEnabled=folderWatchEnabled(); stopFolderWatch();
       try {
         const bytes=await file.arrayBuffer(), kind=await classifyImportFile(file.name,file,bytes);
         if (!kind || kind==='disposable-greeter') throw new Error('This report could not be read. Choose an original supported report.');
@@ -9912,7 +9918,7 @@ function ensureUnifiedMeetingShell() { const view = document.querySelector("#vie
         }
         dailyNotify('moondog-imported',{kind});
         return kind;
-      } catch(error){if(/\.pdf$/i.test(file.name)){status(`PDF intake failed: ${error.message||error}. Source kept; retry or review Files To Learn.`,"error");recordDiagnostic("PDF INTAKE",error.name+": "+(error.message||error));}throw error;} finally { dailyPickedSources.clear(); dailyImportBusy=false; if(watchEnabled)startFolderWatch(); }
+      } catch(error){if(/\.pdf$/i.test(file.name)){status(`PDF intake failed: ${error.message||error}. Source kept; retry or review Files To Learn.`,"error");recordDiagnostic("PDF INTAKE",error.name+": "+(error.message||error));}throw error;} finally { dailyPickedSources.clear(); setDailyImportBusy(false); if(watchEnabled)startFolderWatch(); }
     }
   });
 

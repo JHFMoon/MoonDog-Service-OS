@@ -30,6 +30,10 @@ for (const flag of ['workspaceConnectionBusy', 'postConnectionScanBusy', 'worksp
       dailyNotify: () => calls.push('notify'),
       [flag]: true,
     });
+    context.setDailyImportBusy=value=>{
+      if(context.dailyImportBusy!==Boolean(value))context.intakeOperationEpoch=(context.intakeOperationEpoch||0)+1;
+      context.dailyImportBusy=Boolean(value);
+    };
     const importFile = vm.runInContext('({' + picker + '}).importFile', context);
     const file = { name: 'synthetic.csv', arrayBuffer: async () => calls.push('read') };
     await assert.rejects(importFile(file), /Workspace operation is in progress/);

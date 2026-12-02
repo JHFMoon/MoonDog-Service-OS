@@ -26,7 +26,15 @@ function harness({pauseAt="",permissionState="granted",watchError=null}={}){
     disable(){this.canWrite=false;}
   };
   const state={dailyImportBusy:false,appointmentImportBusy:false,
-    workspaceConnectionBusy:false,postConnectionScanBusy:false,watchEnabled:true};
+    workspaceConnectionBusy:false,postConnectionScanBusy:false,watchEnabled:true,intakeOperationEpoch:0};
+  for(const key of ["dailyImportBusy","appointmentImportBusy"]){
+    let value=state[key];
+    Object.defineProperty(state,key,{get:()=>value,set:next=>{
+      next=Boolean(next);
+      if(value!==next)state.intakeOperationEpoch++;
+      value=next;
+    }});
+  }
   const counters={imports:0,writes:0,stops:0,reads:0,permissionChecks:0,renders:0};
   let enter,release;
   const entered=new Promise(resolve=>{enter=resolve;});
@@ -41,6 +49,7 @@ function harness({pauseAt="",permissionState="granted",watchError=null}={}){
     get postConnectionScanBusy(){return state.postConnectionScanBusy;},
     get dailyImportBusy(){return state.dailyImportBusy;},
     get appointmentImportBusy(){return state.appointmentImportBusy;},
+    get intakeOperationEpoch(){return state.intakeOperationEpoch;},
     folderWatchEnabled:()=>state.watchEnabled,
     permission:async root=>{
       counters.permissionChecks++;
@@ -148,6 +157,23 @@ test("authority loss and recovery on the same Workspace cannot revive an older i
   assert.equal(h.counters.renders,0,"a stale scan cannot publish completion into the recovered Workspace");
   assert.equal(h.folderWatch.pending.get(candidate.relativePath).confirmations,1,
     "the unconsumed stability observation remains available for a fresh scan");
+  assert.equal(h.folderWatch.busy,false);
+});
+
+test("a completed foreground import invalidates an inbox scan that began before it",async()=>{
+  const h=harness({pauseAt:"enumeration"});
+  const scan=h.scan();
+  await h.entered;
+  h.state.dailyImportBusy=true;
+  h.state.dailyImportBusy=false;
+  h.release();
+  await scan;
+  assert.equal(h.state.dailyImportBusy,false,"the foreground import has completed");
+  assert.equal(h.counters.imports,0,"the earlier scan cannot resume merely because its boolean gate is clear again");
+  assert.equal(h.counters.writes,0,"the stale scan cannot advance the durable intake ledger");
+  assert.equal(h.counters.renders,0,"the stale scan cannot render completion");
+  assert.equal(h.folderWatch.pending.get(candidate.relativePath).confirmations,1,
+    "fresh intake must obtain a new stability observation");
   assert.equal(h.folderWatch.busy,false);
 });
 
