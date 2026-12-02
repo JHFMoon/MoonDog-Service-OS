@@ -6885,7 +6885,10 @@ function ensureUnifiedMeetingShell() { const view = document.querySelector("#vie
     const warnings = [];
     try {
       const source = model.state.source || {};
+      const sourceSha256 = typeof source.sha256 === "string" && /^[a-f0-9]{64}$/i.test(source.sha256)
+        ? source.sha256.toLowerCase() : "";
       const sourceLineage = {
+        ...(sourceSha256 ? { sha256: sourceSha256 } : {}),
         sourceFile: typeof source.fileName === "string" ? source.fileName : "",
         reportDate: typeof source.reportDate === "string" ? source.reportDate : "",
         importedAt: typeof source.importedAt === "string" ? source.importedAt : "",
