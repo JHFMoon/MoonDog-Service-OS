@@ -381,6 +381,41 @@ test("overlapping Appointment Activity exports keep one daily projection per dat
     "row-level customer-like fields are never retained");
 });
 
+test("equivalent Appointment Activity reimports ignore parser revision but preserve same-period conflicts",async()=>{
+  const rows=[
+    row("9001","2026-10-20","2026-10-20","SERVICE_REMINDER"),
+    row("1002","2026-10-20","2026-10-20","SERVICE_REMINDER")
+  ];
+  const f=fixture(rows);
+  await f.import(false,"synthetic-appointments-original.xlsx");
+
+  const parse=f.ctx.parseAppointmentActivityWorkbook;
+  f.ctx.parseAppointmentActivityWorkbook=(...args)=>{
+    const snapshot=parse(...args);
+    snapshot.validation.parser="appointment-activity-v4-daily-scope";
+    return snapshot;
+  };
+  f.setLastModified(Date.UTC(2026,9,21));
+  f.ctx.stamp=()=>"20261021-120000";
+  await f.import(false,"synthetic-appointments-equivalent-refresh.xlsx");
+
+  const afterEquivalent=JSON.parse(JSON.stringify(f.durable().appointmentActivity));
+  assert.equal(afterEquivalent.snapshots["2026-10-20"].sourceFile,"synthetic-appointments-equivalent-refresh.xlsx");
+  assert.equal(afterEquivalent.snapshots["2026-10-20"].validation.parser,"appointment-activity-v4-daily-scope");
+  assert.equal(f.history().length,2,"both verified imports remain auditable");
+
+  f.setRows([
+    row("9001","2026-10-20","2026-10-20","REPAIR_BOOKING"),
+    row("1002","2026-10-20","2026-10-20","SERVICE_REMINDER")
+  ]);
+  await assert.rejects(f.import(false,"synthetic-appointments-conflict.xlsx"),
+    /Conflicting appointment-activity report for period 2026-10-20 is already saved/);
+  assert.deepEqual(JSON.parse(JSON.stringify(f.durable().appointmentActivity)),afterEquivalent,
+    "changed same-period values must not replace the verified report");
+  assert.equal(f.history().length,2,"a rejected conflict must not append success history");
+  assert.deepEqual(f.removed(),[],"the conflicting synthetic source remains available for review");
+});
+
 
 test("verified Appointment Activity period and aggregate remain aligned in the Home source card after verified backup and Workspace hydration",async()=>{
   const f=fixture([
