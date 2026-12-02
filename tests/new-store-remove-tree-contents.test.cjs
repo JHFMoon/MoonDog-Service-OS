@@ -20,8 +20,9 @@ function missing() {
 
 test("recursive cleanup is idempotent when an enumerated file disappears before removal", async () => {
   const file = { kind: "file" };
+  let enumerations = 0;
   const root = {
-    async *entries() { yield ["vanished.json", file]; },
+    async *entries() { if (enumerations++ === 0) yield ["vanished.json", file]; },
     async removeEntry() { throw missing(); }
   };
 
@@ -30,12 +31,39 @@ test("recursive cleanup is idempotent when an enumerated file disappears before 
 
 test("recursive cleanup is idempotent when an enumerated directory disappears", async () => {
   const child = { kind: "directory", async *entries() { throw missing(); } };
+  let enumerations = 0;
   const root = {
-    async *entries() { yield ["vanished", child]; },
-    async removeEntry() { throw missing(); }
+    async *entries() { if (enumerations++ === 0) yield ["vanished", child]; },
+    async removeEntry() { assert.fail("cleanup must not remove a replacement by name"); }
   };
 
   await assert.doesNotReject(context.removeTreeContents(root));
+});
+
+test("recursive cleanup preserves a same-name directory replacement after NotFound", async () => {
+  const original = { kind: "directory", async *entries() { throw missing(); } };
+  const replacement = { kind: "directory", async *entries() {} };
+  let enumerations = 0;
+  let attemptedDelete = false;
+  const root = {
+    async *entries() {
+      yield ["same-name", enumerations++ === 0 ? original : replacement];
+    },
+    async removeEntry() { attemptedDelete = true; }
+  };
+
+  await assert.rejects(context.removeTreeContents(root), { name: "NotFoundError" });
+  assert.equal(attemptedDelete, false, "a replacement directory is never deleted using a stale handle");
+});
+
+test("recursive cleanup does not treat NotFound as success while the named file remains", async () => {
+  const file = { kind: "file" };
+  const root = {
+    async *entries() { yield ["still-present.json", file]; },
+    async removeEntry() { throw missing(); }
+  };
+
+  await assert.rejects(context.removeTreeContents(root), { name: "NotFoundError" });
 });
 
 test("recursive cleanup propagates denied directory removal instead of claiming success", async () => {

@@ -8914,16 +8914,27 @@ function ensureUnifiedMeetingShell() { const view = document.querySelector("#vie
   function freshProductState(){return{"data/current-state.json":{schemaVersion:1,appVersion:VERSION,updatedAt:null,source:null,records:[],closedRecords:[]},"data/settings.json":freshProductSettings(),"data/appointments.json":{schemaVersion:1,updatedAt:null,days:{}},"data/advisor-performance.json":{schemaVersion:1,updatedAt:null,snapshots:{}},"data/assign-next.json":{schemaVersion:3,updatedAt:null,days:{},currentOpenRo:null},"data/auto-import.json":{schemaVersion:1,initializedAt:null,updatedAt:null,seen:{}},"data/operational-metrics.json":{schemaVersion:1,updatedAt:null,nextAppointments:{snapshots:{}},vir:{snapshots:{}},menu:{snapshots:{}},csi:{surveys:{},imports:[]},monthlySummaries:{},sor:{snapshots:{}},appointmentActivity:{snapshots:{}},efficiency:{snapshots:{}},mediaAsr:{snapshots:{}},openRoSummary:{snapshots:{}}},"data/meeting-cycle.json":{schemaVersion:1,cycleStart:"",resetAt:"",capturedAt:"",metrics:{}}};}
   async function walkFiles(handle,prefix=""){const result=[];for await(const[name,child]of handle.entries()){const relative=prefix?`${prefix}/${name}`:name;if(child.kind==="file")result.push({path:relative,bytes:new Uint8Array(await(await child.getFile()).arrayBuffer())});else result.push(...await walkFiles(child,relative));}return result;}
   async function removeTreeContents(handle,predicate=()=>true,prefix=""){
+    const entryIsAbsent=async name=>{
+      for await(const [currentName] of handle.entries())if(currentName===name)return false;
+      return true;
+    };
     for await(const[name,child]of handle.entries()){
       const relative=prefix?`${prefix}/${name}`:name;
       if(child.kind==="directory"){
         try{await removeTreeContents(child,predicate,relative);}
-        catch(error){if(error?.name!=="NotFoundError")throw error;}
+        catch(error){
+          if(error?.name!=="NotFoundError"||!(await entryIsAbsent(name)))throw error;
+          continue;
+        }
         if(predicate(relative,true))try{await handle.removeEntry(name,{recursive:true});}
-        catch(error){if(error?.name!=="NotFoundError")throw error;}
+        catch(error){
+          if(error?.name!=="NotFoundError"||!(await entryIsAbsent(name)))throw error;
+        }
       }else if(predicate(relative,false)){
         try{await handle.removeEntry(name);}
-        catch(error){if(error?.name!=="NotFoundError")throw error;}
+        catch(error){
+          if(error?.name!=="NotFoundError"||!(await entryIsAbsent(name)))throw error;
+        }
       }
     }
   }
