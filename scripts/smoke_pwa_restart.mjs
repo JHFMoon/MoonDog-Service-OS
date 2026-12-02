@@ -260,7 +260,9 @@ try{
  await page.waitForFunction(()=>document.querySelector('#folderWatchStatus')?.textContent.startsWith('REPORT INBOX WATCHING'));
  await settledSnapshot(page);
  if(process.env.PWA_SAPR==='1'){
-  const requirementText=await page.locator('body').innerText();
+  await page.getByRole('button',{name:'Home',exact:true}).click();
+  await page.locator('#view-home.active').waitFor({state:'visible',timeout:30000});
+  const requirementText=await page.locator('#view-home').innerText();
   const saprPeriod=requiredSaprPeriod(requirementText);
   saprReportEndDate=saprPeriod.endDate;
   await page.getByRole('button',{name:'Open Store settings',exact:true}).click();
