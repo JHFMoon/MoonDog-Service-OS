@@ -112,6 +112,13 @@ test("Menu Sales import keeps its verified release period attached to Meeting ev
   assert.equal(saved.periodStart, "2026-10-12");
   assert.equal(saved.periodEnd, "2026-10-18");
   assert.deepEqual(h.history.map(item => item.type), ["menu-sales-import"]);
+  assert.equal(h.history[0].message, "Saved Menu Sales report for release week 2026-10-12");
+  assert.deepEqual(JSON.parse(JSON.stringify(h.history[0].details)), {
+    fileName: "synthetic-menu-sales.xlsx",
+    periodStart: "2026-10-12",
+    periodEnd: "2026-10-18",
+    advisors: 1
+  }, "durable import history must retain the exact synthetic source and reporting period");
   assert.deepEqual(h.events, ["write", "readback", "history", "render"]);
   h.model.operationalMetrics = structuredClone(h.persisted());
   assert.notEqual(h.model.operationalMetrics, h.persisted(),
