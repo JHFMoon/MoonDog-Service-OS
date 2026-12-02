@@ -1,7 +1,7 @@
 "use strict";
 
-// #59-04 conflict checks and #59-01 source-lineage coverage for the Efficiency
-// family. All report values and labels are synthetic fixtures.
+// #59-04 conflict checks and #59-01 source-lineage coverage for Efficiency and
+// Media ASR. All report values and labels are synthetic fixtures.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
@@ -138,9 +138,33 @@ const equivalentMedia = {
   sourceScope: "advisor"
 };
 
-function mediaFixture(candidate) {
+const savedMediaTech = {
+  periodStart: "2026-10-01",
+  periodEnd: "2026-10-21",
+  sourceScope: "technician",
+  sourceFile: "synthetic-media-asr-technician.xlsx",
+  importedAt: "2026-10-21T18:00:00.000Z",
+  sourceModifiedAt: "2026-10-21T00:00:00.000Z",
+  coverageDate: "2026-10-21",
+  storeCode: "9001",
+  technicians: [{ id: "SYN-T01", number: "SYN-T01", name: "Synthetic Technician T01", mediaCreated: 3 }],
+  validation: { parser: "synthetic-media-asr-tech-v1" }
+};
+const equivalentMediaTech = {
+  ...savedMediaTech,
+  sourceFile: "synthetic-media-asr-technician (1).xlsx",
+  importedAt: "2026-10-22T18:00:00.000Z",
+  sourceModifiedAt: "2026-10-22T00:00:00.000Z",
+  coverageDate: "2026-10-22",
+  technicians: [{ ...savedMediaTech.technicians[0] }]
+};
+
+function mediaFixture(candidate, role = "advisor") {
+  const family = role === "advisor" ? "mediaAsr" : "mediaAsrTech";
+  const prior = role === "advisor" ? savedMedia : savedMediaTech;
+  const snapshotKey = "2026-10-21";
   const model = { settings: { advisors: { SYN01: { name: "Configured Synthetic Label" } } },
-    operationalMetrics: { mediaAsr: { snapshots: { "2026-10-21": structuredClone(savedMedia) } } } };
+    operationalMetrics: { [family]: { snapshots: { [snapshotKey]: structuredClone(prior) } } } };
   let durable = structuredClone(model.operationalMetrics);
   const parsed = structuredClone(candidate);
   const events = [];
@@ -152,16 +176,19 @@ function mediaFixture(candidate) {
     localDateKey: () => "2026-10-23",
     text: value => String(value ?? ""),
     freshness,
+    validCoverageDate: value => freshness.validDateKey(value) ? value : "",
     sourceExpectation: () => "recommended",
     businessTimeZone: () => "UTC",
     lastDayOfMonth: freshness.lastDayOfMonth,
     advisorDisplayName: id => "Synthetic Advisor " + id,
+    technicianDirectory: () => ({ "SYN-T01": { displayName: "Synthetic Technician T01" } }),
+    learnTechnicians: () => {},
     sourceFileHandle: async () => ({ getFile: async () => ({ lastModified: Date.UTC(2026, 9, 22) }) }),
     parseSorWorkbook: () => { throw new Error("Unexpected SOR parse"); },
     parseAppointmentActivityWorkbook: () => { throw new Error("Unexpected appointment parse"); },
     parseEfficiencyWorkbook: () => { throw new Error("Unexpected Efficiency parse"); },
-    parseMediaAsrAdvisorWorkbook: () => structuredClone(parsed),
-    parseMediaAsrTechWorkbook: () => { throw new Error("Unexpected technician parse"); },
+    parseMediaAsrAdvisorWorkbook: () => role === "advisor" ? structuredClone(parsed) : (() => { throw new Error("Unexpected advisor parse"); })(),
+    parseMediaAsrTechWorkbook: () => role === "technician" ? structuredClone(parsed) : (() => { throw new Error("Unexpected technician parse"); })(),
     parseOpenRoSummaryWorkbook: () => { throw new Error("Unexpected Open RO summary parse"); },
     workbookGrid: () => ({ rows: [] }),
     dailyEvidenceDate: () => "2026-10-21",
@@ -181,7 +208,8 @@ function mediaFixture(candidate) {
   return {
     model, events, removed, context, durable: () => durable,
     trendPoints: (measure, role, id, today) => context.mediaAsrTrendPoints(measure, role, id, today),
-    run: (name = "synthetic-media-asr (1).xlsx") => context.importManagerSource(name, "media-asr", [], true)
+    run: (name = role === "advisor" ? "synthetic-media-asr (1).xlsx" : "synthetic-media-asr-technician (1).xlsx") =>
+      context.importManagerSource(name, role === "advisor" ? "media-asr" : "media-asr-tech", [], true)
   };
 }
 
@@ -251,6 +279,37 @@ test("verified Media ASR import projects the same report date, source and adviso
 });
 
 
+
+test("verified Media ASR technician import projects source and report period into Performance trends", async () => {
+  const f = mediaFixture(equivalentMediaTech, "technician");
+  await f.run();
+  const saved = f.durable().mediaAsrTech.snapshots["2026-10-21"];
+  assert.equal(saved.sourceFile, "synthetic-media-asr-technician (1).xlsx");
+  assert.equal(saved.periodStart, "2026-10-01");
+  assert.equal(saved.periodEnd, "2026-10-21");
+  const sourceHealth = f.context.sourceFreshness("mediaAsrTech", {
+    item: saved, today: "2026-10-23", purpose: "historical", targetStart: "2026-10-21", targetEnd: "2026-10-21"
+  });
+  assert.equal(sourceHealth.safeForPurpose, true, JSON.stringify(sourceHealth));
+
+  const measure = { family: "mediaAsrTech", key: "mediaCreated", unit: "count", roles: ["technician"] };
+  const points = f.trendPoints(measure, "technician", "SYN-T01", "2026-10-23");
+  assert.equal(points.length, 1, "one verified technician report produces one dated trend point");
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(points[0])), {
+    date: "2026-10-21",
+    value: 3,
+    source: "Media ASR — Technician",
+    sourceFile: "synthetic-media-asr-technician (1).xlsx",
+    entity: "Synthetic Technician T01",
+    periodStart: "2026-10-01",
+    periodEnd: "2026-10-21",
+    periodVerified: true,
+    benchmark: null,
+    bic: null
+  });
+  assert.deepEqual(f.events, ["write", "readback", "history", "delete"],
+    "technician trend lineage is displayed only after verified durable import");
+});
 
 test("Manager Home carries the verified Efficiency report period with its displayed source values", () => {
   const start = app.indexOf("  function latestFamily(");
