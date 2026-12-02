@@ -8,6 +8,8 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from contextlib import redirect_stderr
+from io import StringIO
 from pathlib import Path
 from unittest.mock import patch
 
@@ -43,6 +45,22 @@ class IdentityControlTests(unittest.TestCase):
         self.assertFalse(verify_repo_write.no_reply_matches_login("12345+JHFMoon@users.noreply.github.com", "OtherAccount"))
         synthetic_external_email = "person" + "@" + "example.invalid"
         self.assertFalse(verify_repo_write.no_reply_matches_login(synthetic_external_email, "JHFMoon"))
+
+    def test_commit_message_and_push_entrypoints_fail_closed_before_scanning(self) -> None:
+        with (
+            patch.object(verify_repo_write, "check_current_identity", return_value=(False, "identity check failed")),
+            patch.object(verify_repo_write, "staged_paths") as staged_paths,
+            patch.object(verify_repo_write, "run_public_delta_scan") as public_scan,
+            patch.object(verify_repo_write, "inspect_push_updates") as push_inspection,
+            redirect_stderr(StringIO()),
+        ):
+            self.assertEqual(verify_repo_write.run_commit_check(), 1)
+            self.assertEqual(verify_repo_write.run_commit_message_check("synthetic-message.txt"), 1)
+            self.assertEqual(verify_repo_write.run_push_check(""), 1)
+
+        staged_paths.assert_not_called()
+        public_scan.assert_not_called()
+        push_inspection.assert_not_called()
 
 
 class HookInstallationTests(unittest.TestCase):
