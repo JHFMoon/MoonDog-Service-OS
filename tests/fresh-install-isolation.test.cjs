@@ -176,6 +176,45 @@ test("Fresh deletes every synthetic store-B Workspace item, restores clean setup
   assert.equal(JSON.parse(await get(h.storeB,prefix+"data/current-state.json")).appVersion,
     VERIFIED_INSTALL.version);
 });
+test("Fresh completes when a selected Workspace entry disappears during cleanup",async()=>{
+  const h=await harness();
+  const original=h.wsB.removeEntry;
+  let disappeared=false;
+  h.wsB.removeEntry=async(name,options)=>{
+    if(name==="backups"&&!disappeared){
+      disappeared=true;
+      await original(name,options);
+      throw missing();
+    }
+    return original(name,options);
+  };
+
+  const result=await h.reset();
+
+  assert.equal(disappeared,true,"the synthetic directory removal reports a race after deleting the entry");
+  assert.equal(result.status,"fresh","a missing path is accepted only if final Workspace validation succeeds");
+  assert.equal(await get(h.storeA,prefix+"backups/internal.zip"),"synthetic-private-backup");
+  assert.equal(JSON.parse(await get(h.storeB,prefix+"data/settings.json")).store.name,"");
+  await assert.rejects((await h.storeB.getDirectoryHandle("System Files")).getFileHandle("MOONDOG_FRESH_RESET_PENDING.json"),
+    error=>error.name==="NotFoundError");
+});
+
+test("Fresh keeps its recovery hold when NotFound is reported but the Workspace entry remains",async()=>{
+  const h=await harness();
+  const original=h.wsB.removeEntry;
+  h.wsB.removeEntry=async(name,options)=>{
+    if(name==="backups")throw missing();
+    return original(name,options);
+  };
+
+  await assert.rejects(h.reset(),/could not verify removal of a Workspace entry/);
+
+  assert.equal(await get(h.storeA,prefix+"backups/internal.zip"),"synthetic-private-backup");
+  assert.equal(await get(h.storeB,prefix+"backups/internal.zip"),"synthetic-private-backup");
+  assert.match(await get(h.storeB,"System Files/MOONDOG_FRESH_RESET_PENDING.json"),/"status":"incomplete"/);
+  assert.equal(h.events.includes("navigate:setup"),false);
+});
+
 test("identical folder name does not authorize deletion of a different store",async()=>{
   const h=await harness();
   await assert.rejects(h.reset({selectedRoot:h.storeA}),/cannot verify the selected installation/);

@@ -9183,7 +9183,13 @@ function ensureUnifiedMeetingShell() { const view = document.querySelector("#vie
             model.root!==activeWorkspace||!writeAuthority.canWrite)
           throw new Error("The installation identity or write authority changed during deletion.");
         mutated=true;
-        await workspace.removeEntry(name,{recursive:true});
+        try{await workspace.removeEntry(name,{recursive:true});}
+        catch(error){
+          if(error?.name!=="NotFoundError")throw error;
+          for await(const [remainingName] of workspace.entries())
+            if(remainingName===name)
+              throw new Error("Fresh Installation could not verify removal of a Workspace entry.");
+        }
         onProgress({phase:"fresh",percent:null,label:"Removing selected store data",
           detail:"Deleting selected Workspace entries; keep this window open"});
       }
