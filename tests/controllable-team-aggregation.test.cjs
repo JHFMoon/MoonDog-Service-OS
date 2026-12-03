@@ -24,6 +24,8 @@ const calculate = metrics => context.calculate(metrics);
 
 const met = { actual: 90, brandAverage: 80, bic: 90 };
 
+const syntheticObservationCount = () => ['synthetic-media-observation'].length;
+
 test("all known controllables produce the shared complete aggregate", () => {
   const result = calculate({ labor: met, menu: { actual: 60, brandAverage: 40, bic: 60 } });
   assert.equal(result.className, "goal");
@@ -80,7 +82,7 @@ test("a malformed null metric cannot crash shared Meeting and TV aggregation", (
 test("Meeting baseline and TV scoreboard share incomplete controllable status", () => {
   const snapshot = {
     periodStart: "2026-09-01",
-    store: { mediaViewed: 93 },
+    store: { mediaViewed: syntheticObservationCount() },
     controllables: { store: {
       labor: met,
       menu: { actual: null, brandAverage: 40, bic: 60 }
