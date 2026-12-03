@@ -114,3 +114,30 @@ test("Workspace-capable browsers fail closed when Web Locks are unavailable",asy
     else delete globalThis.navigator;
   }
 });
+
+test("Workspace lock denial explains that no write began",async()=>{
+  const path="data/current-state.json";
+  const previous=Object.getOwnPropertyDescriptor(globalThis,"navigator");
+  const operations=[];
+  Object.defineProperty(globalThis,"navigator",{configurable:true,value:{
+    storage:{getDirectory:async()=>({})},
+    locks:{request:async()=>{throw Object.assign(Error("opaque browser lock denial"),{name:"NotAllowedError"});}}
+  }});
+  const io={
+    async read(){operations.push("read");return new TextEncoder().encode("{}");},
+    async beginMutation(){operations.push("beginMutation");return{expected:1};},
+    async rawWrite(){operations.push("rawWrite");},
+    async completeMutation(){operations.push("completeMutation");},
+    async remove(){operations.push("remove");}
+  };
+  try{
+    await assert.rejects(
+      safeWrite(io,path,new TextEncoder().encode("{}")),
+      /could not acquire the safe Workspace write lock.*no Workspace data was changed/i,
+    );
+    assert.deepEqual(operations,[],"a denied lock must stop before reading or mutating Workspace data");
+  }finally{
+    if(previous)Object.defineProperty(globalThis,"navigator",previous);
+    else delete globalThis.navigator;
+  }
+});

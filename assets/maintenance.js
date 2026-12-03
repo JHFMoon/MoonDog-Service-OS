@@ -42,9 +42,19 @@ async function safeWrite(io,path,bytes,options={}){
   }
  });map.set(path,job);try{return await job}finally{if(map.get(path)===job)map.delete(path);}
  };
- return typeof crossContextLocks?.request==='function'
-  ?crossContextLocks.request(WRITE_LOCK_NAME,{mode:'exclusive'},write)
-  :write();
+ if(typeof crossContextLocks?.request!=='function')return write();
+ let callbackEntered=false;
+ try{
+  return await crossContextLocks.request(WRITE_LOCK_NAME,{mode:'exclusive'},()=>{
+   callbackEntered=true;
+   return write();
+  });
+ }catch(error){
+  if(callbackEntered)throw error;
+  const failure=Error('The browser could not acquire the safe Workspace write lock. No Workspace data was changed. Reload and retry in a supported browser.');
+  failure.cause=error;
+  throw failure;
+ }
 }
 function family(path){const n=path.split('/').at(-1);if(/^MoonDog Full Backup - .*\.zip$/i.test(n))return 'manager-full';if(/^MoonDog Restore Safety - .*\.zip$/i.test(n))return 'restore-safety';if(!/^\d{4}-\d{2}-\d{2}/.test(n)||!n.endsWith('.json'))return null;const label=n.replace(/^\d{4}-\d{2}-\d{2}(?:T[\d:-]+Z)?-/,'').replace(/\.json$/,'');if(/^Updated-RO-\d+$/i.test(label))return 'ro-update';if(/^(before-|appointments-before-|advisor-performance-before-|meeting-cycle-)/.test(label))return label.replace(/\d{4}-\d{2}-\d{2}/g,'date');return null;}
 function policy(files,ctx){
