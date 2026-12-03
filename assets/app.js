@@ -1138,15 +1138,15 @@
          evidence.loaded&&['current','stale','historical-valid'].includes(evidence.status)&&
          model.operationalMetrics?.csi?.lastSuccessfulRefreshDate===todayKey&&
          (model.operationalMetrics.csi.imports||[]).length){
-        out[key]={key,label:'CSI',state:'RECEIVED',actionable:false,actions:[],
+        out[key]={key,label:'CSI',state:'RECEIVED',actionable:false,actions:[],sourceEvidence:evidence,
           reason:'CSI import saved today; reporting scope not independently verified.'};
         continue;
       }
-      out[key]=freshness.evaluateReportNeed({key,today:todayKey,evidence,expectation:sourceExpectation(key),
+      out[key]={...freshness.evaluateReportNeed({key,today:todayKey,evidence,expectation:sourceExpectation(key),
         missingDates:audit[key]?.missingDates||[],observationDate:dailyEvidenceDate(key,item),
         currentSnapshot:key==='openRo'&&Boolean(activeWorkloadSnapshot(todayKey)),
         arrivalPlanning:key==='appointments'&&(review==='arrivals'||(parts?.hour??0)<13),
-        activeFeature,soonFeature,legacyUnsafe,cumulativeStart:validCoverageDate(model.settings.csiPeriodStart)});
+        activeFeature,soonFeature,legacyUnsafe,cumulativeStart:validCoverageDate(model.settings.csiPeriodStart)}),sourceEvidence:evidence};
       // Monday Menu Sales is expected, but without verified publication
       // evidence the dashboard cannot claim the release is already overdue.
       if(key==='menu'&&freshness.dayOfWeek(todayKey)===1&&
@@ -6564,15 +6564,20 @@ function ensureUnifiedMeetingShell() { const view = document.querySelector("#vie
     }
     // A short action strip alone cannot communicate the status of every configured source.
     // Show all source evaluations on demand without generating extra report obligations.
-    const reportChecks = reportNeeds(), fullChecks = document.createElement("details"),
-      checksTitle = document.createElement("summary"), checksList = document.createElement("ul");
-    checksTitle.textContent = `Full data health · ${Object.keys(reportChecks).length} source checks`;
-    for (const [key, need] of Object.entries(reportChecks)) {
-      const item = document.createElement("li"), evidence = sourceFreshness(key);
-      item.textContent = `${need.label}: ${need.state} · ${sourceLineageLabel(evidence)} · ${need.reason}${need.actions.length ? " · Next: " + need.actions.join("; ") : ""}`;
-      checksList.append(item);
-    }
-    fullChecks.append(checksTitle, checksList);
+    const fullChecks=document.createElement("details"),checksTitle=document.createElement("summary"),checksList=document.createElement("ul");
+    checksTitle.textContent="Full data health · Open to check sources";
+    fullChecks.addEventListener?.("toggle",()=>{
+      if(!fullChecks.open)return;
+      const reportChecks=reportNeeds();
+      checksTitle.textContent=`Full data health · ${Object.keys(reportChecks).length} source checks`;
+      checksList.replaceChildren();
+      for(const [key,need]of Object.entries(reportChecks)){
+        const item=document.createElement("li"),evidence=need.sourceEvidence;
+        item.textContent=`${need.label}: ${need.state} · ${sourceLineageLabel(evidence)} · ${need.reason}${need.actions.length?" · Next: "+need.actions.join("; "):""}`;
+        checksList.append(item);
+      }
+    });
+    fullChecks.append(checksTitle,checksList);
     ui.moondogNeeds.append(fullChecks);
     renderTrendCoverageSummary(coverageAudit);renderPreviousMonthTotals();
     ui.nextAppointmentsSummary.replaceChildren();
