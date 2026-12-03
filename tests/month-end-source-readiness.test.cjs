@@ -40,7 +40,8 @@ function harness(expectations={}){
 function completeSources(){
   const month="2026-09";
   const period={periodStart:month+"-01",periodEnd:month+"-30"};
-  const performance={...period,saprDaysCompleted:22,saprTotalDays:22,store:{},advisors:{}};
+  const performance={...period,saprDaysCompleted:22,saprTotalDays:22,
+    validation:{saprDaysVerified:true,finalTotalsVerified:true},store:{},advisors:{}};
   const metrics={
     csi:{imports:[{refreshDate:"2026-10-01",scopeStart:month+"-01",scopeEnd:month+"-30",scopeVerified:true}],surveys:{}},
     vir:{snapshots:{synthetic:{...period,observationTimestamp:month+"-30T12:00:00.000Z"}}},
@@ -74,6 +75,62 @@ test("complete synthetic source periods lock with explicit source provenance and
   for(const metric of ["totalGross","cpGross","roCount","cpHoursPerRo","cpElr","vir","menuPresentation","menuPenetration","mediaViewed","nps"]){
     assert.equal(result.store[metric],null,`missing ${metric} remains unknown instead of zero`);
   }
+});
+
+test("locked monthly readiness retains selected source lineage for later correction review",()=>{
+  const {month,metrics,performance}=completeSources(),ctx=harness();
+  const stamp="2026-10-01T09:15:00.000Z";
+  performance.synthetic.sourceFile="synthetic-sapr-september.xlsx";
+  performance.synthetic.importedAt=stamp;
+  performance.synthetic.sourceModifiedAt="2026-10-01T08:45:00.000Z";
+  metrics.vir.snapshots.synthetic.sourceFile="synthetic-vir-september.csv";
+  metrics.vir.snapshots.synthetic.importedAt=stamp;
+  metrics.vir.snapshots.synthetic.sourceModifiedAt="2026-10-01T08:50:00.000Z";
+  metrics.menu.snapshots.synthetic.sourceFile="synthetic-menu-september.xlsx";
+  metrics.menu.snapshots.synthetic.importedAt=stamp;
+  metrics.mediaAsr.snapshots.synthetic.sourceFile="synthetic-media-september.xlsx";
+  metrics.mediaAsr.snapshots.synthetic.importedAt=stamp;
+  Object.assign(metrics.csi.imports[0],{
+    sourceFile:"synthetic-csi-september.csv",importedAt:stamp,
+    metricSnapshotSha256:"a".repeat(64)
+  });
+  const result=ctx.buildSummary(month,performance,metrics);
+  assert.equal(result.status,"locked");
+  assert.equal(result.readiness.sapr.lineage.sourceFile,"synthetic-sapr-september.xlsx");
+  assert.equal(result.readiness.sapr.lineage.sourceModifiedAt,"2026-10-01T08:45:00.000Z");
+  assert.equal(result.readiness.vir.lineage.sourceFile,"synthetic-vir-september.csv");
+  assert.equal(result.readiness.menu.lineage.sourceFile,"synthetic-menu-september.xlsx");
+  assert.equal(result.readiness.mediaAsr.lineage.sourceFile,"synthetic-media-september.xlsx");
+  assert.equal(result.readiness.csi.lineage.sourceFile,"synthetic-csi-september.csv");
+  assert.equal(result.readiness.csi.lineage.contentSha256,"a".repeat(64));
+  for(const source of Object.values(result.readiness)){
+    assert.equal("store" in source.lineage,false,"month-end provenance must not copy operational rows");
+    assert.equal("advisors" in source.lineage,false,"month-end provenance must not copy advisor records");
+  }
+});
+
+test("month-end SAPR cannot lock without verified working-day and final-total authority",()=>{
+  for(const validation of [undefined,{saprDaysVerified:true,finalTotalsVerified:false},{saprDaysVerified:false,finalTotalsVerified:true}]){
+    const {month,metrics,performance}=completeSources(),ctx=harness();
+    if(validation)performance.synthetic.validation=validation;
+    else delete performance.synthetic.validation;
+    const result=ctx.buildSummary(month,performance,metrics);
+    assert.equal(result.status,"pending-finalization");
+    assert.equal(result.readiness.sources.sapr.state,"pending");
+    assert.equal(result.readiness.sources.sapr.status,"unverified-snapshot");
+    assert.equal("store" in result,false,"unverified SAPR totals must not become historical locked values");
+  }
+});
+
+test("month-end SAPR rejects an impossible period end even with verified totals",()=>{
+  const {month,metrics,performance}=completeSources(),ctx=harness();
+  performance.synthetic.periodEnd="2026-09-99";
+  const result=ctx.buildSummary(month,performance,metrics);
+  assert.equal(result.status,"pending-finalization");
+  assert.equal(result.readiness.sources.sapr.state,"pending");
+  assert.equal(result.readiness.sources.sapr.status,"invalid");
+  assert.deepEqual(Object.entries(result.readiness.sources).filter(([,source])=>source.state==="pending").map(([key])=>key),["sapr"]);
+  assert.equal("store" in result,false,"an impossible report end must not become a locked historical value");
 });
 
 test("a malformed explicit historical source start cannot finalize the month",()=>{
@@ -203,6 +260,17 @@ test("conflicting duplicate monthly snapshots across source families cannot sile
     assert.ok(Array.from(result.needed).includes(source),source+" conflict remains actionable");
     assert.equal("store" in result,false,source+" conflicting data cannot produce final totals");
   }
+});
+
+test("an incomplete same-period SAPR snapshot cannot be ignored beside a verified complete snapshot",()=>{
+  const {month,metrics,performance}=completeSources(),ctx=harness();
+  performance.incomplete={...performance.synthetic,saprDaysCompleted:20,store:{totalGross:1200}};
+  performance.synthetic.store={totalGross:1400};
+  const result=ctx.buildSummary(month,performance,metrics);
+  assert.equal(result.status,"pending-finalization");
+  assert.equal(result.readiness.sources.sapr.status,"conflict");
+  assert.ok(Array.from(result.needed).includes("sapr"));
+  assert.equal("store" in result,false,"a complete snapshot cannot conceal contradictory same-period SAPR evidence");
 });
 
 test("equivalent duplicate monthly snapshots remain idempotent across source families",()=>{

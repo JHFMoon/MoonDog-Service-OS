@@ -1189,13 +1189,27 @@
   function monthFinalOperatingDate(month){return freshness.finalOperatingDay(month);}
   function monthEndSourceReadiness(month,metrics=model.operationalMetrics,performanceSnapshots=model.performance?.snapshots||{}){
     const monthEnd=lastDayOfMonth(month),operatingEnd=monthFinalOperatingDate(month);
+    const safeLineageText=value=>typeof value==="string"?value.trim():"";
+    // Preserve import provenance for locked corrections only after freshness has accepted the source; never copy operational rows into this audit metadata.
+    const sourceLineage=item=>{
+      const contentSha256=[item?.metricSnapshotSha256,item?.contentSha256,item?.sha256].map(safeLineageText).find(value=>/^[a-f0-9]{64}$/i.test(value))||"";
+      return{
+        sourceFile:safeLineageText(item?.sourceFile||item?.fileName),
+        reportPeriodStart:safeLineageText(item?.periodStart||item?.scopeStart),
+        reportPeriodEnd:safeLineageText(item?.periodEnd||item?.scopeEnd),
+        sourceModifiedAt:safeLineageText(item?.sourceModifiedAt||item?.sourceTimestamp),
+        importedAt:safeLineageText(item?.importedAt),
+        format:safeLineageText(item?.format||item?.sourceFormat),
+        contentSha256
+      };
+    };
     const state=(key,item,periodEnd,conflict=false)=>{
       const expectation=sourceExpectation(key);
       if(expectation==="not-used")return{state:"not-used",status:"not-used"};
       if(expectation==="temporarily-unavailable")return{state:"pending",status:"temporarily-unavailable",detail:"Historical source still required before finalization"};
       if(conflict)return{state:"pending",status:"conflict",detail:"Conflicting validated source snapshots for the same reporting period"};
       const evidence=freshness.evaluateSource({key,exists:Boolean(item),purpose:"historical",targetStart:`${month}-01`,targetEnd:operatingEnd,periodStart:item?.periodStart||periodEnd,periodEnd:periodEnd||item?.periodEnd,sourceTimestamp:item?.importedAt,expectation:"recommended"});
-      return evidence.safeForPurpose?{state:"ready",status:evidence.status,detail:evidence.periodEnd}:{state:"pending",status:evidence.status,detail:evidence.reason};
+      return evidence.safeForPurpose?{state:"ready",status:evidence.status,detail:evidence.periodEnd,lineage:sourceLineage(item)}:{state:"pending",status:evidence.status,detail:evidence.reason};
     };
     const stable=value=>{
       if(Array.isArray(value))return value.map(stable);
@@ -1219,9 +1233,12 @@
       }
       return false;
     };
-    const saprCurrent=item=>item.periodStart===`${month}-01`&&item.periodEnd>=operatingEnd&&Number.isFinite(item.saprDaysCompleted)&&Number.isFinite(item.saprTotalDays)&&item.saprTotalDays>0&&item.saprDaysCompleted===item.saprTotalDays;
-    const saprConflict=samePeriodConflict(performanceSnapshots,saprCurrent);
-    const sapr=saprConflict?null:latestMonthlySnapshot(performanceSnapshots,month,saprCurrent);
+    const saprCandidate=item=>String(item?.periodEnd||"").slice(0,7)===month&&item?.periodStart===`${month}-01`&&item.periodEnd>=operatingEnd;
+    const saprPeriod=item=>saprCandidate(item)&&Number.isFinite(item.saprDaysCompleted)&&Number.isFinite(item.saprTotalDays)&&item.saprTotalDays>0&&item.saprDaysCompleted===item.saprTotalDays;
+    const saprVerified=item=>item.validation?.saprDaysVerified===true&&item.validation?.finalTotalsVerified===true;
+    const saprConflict=samePeriodConflict(performanceSnapshots,saprCandidate);
+    const saprUnverified=Object.values(performanceSnapshots||{}).some(item=>saprCandidate(item)&&(!saprPeriod(item)||!saprVerified(item)));
+    const sapr=saprConflict||saprUnverified?null:latestMonthlySnapshot(performanceSnapshots,month,item=>saprPeriod(item)&&saprVerified(item));
     const virSnapshots=metrics?.vir?.snapshots||{},virPending=metrics?.vir?.pending||{};
     const virCurrent=item=>virObservationDate(item)>=operatingEnd;
     const virConflict=samePeriodConflict([...Object.values(virSnapshots),...Object.values(virPending)],virCurrent);
@@ -1256,7 +1273,9 @@
     const csiImport=csiConflict?null:csiImports.at(-1)||null;
     const csiExpectation=sourceExpectation("csi");
     const sources={
-      sapr:state("sapr",sapr,sapr?.periodEnd,saprConflict),
+      sapr:saprConflict?state("sapr",null,null,true):saprUnverified
+        ?{state:"pending",status:"unverified-snapshot",detail:"Month-end SAPR requires verified working-day and final-total validation"}
+        :state("sapr",sapr,sapr?.periodEnd),
       vir:state("vir",vir,virObservationDate(vir),virConflict),
       menu:state("menu",menu,menu?.periodEnd,menuConflict),
       mediaAsr:state("mediaAsr",media,media?.periodEnd,mediaConflict),
@@ -1314,11 +1333,15 @@
   async function applyMonthEndCorrection(month=priorMonthKey()){
     const candidate=monthEndCorrectionCandidate(month);
     if(!candidate)throw new Error("No verified month-end correction is ready.");
-    if(!window.confirm(`Apply the verified ${month} late month-end correction? The existing locked summary will be backed up first.`))return;
-    const connectedRoot=model.root,originalMetrics=model.operationalMetrics;
-    const original=JSON.stringify(originalMetrics);
+    const connectedRoot=model.root,originalMetrics=model.operationalMetrics,original=JSON.stringify(originalMetrics);
     const authorityCurrent=()=>model.root===connectedRoot&&model.operationalMetrics===originalMetrics&&
       JSON.stringify(model.operationalMetrics)===original;
+    if(!window.confirm(`Apply the verified ${month} late month-end correction? The existing locked summary will be backed up first.`))return;
+    if(!authorityCurrent())throw new Error("Month-end sources changed while confirming correction. Review the updated correction before retrying.");
+    const durableBefore=await readJson(OPERATIONAL_METRICS_PATH,null);
+    if(JSON.stringify(durableBefore)!==original)
+      throw new Error("Month-end Workspace changed while confirming correction. Reconnect and review before retrying.");
+    if(!authorityCurrent())throw new Error("Month-end Workspace changed during correction verification. Reconnect and review before retrying.");
     const backupSnapshot=JSON.parse(original),updated=JSON.parse(original);
     candidate.correctedAt=now();
     candidate.correctionOf=updated.monthlySummaries[month]?.lockedAt||"";
@@ -1332,8 +1355,11 @@
       throw new Error("Month-end correction could not be verified after saving.");
     if(!authorityCurrent())throw new Error("Month-end Workspace changed during durable verification. Reconnect and review before retry.");
     model.operationalMetrics=updated;
-    await addHistory("month-end-correction",`Applied verified late month-end sources for ${month}`,{month,basis:candidate.basis});
+    let historyWriteFailed=false;
+    try{await addHistory("month-end-correction",`Applied verified late month-end sources for ${month}`,{month,basis:candidate.basis});}
+    catch(_error){historyWriteFailed=true;}
     renderAll();
+    if(historyWriteFailed){const error=new Error("Month-end correction was saved and verified, but its history entry could not be confirmed. Review history and the saved correction before retrying.");error.name="HistoryWriteError";throw error;}
   }
   function syncArrivalDate() { const date = localDateKey(); ui.appointmentDate.value = date; ui.currentArrivalDate.textContent = new Date(`${date}T12:00:00Z`).toLocaleDateString(undefined, { timeZone:"UTC",weekday: "long", month: "long", day: "numeric" }); return date; }
   const stamp = () => now().replace(/[:.]/g, "-");

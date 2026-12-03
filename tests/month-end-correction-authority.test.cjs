@@ -14,6 +14,7 @@ function fixture(onWrite = async () => {}, mismatch = false) {
   const original = { monthlySummaries: { [month]: { status: 'locked', lockedAt: 'original' } }, other: { total: 42 } };
   const model = { root: {}, operationalMetrics: original };
   const writes = [];
+  let durable = structuredClone(original);
   let renders = 0;
   const context = vm.createContext({
     model,
@@ -25,10 +26,13 @@ function fixture(onWrite = async () => {}, mismatch = false) {
     writeJson: async (path, value) => {
       writes.push({ path: path.join('/'), value: structuredClone(value) });
       await onWrite(writes.length, model);
+      if (path.join('/') === 'data/operational-metrics.json') durable = structuredClone(value);
     },
-    readJson: async () => mismatch
-      ? { ...writes.at(-1).value, other: { total: 0 } }
-      : writes.at(-1).value,
+    readJson: async () => writes.length === 0
+      ? structuredClone(durable)
+      : mismatch
+        ? { ...writes.at(-1).value, other: { total: 0 } }
+        : structuredClone(durable),
     addHistory: async () => {},
     renderAll: () => { renders++; },
   });
