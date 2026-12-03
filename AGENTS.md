@@ -6,6 +6,7 @@ These rules apply to implementation, review, testing, and release work in this r
 
 - GitHub branches and reviewed pull requests are the durable source of engineering work. Treat the cloud checkout as disposable execution space; keep verified work on an authorized branch and verify the remote head after a push.
 - Reuse the existing checkout. Avoid duplicate clones, worktrees, package caches, and copied release packages. Remove only generated artifacts or caches confirmed to be disposable.
+- Retain historical release packages only as required by the supported updater, integrity-verification, and recovery policy. Do not duplicate them in cloud storage or remove published packages or protected tags as a storage cleanup.
 - Preserve local-only commits, staged changes, branches, release integrity, and recovery evidence. Do not use destructive history operations or discard unrelated work.
 
 ## Data and public surfaces
