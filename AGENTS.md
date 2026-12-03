@@ -1,20 +1,30 @@
-# Repository engineering rules
+# Repository engineering controls
 
-## Source and workspace
+These rules apply to implementation, review, testing, and release work in this repository.
 
-- GitHub branches and reviewed commits are the durable source of engineering work. Treat the cloud filesystem as disposable execution space: commit verified work to a scoped branch and preserve it remotely only after privacy checks pass.
-- Reuse the active checkout and worktrees; create another worktree only when a task needs isolation. Do not create duplicate repository copies. Keep generated packages and dependency caches out of Git and avoid duplicate local package copies. Reclaim only artifacts verified disposable and unused by active work, preserving local commits, staged changes, active branches, and recovery evidence. Retain historical release packages on GitHub.
-- Use one private, verified recovery bundle only when a task needs a history migration. Keep it outside the repository, verify its hash and refs, and do not upload it.
+## Durable work and storage
 
-## Privacy and test data
+- GitHub branches and reviewed commits are the durable source of engineering work. Treat the cloud checkout as disposable execution space; keep verified work on an authorized branch and verify the remote head after a push.
+- Reuse the active checkout and existing worktrees. Create another worktree only when isolation is needed. Avoid duplicate clones, package caches, and copied release packages. Remove only generated artifacts and caches confirmed disposable.
+- Preserve local-only commits, staged changes, active branches, release integrity, and recovery evidence. Retain published historical release packages on GitHub and keep the versions required by updater integrity and recovery policy. Do not rewrite history or discard unrelated work.
+- If a history migration is separately authorized, keep one independently verified recovery bundle outside the repository; verify its hash and refs and do not upload it.
 
-- Use exclusively synthetic operational data in code, fixtures, browser tests, and screenshots. Never read from or copy a dealership Workspace, OneDrive, customer, employee, repair-order, VIN, credential, private personal information, dealership identity, or other real operational data into a public repository surface.
-- Keep private identity information and real operational data out of source files, commit messages, branch names, PR and issue comments, release artifacts, Actions logs, and public issues. Existing `.gitignore` rules and the `Publication Check` current-tree, contextual-history, and strict-history scanners are required safeguards; do not weaken or bypass them.
-- Before every commit and push, install the repository hooks with `python3 scripts/install_git_hooks.py`. The hooks verify the current Git author and committer against the authenticated GitHub account's verified no-reply identity and validate outgoing commit identities and content. Fail closed if identity verification is unavailable; never use a private email or bypass the hooks. They also reject ignored operational-data paths and local tag or branch deletion pushes.
-- If a privacy scan finds existing public history, identify the exact refs and preserve a private recovery copy. Never rewrite `main`, Stable tags, or unrelated refs. Any non-fast-forward ref migration requires explicit approval of its exact expected-head plan and an expected-head lease.
+## Data and public surfaces
 
-## Verification and releases
+- Use exclusively synthetic operational data in code, fixtures, tests, browser sessions, screenshots, and other evidence. Never read from or copy a dealership Workspace, OneDrive, customer, employee, repair order, VIN, credential, private personal information, dealership identity, or other real operational data into a public repository surface.
+- Treat Git content, commit metadata, branch names, CI output, release artifacts, pull requests, issues, and comments as public. Keep private identity and real operational data out of each surface.
+- Preserve `.gitignore` protections and the trusted current-tree, contextual-history, and strict-history scanners. Fix findings without weakening scanners or bypassing their checks.
+- Do not modify actual dealership Workspaces or use their data for tests.
 
-- Use the test commands defined in the repository workflows. Keep synthetic acceptance separate from software acceptance and real-dealership rollout.
-- Preserve packaging, privacy, review, publication, backup, Workspace, and release gates. Merge through the guarded mechanism when eligible; never self-approve or bypass a failed control.
+## Git identity and write controls
+
+- Before every commit and push, use the repository's supported hook installer and verify the current Git author and committer against the authenticated GitHub account's verified no-reply identity. Fail closed if identity verification is unavailable; never use a private email or bypass hooks.
+- Commit hooks scan staged content and commit messages. Push hooks inspect every outgoing commit, changed file version, path, ref name, and public history. They reject ignored operational paths, local tag pushes, and branch deletion pushes.
+- Do not use `--no-verify`, disable scanners, or substitute an unverified identity. If a hook rejects an action, preserve the evidence, correct the cause, or stop at the protected gate.
+
+## Review, release, and recovery
+
+- Preserve protected reviews, packaging, privacy, security, backup, Workspace, and guarded-merge requirements. Do not self-approve or claim publication from local tests.
+- Preserve Workspace contents, store identity, original reports, manual overrides, historical data, and recovery evidence.
+- Record verification against the exact commit head. Distinguish software tests, synthetic pilot evidence, and real-world rollout.
 - Beta publication requires reviewed, verified source and the protected publication path. Do not promote Stable without separate explicit authorization.
