@@ -2811,8 +2811,22 @@
     const originalBytes = JSON.stringify(original);
     const authorityCurrent = () => model.root === connectedRoot && model.operationalMetrics === original &&
       JSON.stringify(original) === originalBytes;
-    const bytes = providedBytes || await (await (await sourceFileHandle(name)).getFile()).arrayBuffer();
-    if (typeof prepareXlsxWorkbook === "function") await prepareXlsxWorkbook(bytes, { type: "array", raw: true, cellDates: true });
+    const sourceHandle = await sourceFileHandle(name);
+    if (!authorityCurrent()) throw new Error("Workspace source data changed during Menu Sales preparation. Reconnect and retry.");
+    const sourceFile = await sourceHandle.getFile();
+    if (!authorityCurrent()) throw new Error("Workspace source data changed during Menu Sales preparation. Reconnect and retry.");
+    const bytes = providedBytes || await sourceFile.arrayBuffer();
+    if (!authorityCurrent()) throw new Error("Workspace source data changed during Menu Sales preparation. Reconnect and retry.");
+    if (typeof prepareXlsxWorkbook === "function") {
+      await prepareXlsxWorkbook(bytes, { type: "array", raw: true, cellDates: true });
+      if (!authorityCurrent()) throw new Error("Workspace source data changed during Menu Sales preparation. Reconnect and retry.");
+    }
+    const currentFile = await sourceHandle.getFile();
+    if (!authorityCurrent()) throw new Error("Workspace source data changed during Menu Sales preparation. Reconnect and retry.");
+    const currentBytes = await currentFile.arrayBuffer();
+    if (!authorityCurrent()) throw new Error("Workspace source data changed during Menu Sales preparation. Reconnect and retry.");
+    if (!sameByteContent(currentBytes, bytes))
+      throw new Error("Menu Sales source changed during import; no snapshot was saved and the source was retained.");
     if (!authorityCurrent()) throw new Error("Workspace source data changed during Menu Sales preparation. Reconnect and retry.");
     const snapshot = parseMenuSalesWorkbook(bytes, name,layoutOverride);
     const priorSnapshot = original.menu.snapshots?.[snapshot.releaseWeek];
@@ -2830,7 +2844,7 @@
       throw new Error("Workspace source data changed during Menu Sales verification. Reconnect and review before retry.");
     model.operationalMetrics = candidate;
     await addHistory("menu-sales-import", `Saved Menu Sales report for release week ${snapshot.releaseWeek}`, { fileName: name, periodStart: snapshot.periodStart, periodEnd: snapshot.periodEnd, advisors: Object.keys(snapshot.advisors).length });
-    if (deleteAfterSuccess) { await removeSourceEntry(name); await addHistory("source-deleted", `Deleted imported Menu Sales source file ${name}`, { fileName: name, compactSnapshotRetained: true }); }
+    if (deleteAfterSuccess) { if (typeof removeSourceEntryWithByteGuard !== "function") throw new Error("Source cleanup is unavailable without byte verification; the original file was retained."); await removeSourceEntryWithByteGuard(name, bytes); await addHistory("source-deleted", `Deleted imported Menu Sales source file ${name}`, { fileName: name, compactSnapshotRetained: true }); }
     renderOverviewIntelligence();
   }
   const CSI_ADVISOR_CODES = {};

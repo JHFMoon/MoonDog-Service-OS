@@ -26,10 +26,18 @@ function fixture(mode = "verified") {
   const model = { root: {}, operationalMetrics: structuredClone(old) };
   const events = [];
   let persisted = null;
+  let sourceBytes = new Uint8Array([1,2]).buffer;
+  const currentSourceBytes = async () => {
+    if (mode === 'stale-root') model.root = {};
+    return sourceBytes;
+  };
+  const sourceFileHandle = async () => ({getFile:async()=>({arrayBuffer:currentSourceBytes})});
   const ctx = {
     model, structuredClone,
     OPERATIONAL_METRICS_PATH: ["data", "operational-metrics.json"],
-    sourceFileHandle: async () => ({ getFile: async () => ({ arrayBuffer: async () => { if (mode === 'stale-root') model.root = {}; return new ArrayBuffer(2); } }) }),
+    sourceFileHandle,
+    sameByteContent:(left,right)=>Buffer.from(left).equals(Buffer.from(right)),
+    prepareXlsxWorkbook:async()=>{if(mode==="replace-source")sourceBytes=new Uint8Array([1,3]).buffer;},
     parseMenuSalesWorkbook: () => structuredClone(snapshot),
     pruneDatedSnapshots: value => value,
     now: () => "2026-10-21T12:00:00Z",
@@ -52,6 +60,10 @@ function fixture(mode = "verified") {
     },
     addHistory: async () => { events.push("history"); },
     removeSourceEntry: async () => { events.push("delete-source"); },
+    removeSourceEntryWithByteGuard: async (_name, expected) => {
+      if (!Buffer.from(await currentSourceBytes()).equals(Buffer.from(expected))) throw Error("synthetic source changed during cleanup");
+      events.push("delete-source");
+    },
     renderOverviewIntelligence: () => { events.push("render"); }
   };
   vm.runInNewContext(comparator + "\n" + importer, ctx);
@@ -101,6 +113,14 @@ test("Menu Sales refuses a changed root before writing or deleting the original"
   const f = fixture("stale-root");
   await assert.rejects(f.run(), /changed during Menu Sales preparation/);
   assert.deepEqual(f.model.operationalMetrics, f.old);
+  assert.deepEqual(f.events, []);
+});
+
+test("Menu Sales rejects a same-size source replacement during workbook preparation", async () => {
+  const f = fixture("replace-source");
+  await assert.rejects(f.run(), /Menu Sales source changed during import/i);
+  assert.deepEqual(f.model.operationalMetrics, f.old);
+  assert.equal(f.saved(), null);
   assert.deepEqual(f.events, []);
 });
 
