@@ -7,6 +7,7 @@ import {join} from 'node:path';
 import {chromium} from 'playwright';
 import {spawn} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
+import {requiredSaprPeriod} from './pwa-synthetic-sapr-period.mjs';
 const secondary=process.env.PWA_SECOND_STORE==='1';
 const STORE_NAME=secondary?'SYNTHETIC Bravo Motors':'SYNTHETIC Alpha Motors';
 const STORE_CODE=secondary?'9002':'9001';
@@ -30,6 +31,7 @@ let nativeManifestId=null;
 let nativeStartUrl=null;
 const advancedRecovery=process.env.PWA_ADVANCED_RECOVERY==='1';
 let saprWorkbookBytes=null;
+let saprReportEndDate=null;
 async function waitForAsyncCondition(page,predicate,arg,{timeout=30000,polling=100}={}){
  const deadline=Date.now()+timeout;
  for(;;){
@@ -85,7 +87,7 @@ const snapshot=async page=>page.evaluate(async()=>{
  }
  await walk(ws);return {pointer:p,files:files.sort(),lifecycle:{recovery:lifecycle.recovery,revision:lifecycle.revision,diagnostics:lifecycle.diagnostics,dailyHistory:Object.fromEntries(Object.entries(lifecycle.dailyHistory).sort())}};
 });
-const readOperational=async page=>page.evaluate(async({requireManualRo,reportDate})=>{
+const readOperational=async page=>page.evaluate(async({requireManualRo,reportEndDate})=>{
  const p=JSON.parse(localStorage.getItem('moondog-pwa-synthetic-preview-pointer-v1'));
  let d=await navigator.storage.getDirectory();
  for(const n of ['MoonDog-PWA-v1','stores',p.storeId,'System Files','Workspace','data'])d=await d.getDirectoryHandle(n);
@@ -97,8 +99,8 @@ const readOperational=async page=>page.evaluate(async({requireManualRo,reportDat
  for await(const [name,h] of history.entries())if(h.kind==='file'&&name.endsWith('.json')&&!name.startsWith('.moondog-txn-')){
   let event;try{event=JSON.parse(await(await h.getFile()).text());}catch(error){throw Error('History event '+name+': '+error);}if(event.type==='performance-import')imports++;
  }
- return {store:settings.store,setup:settings.setup,snapshot:performance.snapshots[reportDate],imports,record:state?.records?.find(row=>row.ro==='900001')||null};
-},{requireManualRo:manualRoReady,reportDate:REPORT_DATE_ISO});
+ return {store:settings.store,setup:settings.setup,snapshot:performance.snapshots[reportEndDate],imports,record:state?.records?.find(row=>row.ro==='900001')||null};
+},{requireManualRo:manualRoReady,reportEndDate:saprReportEndDate});
 function assertOperational(value){
  assert.equal(value.store.name,STORE_NAME);assert.equal(value.store.code,STORE_CODE);
  assert.equal(value.snapshot.store.cpGross,STORE_GROSS);assert.equal(value.snapshot.store.cpRO,5);
@@ -113,7 +115,7 @@ function assertOperational(value){
 async function assertPublishedViews(page){
  await page.getByRole('button',{name:'Home',exact:true}).click();
  await page.locator('#view-home.active').waitFor({state:'visible'});
- assert.equal(await page.evaluate(date=>globalThis.__moondogSettingsModel?.performance?.snapshots[date]?.store?.cpGross,REPORT_DATE_ISO),STORE_GROSS,'Home must use the rehydrated canonical SAPR');
+ assert.equal(await page.evaluate(reportEndDate=>globalThis.__moondogSettingsModel?.performance?.snapshots[reportEndDate]?.store?.cpGross,saprReportEndDate),STORE_GROSS,'Home must use the rehydrated canonical SAPR');
  await page.getByRole('button',{name:/^Advisor meeting$/i}).click();
  await page.locator('#view-meeting.active').waitFor({state:'visible'});
  const meeting=await page.evaluate(()=>{const value=globalThis.__moondogSapr?.latestVerifiedMeetingSnapshot();return value?{gross:value.store.cpGross,days:value.saprDaysCompleted,totalDays:value.saprTotalDays}:null;});
@@ -131,11 +133,11 @@ async function assertPublishedViews(page){
     view.innerText.includes('Month pace: $'+pace);
   },{gross:STORE_GROSS.toLocaleString('en-US'),pace:STORE_PACE.toLocaleString('en-US')},{timeout:15000});
  }catch(error){
-  const evidence=await page.evaluate(date=>({
+  const evidence=await page.evaluate(reportEndDate=>({
    performanceText:(document.querySelector('#view-performance')?.innerText||'').slice(0,800),
-   homeGross:globalThis.__moondogSettingsModel?.performance?.snapshots[date]?.store?.cpGross??null,
+   homeGross:globalThis.__moondogSettingsModel?.performance?.snapshots[reportEndDate]?.store?.cpGross??null,
    meetingGross:globalThis.__moondogSapr?.latestVerifiedMeetingSnapshot()?.store?.cpGross??null
-  }),REPORT_DATE_ISO);
+  }),saprReportEndDate);
   console.error(JSON.stringify({publishedPerformanceReadinessFailure:true,...evidence}));
   throw error;
  }
@@ -284,7 +286,11 @@ try{
   await saveField('#storeName',STORE_NAME);
   await saveField('#storeCode',STORE_CODE);
   await saveField('#storeTimeZone','America/Los_Angeles',true);
-  await page.evaluate(async({name,code,gross,periodStart,periodEnd})=>{
+  const saprPeriod=requiredSaprPeriod(await page.evaluate(()=>
+   globalThis.__moondogTrendCoverage?.currentMonthWindow?.()
+  ));
+  saprReportEndDate=saprPeriod.endDate;
+  await page.evaluate(async({name,code,gross,reportStartLabel,reportEndLabel})=>{
    const pointer=JSON.parse(localStorage.getItem('moondog-pwa-synthetic-preview-pointer-v1'));
    const root=await navigator.storage.getDirectory();
    const bucket=await root.getDirectoryHandle('MoonDog-PWA-v1');const stores=await bucket.getDirectoryHandle('stores');
@@ -293,13 +299,13 @@ try{
    const metrics=[['Days Completed 8 out of 22'],['Total Gross',gross,null,null,null,null,gross+200],['Total Revenue',1000,null,null,null,null,1400],['RO Count',5,null,null,null,null,7],['Hours per RO',2],['ELR',100]];
    const book=XLSX.utils.book_new();
    const benchmark=label=>[label,...Array.from({length:7},()=>[25,30,40,null,null]).flat()];
-   XLSX.utils.book_append_sheet(book,XLSX.utils.aoa_to_sheet([['Service Advisor Performance From '+periodStart+' to '+periodEnd],...metrics]),'Store');
+   XLSX.utils.book_append_sheet(book,XLSX.utils.aoa_to_sheet([['Service Advisor Performance From '+reportStartLabel+' to '+reportEndLabel],...metrics]),'Store');
    XLSX.utils.book_append_sheet(book,XLSX.utils.aoa_to_sheet([['Synthetic Advisor [101]'],...metrics]),'Advisor');
    XLSX.utils.book_append_sheet(book,XLSX.utils.aoa_to_sheet([[],['Tires','Brakes'],[],[],[],benchmark(code+' - '+name),benchmark('Synthetic Advisor [101]')]),'Controllables');
 
    const bytes=XLSX.write(book,{type:'array',bookType:'xlsx'});
    const f=await inbox.getFileHandle('synthetic-sapr.xlsx',{create:true});const writer=await f.createWritable();await writer.write(bytes);await writer.close();
-  },{name:STORE_NAME,code:STORE_CODE,gross:STORE_GROSS,periodStart:REPORT_PERIOD_START_US,periodEnd:REPORT_DATE_US});
+  },{name:STORE_NAME,code:STORE_CODE,gross:STORE_GROSS,reportStartLabel:saprPeriod.startLabel,reportEndLabel:saprPeriod.endLabel});
   await page.getByRole('button',{name:'Tools',exact:true}).click();
   await page.getByRole('button',{name:'Import or refresh data',exact:true}).click();
   const sourceBytes=await page.evaluate(async()=>{
@@ -309,11 +315,10 @@ try{
   });
   saprWorkbookBytes=Buffer.from(sourceBytes);
   await page.locator('#dailyTools input[type=file]').setInputFiles({name:'synthetic-sapr.xlsx',mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',buffer:saprWorkbookBytes});
-  // Import returns to the previously selected view. Render Performance before
-  // checking its period so the proof observes the same UI a user opens.
+  // Import returns to the previously selected view. Render Performance before checking its date.
   await page.getByRole('button',{name:'Advisor Performance',exact:true}).click();
   await page.locator('#view-performance.active').waitFor({state:'visible',timeout:30000});
-  await page.waitForFunction(year=>document.querySelector('#performancePeriod').textContent.includes(year),REPORT_YEAR,{timeout:30000});
+  await page.waitForFunction(reportEndDate=>document.querySelector('#performancePeriod')?.textContent.includes(reportEndDate),saprReportEndDate,{timeout:30000});
   assert.equal(reviewedSaprImports,1,'the synthetic SAPR report must receive exactly one explicit source-store review');
   await settledSnapshot(page);assertOperational(await readOperational(page));
   await page.getByRole('button',{name:'Tools',exact:true}).click();
