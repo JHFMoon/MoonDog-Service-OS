@@ -163,6 +163,22 @@ test("restore safety refuses a mixed snapshot when Workspace revision changes du
   await assert.rejects(f.create("restore-safety"),/Workspace changed while backup was being prepared/i);
 });
 
+test("restore safety refuses changed canonical bytes even when revision has not arrived",async()=>{
+  const f=fixture({onRead:(filePath,files)=>{
+    if(filePath==="data/settings.json")
+      files.set("data/settings.json",encode('{"schemaVersion":4,"store":{"name":"delayed-sync-change"}}\n'));
+  }});
+  await assert.rejects(f.create("restore-safety"),/Workspace changed while backup was being prepared/i);
+});
+
+test("restore safety refuses a changed history inventory without a revision change",async()=>{
+  const f=fixture({onRead:(filePath,files)=>{
+    if(filePath==="data/current-state.json")
+      files.set("data/history/2026-02.json",encode('{"events":["delayed-sync-event"]}\n'));
+  }});
+  await assert.rejects(f.create("restore-safety"),/Workspace changed while backup was being prepared/i);
+});
+
 test("backup writer rejects a different valid package with the same timestamp",async()=>{
   const other=fixture({verifyArchive:true});
   other.files.set("data/current-state.json",encode('{"records":[{"id":"other"}]}\n'));
