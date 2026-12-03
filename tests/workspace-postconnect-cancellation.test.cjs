@@ -317,3 +317,78 @@ test("post-connection scans and Workspace switches exclude each other without re
     "Meeting baseline","Recovery backups","Verified update follow-up"
   ]);
 });
+
+test("a changed auto-import snapshot waits for its same-Workspace queue to release", async () => {
+  const root = { name: "Synthetic Workspace A" };
+  const model = { root, autoImport: { generation: "synthetic-A" } };
+  const callbacks = [];
+  const calls = [];
+  let summaryCount = 0;
+  let reportCount = 0;
+  let signalFirstSummary;
+  let releaseFirstSummary;
+  const firstSummaryStarted = new Promise(resolve => { signalFirstSummary = resolve; });
+  const firstSummaryBlocked = new Promise(resolve => { releaseFirstSummary = resolve; });
+
+  const context = vm.createContext({
+    model,
+    writeAuthority: { canWrite: true },
+    workspaceConnectionBusy: false,
+    workspaceRecoveryBusy: false,
+    postConnectionScanBusy: false,
+    folderWatch: { busy: false },
+    dailyImportBusy: false,
+    appointmentImportBusy: false,
+    permissionWasPending: false,
+    folderWatchScan: async () => {
+      reportCount += 1;
+      calls.push("Report inbox");
+    },
+    ensurePreviousMonthSummary: async () => {
+      summaryCount += 1;
+      calls.push("Month-end summary");
+      if (summaryCount === 1) {
+        signalFirstSummary();
+        await firstSummaryBlocked;
+      }
+    },
+    ensureDailyFocus: async () => calls.push("Daily focus"),
+    scanAppointmentAndPerformanceFiles: async () => calls.push("Appointment and performance sources"),
+    ensureMeetingCycleBaseline: async () => calls.push("Meeting baseline"),
+    scanRecoveryBackups: async () => calls.push("Recovery backups"),
+    runVerifiedUpdateFollowup: async () => calls.push("Verified update follow-up"),
+    recordDiagnostic: () => {},
+    renderRecovery: () => {},
+    setTimeout: (callback, delay) => {
+      if (delay === 1200) {
+        callbacks.push(callback);
+        return callbacks.length;
+      }
+      if (delay === 350) {
+        setImmediate(callback);
+        return 99;
+      }
+      throw new Error("Unexpected scheduler delay: " + delay);
+    },
+    Promise, setImmediate, console
+  });
+  const enqueue = () => {
+    vm.runInContext("(function(){" + postConnectJobs + "}).call(this);", context);
+    return callbacks.shift()();
+  };
+
+  const firstQueue = enqueue();
+  await firstSummaryStarted;
+  model.autoImport = { generation: "synthetic-B" };
+  const nextQueue = enqueue();
+  try {
+    for (let turn = 0; turn < 8; turn += 1) await new Promise(resolve => setImmediate(resolve));
+    assert.equal(reportCount, 1,
+      "a different snapshot on the same Workspace must not start while prior maintenance is active");
+  } finally {
+    releaseFirstSummary();
+    await Promise.all([firstQueue, nextQueue]);
+  }
+  assert.equal(reportCount, 2, "the current snapshot runs after the prior queue releases");
+  assert.equal(calls.filter(call => call === "Month-end summary").length, 2);
+});

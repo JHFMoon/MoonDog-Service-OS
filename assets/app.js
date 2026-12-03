@@ -1942,6 +1942,10 @@
       let activeAutoImports=queueOwners.get(connectedRoot);
       if(!activeAutoImports)queueOwners.set(connectedRoot,activeAutoImports=new Set());
       if(activeAutoImports.has(connectedAutoImport))return;
+      while(activeAutoImports.size&&model.root===connectedRoot&&
+        model.autoImport===connectedAutoImport&&writeAuthority.canWrite&&!workspaceConnectionBusy)
+        await sleepBetweenChecks();
+      if(model.root!==connectedRoot||model.autoImport!==connectedAutoImport||!writeAuthority.canWrite)return;
       activeAutoImports.add(connectedAutoImport);
       try{
       if(model.root!==connectedRoot||model.autoImport!==connectedAutoImport||!writeAuthority.canWrite)return;
