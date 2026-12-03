@@ -223,9 +223,11 @@ function failedReadbackFixture(mode) {
     metricEvidence: value => ({ ...value, verified: ["verified", "known-zero"].includes(value.status) }),
     pruneDatedSnapshots: snapshots => snapshots,
     sourceFileHandle: async name => root.getFileHandle(name),
-    writeJson: async (_path, value) => {
+    writeJson: async (_path, value, _restoreId, writeOptions = {}) => {
       events.push("write");
       if (mode === "write-error") throw new Error("synthetic write denied");
+      if (mode === "source-replaced-before-target-write") currentCsv = replacementCsv;
+      if (typeof writeOptions.beforeTargetWrite === "function") await writeOptions.beforeTargetWrite();
       durable = structuredClone(value);
     },
     readJson: async () => {
@@ -317,4 +319,18 @@ test("VIR cleanup retains a same-named source whose bytes changed during durable
     "cleanup must not remove a replacement file that was not imported");
   assert.equal(f.history.some(([type]) => type === "source-deleted"), false,
     "no deletion history is recorded for the retained replacement");
+});
+
+test("VIR replacement before the durable target write preserves old snapshot and leaves new source for review", async () => {
+  const f = failedReadbackFixture("source-replaced-before-target-write");
+  await assert.rejects(
+    f.context.importVirFile("synthetic-vir.csv", true),
+    /VIR source changed before durable write; no durable Workspace update occurred/
+  );
+  assert.match(f.currentSource(), /Report Date,2026-10-23/,
+    "the replacement source remains available for its own import");
+  assert.deepEqual(f.durable().operationalMetrics, f.existing,
+    "the uncommitted candidate must not replace the previously authoritative Workspace snapshot");
+  assert.deepEqual(f.events, ["write"], "read-back, history, and cleanup stop before target write");
+  assert.deepEqual(f.history, [], "no history is recorded for an uncommitted VIR candidate");
 });

@@ -2569,7 +2569,7 @@
   function newerVirSnapshot(candidate, existing) { if (!existing) return true; const a = virSnapshotRank(candidate), b = virSnapshotRank(existing); for (let index = 0; index < a.length; index += 1) { if (a[index] !== b[index]) return a[index] > b[index]; } return false; }
   function shouldStoreVir(candidate, existing) { return !existing||newerVirSnapshot(candidate,existing); }
   function applyVirResolution(snapshot,resolution){snapshot.observationTimestamp=resolution.observationTimestamp;snapshot.coverageMethod="vir-point-in-time";snapshot.validation.coverageMethod="vir-point-in-time";snapshot.validation.coverageBasis=resolution.basis;delete snapshot.effectiveDataThrough;}
-  async function saveVirSnapshot(snapshot) {
+  async function saveVirSnapshot(snapshot, writeOptions = {}) {
     const connectedRoot=model.root,original=model.operationalMetrics;
     const originalBytes=JSON.stringify(original);
     const authorityCurrent=()=>model.root===connectedRoot&&model.operationalMetrics===original&&
@@ -2590,7 +2590,7 @@
     candidate.vir.snapshots[key]=snapshot;
     candidate.vir.snapshots=pruneDatedSnapshots(candidate.vir.snapshots);
     candidate.updatedAt=now();
-    await writeJson(OPERATIONAL_METRICS_PATH,candidate);
+    await writeJson(OPERATIONAL_METRICS_PATH,candidate,undefined,writeOptions);
     const check=await readJson(OPERATIONAL_METRICS_PATH,null);
     if(JSON.stringify(check)!==JSON.stringify(candidate))
       throw new Error("The VIR observation could not be verified after saving.");
@@ -2618,7 +2618,8 @@
   async function importVirFile(name, deleteAfterSuccess = false) {
     const connectedRoot=model.root,original=model.operationalMetrics;
     const originalBytes=JSON.stringify(original);
-    const file=await(await sourceFileHandle(name)).getFile(),sourceBytes=await file.arrayBuffer(),source=new TextDecoder().decode(sourceBytes);
+    const handle=await sourceFileHandle(name);
+    const file=await handle.getFile(),sourceBytes=await file.arrayBuffer(),source=new TextDecoder().decode(sourceBytes);
     if(model.root!==connectedRoot||model.operationalMetrics!==original||JSON.stringify(original)!==originalBytes)
       throw new Error("Workspace source data changed during VIR preparation. Reconnect and retry.");
     const snapshot=parseVirCsv(source,name);
@@ -2626,7 +2627,19 @@
     snapshot.sourceModifiedAt=new Date(file.lastModified).toISOString();
     snapshot.observationTimestamp=snapshot.reportDate?`${snapshot.reportDate}T12:00:00-07:00`:snapshot.sourceModifiedAt||snapshot.importedAt;
     snapshot.sourceLocation=sourceLocations.get(name)||"root";
-    const result=await saveVirSnapshot(snapshot);
+    const result=await saveVirSnapshot(snapshot,{
+      beforeTargetWrite:async()=>{
+        const authorityCurrent=()=>model.root===connectedRoot&&model.operationalMetrics===original&&
+          JSON.stringify(original)===originalBytes;
+        if(!authorityCurrent())throw new Error("VIR Workspace authority changed before durable write; no durable update occurred.");
+        const latestFile=await handle.getFile();
+        if(!authorityCurrent())throw new Error("VIR Workspace authority changed during source revalidation; no durable update occurred.");
+        const latestBytes=await latestFile.arrayBuffer();
+        if(!authorityCurrent())throw new Error("VIR Workspace authority changed during source revalidation; no durable update occurred.");
+        if(!sameByteContent(latestBytes,sourceBytes))
+          throw new Error("VIR source changed before durable write; no durable Workspace update occurred and the source was retained.");
+      }
+    });
     if (deleteAfterSuccess && model.root !== connectedRoot)
       throw new Error("Workspace changed before VIR cleanup. The source was retained.");
     if (deleteAfterSuccess) {
