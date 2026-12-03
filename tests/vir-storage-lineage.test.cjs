@@ -16,15 +16,23 @@ const evidenceStart = app.indexOf("  function virCompletenessEvidence(", lineage
 const evidenceEnd = app.indexOf("  function virMeetingEvidence(", evidenceStart);
 const meetingStart = evidenceEnd;
 const meetingEnd = app.indexOf("  function virMeetingWindowComparison(", meetingStart);
+const byteCompareStart = app.indexOf("  function sameByteContent(");
+const byteCompareEnd = app.indexOf("  function stopXlsxWorker(", byteCompareStart);
+const sourceDeleteStart = app.indexOf("  async function removeSourceEntryWithByteGuard(");
+const sourceDeleteEnd = app.indexOf("  async function finishReadOnlyConnection(", sourceDeleteStart);
 assert.ok(parserStart >= 0 && parserEnd > parserStart, "Missing production VIR parser");
 assert.ok(verifiedStart > lineageEnd && verifiedEnd > verifiedStart, "Missing independent VIR source date validator");
 assert.ok(lineageEnd > parserEnd && evidenceEnd > evidenceStart && meetingEnd > meetingStart,
   "Missing production VIR storage or Meeting evidence path");
+assert.ok(byteCompareStart >= 0 && byteCompareEnd > byteCompareStart && sourceDeleteEnd > sourceDeleteStart,
+  "Missing production byte-guarded source cleanup path");
 const parser = app.slice(parserStart, parserEnd);
 const lineage = app.slice(parserEnd, lineageEnd);
 const verification = app.slice(verifiedStart, verifiedEnd);
 const evidence = app.slice(evidenceStart, evidenceEnd);
 const meetingEvidence = app.slice(meetingStart, meetingEnd);
+const byteCompare = app.slice(byteCompareStart, byteCompareEnd);
+const sourceDelete = app.slice(sourceDeleteStart, sourceDeleteEnd);
 const homeStart = app.indexOf("  function renderOverviewIntelligence() {");
 const homeEnd = app.indexOf("  const renderOverviewIntelligenceBase=renderOverviewIntelligence;", homeStart);
 assert.ok(homeStart >= 0 && homeEnd > homeStart, "Missing production Home VIR renderer");
@@ -169,6 +177,11 @@ function failedReadbackFixture(mode) {
     "Demo Advisor,4,3,75"
   ].join("\n") + "\n";
   let currentCsv = csv;
+  const replacementCsv = [
+    "Report Date,2026-10-23",
+    "Advisor Name,Total ROs,VIR Printed/Emailed/Texted,VIR Use %",
+    "Demo Advisor,5,4,80"
+  ].join("\n") + "\n";
   const existing = {
     vir: {
       snapshots: { "prior-observation": { sourceFile: "synthetic-prior-vir.csv", store: { totalROs: 2, used: 1 } } },
@@ -176,16 +189,26 @@ function failedReadbackFixture(mode) {
     },
     updatedAt: "2026-10-21T18:00:00.000Z"
   };
-  const model = { operationalMetrics: structuredClone(existing) };
-  let durable = structuredClone({ operationalMetrics: existing });
   const events = [];
+  const root = {
+    getFileHandle: async () => ({ getFile: async () => ({
+      lastModified: Date.parse("2026-10-22T19:00:00.000Z"),
+      text: async () => currentCsv,
+      arrayBuffer: async () => new TextEncoder().encode(currentCsv).buffer
+    }) }),
+    removeEntry: async () => { events.push("delete-source"); }
+  };
+  const model = { root, operationalMetrics: structuredClone(existing) };
+  let durable = structuredClone({ operationalMetrics: existing });
   const history = [];
   const context = vm.createContext({
     ADVISOR_NAMES: { A1: "Demo Advisor" },
-    structuredClone, freshness,
+    structuredClone, freshness, ArrayBuffer, TextDecoder, TextEncoder, DOMException,
     validCoverageDate: value => freshness.validDateKey(value) ? value : "",
     model,
     sourceLocations: new Map([["synthetic-vir.csv", "root"]]),
+    dailyPickedSources: new Map(), xlsxSourceDeleteGuards: new Map(),
+    reportInbox: async () => { throw new DOMException("Synthetic Inbox is absent", "NotFoundError"); },
     OPERATIONAL_METRICS_PATH: ["data", "operational-metrics.json"],
     text: value => String(value ?? ""),
     norm: value => String(value ?? "").trim().toLowerCase(),
@@ -199,13 +222,7 @@ function failedReadbackFixture(mode) {
     sourceExpectation: () => "required",
     metricEvidence: value => ({ ...value, verified: ["verified", "known-zero"].includes(value.status) }),
     pruneDatedSnapshots: snapshots => snapshots,
-    sourceFileHandle: async () => ({
-      getFile: async () => ({
-        lastModified: Date.parse("2026-10-22T19:00:00.000Z"),
-        text: async () => currentCsv
-      })
-    }),
-    removeSourceEntry: async () => { events.push("delete-source"); },
+    sourceFileHandle: async name => root.getFileHandle(name),
     writeJson: async (_path, value) => {
       events.push("write");
       if (mode === "write-error") throw new Error("synthetic write denied");
@@ -214,6 +231,7 @@ function failedReadbackFixture(mode) {
     readJson: async () => {
       events.push("readback");
       const result = structuredClone(durable);
+      if (mode === "source-replaced-during-readback") currentCsv = replacementCsv;
       if (mode === "readback-mismatch") {
         const key = Object.keys(result.vir.snapshots).find(item => item.startsWith("observation-"));
         result.vir.snapshots[key].store.used = 2;
@@ -224,9 +242,9 @@ function failedReadbackFixture(mode) {
     recordDiagnostic: () => {},
     renderOverviewIntelligence: () => {}
   });
-  vm.runInContext(parser + "\n" + verification + "\n" + lineage + '\nVIR_NAME_CODES["demo advisor"] = "A1"; this.importVirFile = importVirFile; this.parseVirCsv = parseVirCsv; this.saveVirSnapshot = saveVirSnapshot;',
+  vm.runInContext(byteCompare + "\n" + sourceDelete + "\n" + parser + "\n" + verification + "\n" + lineage + '\nVIR_NAME_CODES["demo advisor"] = "A1"; this.importVirFile = importVirFile; this.parseVirCsv = parseVirCsv; this.saveVirSnapshot = saveVirSnapshot;',
     context);
-  return { context, events, history, model, existing, durable: () => durable, setCsv(value) { currentCsv = value; } };
+  return { context, events, history, model, existing, durable: () => durable, currentSource: () => currentCsv, setCsv(value) { currentCsv = value; } };
 }
 
 test("same-date VIR reimports are idempotent and conflicting snapshots fail closed", async () => {
@@ -283,4 +301,20 @@ test("mismatched VIR read-back is rejected before history or source deletion", a
   assert.ok(f.durable().vir.snapshots["prior-observation"]);
   assert.ok(Object.keys(f.durable().vir.snapshots).some(key => key.startsWith("observation-")),
     "uncertain candidate bytes remain available for controlled recovery");
+});
+
+test("VIR cleanup retains a same-named source whose bytes changed during durable read-back", async () => {
+  const f = failedReadbackFixture("source-replaced-during-readback");
+  await assert.rejects(
+    f.context.importVirFile("synthetic-vir.csv", true),
+    /synthetic-vir\.csv changed while it was being checked and was left in place/
+  );
+  assert.match(f.currentSource(), /Report Date,2026-10-23/,
+    "the newer source remains available for its own import");
+  assert.ok(Object.values(f.durable().vir.snapshots).some(snapshot => snapshot.reportDate === "2026-10-22"),
+    "the verified imported observation remains durably saved");
+  assert.equal(f.events.includes("delete-source"), false,
+    "cleanup must not remove a replacement file that was not imported");
+  assert.equal(f.history.some(([type]) => type === "source-deleted"), false,
+    "no deletion history is recorded for the retained replacement");
 });

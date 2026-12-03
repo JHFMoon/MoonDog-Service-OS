@@ -34,6 +34,7 @@ test("synthetic VIR report keeps its observation date and values through durable
   let durable = null;
   const history = [];
   const context = vm.createContext({
+    TextDecoder,
     ADVISOR_NAMES: { A1: "Demo Advisor" },
     structuredClone, freshness,
     validCoverageDate: value => freshness.validDateKey(value) ? value : "",
@@ -55,7 +56,8 @@ test("synthetic VIR report keeps its observation date and values through durable
     sourceFileHandle: async () => ({
       getFile: async () => ({
         lastModified: Date.parse("2026-10-23T19:00:00.000Z"),
-        text: async () => csv
+        text: async () => csv,
+        arrayBuffer: async () => new TextEncoder().encode(csv).buffer
       })
     }),
     writeJson: async (_path, value) => { durable = structuredClone(value); },
@@ -112,6 +114,7 @@ test("one synthetic VIR observation keeps its durable lineage consistent in Home
     "virSummary","virCoverage","menuSummary","menuCoverage","csiSummary","csiCoverage"
   ].map(key=>[key,makeNode()]));
   const context=vm.createContext({
+    TextDecoder,
     ADVISOR_NAMES:{A1:"Demo Advisor"},
     structuredClone, freshness, model,ui,
     validCoverageDate:value=>freshness.validDateKey(value)?value:"",
@@ -130,7 +133,8 @@ test("one synthetic VIR observation keeps its durable lineage consistent in Home
     meetingVirRosterCodes:()=>["A1"],
     pruneDatedSnapshots:value=>value,
     sourceFileHandle:async()=>({getFile:async()=>({
-      lastModified:Date.parse("2026-10-23T19:00:00.000Z"),text:async()=>csv
+      lastModified:Date.parse("2026-10-23T19:00:00.000Z"),text:async()=>csv,
+      arrayBuffer:async()=>new TextEncoder().encode(csv).buffer
     })}),
     writeJson:async(_path,value)=>{durable=structuredClone(value);},
     readJson:async()=>structuredClone(durable),

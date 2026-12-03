@@ -24,7 +24,7 @@ function fixture(onRead = () => {}, onWrite = () => {}, options = {}) {
   };
   let persisted;
   const context = vm.createContext({
-    model, structuredClone,
+    model, structuredClone, TextDecoder,
     text: value => String(value ?? ''), norm: value => String(value ?? '').trim().toLowerCase(),
     VIR_NAME_CODES: { 'synthetic advisor': '9901' }, ADVISOR_NAMES: { 9901: 'Synthetic Advisor' },
     internalObservationDate: rows => rows[0]?.[1],
@@ -33,6 +33,7 @@ function fixture(onRead = () => {}, onWrite = () => {}, options = {}) {
     sourceFileHandle: async () => ({ getFile: async () => ({
       lastModified: Date.parse('2026-10-31T18:00:00Z'),
       text: async () => { onRead(model); return csv; },
+      arrayBuffer: async () => { onRead(model); return new TextEncoder().encode(csv).buffer; }
     }) }),
     pruneDatedSnapshots: value => value,
     OPERATIONAL_METRICS_PATH: ['data', 'operational-metrics.json'],

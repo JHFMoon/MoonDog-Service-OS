@@ -2618,7 +2618,7 @@
   async function importVirFile(name, deleteAfterSuccess = false) {
     const connectedRoot=model.root,original=model.operationalMetrics;
     const originalBytes=JSON.stringify(original);
-    const file=await(await sourceFileHandle(name)).getFile(),source=await file.text();
+    const file=await(await sourceFileHandle(name)).getFile(),sourceBytes=await file.arrayBuffer(),source=new TextDecoder().decode(sourceBytes);
     if(model.root!==connectedRoot||model.operationalMetrics!==original||JSON.stringify(original)!==originalBytes)
       throw new Error("Workspace source data changed during VIR preparation. Reconnect and retry.");
     const snapshot=parseVirCsv(source,name);
@@ -2629,7 +2629,12 @@
     const result=await saveVirSnapshot(snapshot);
     if (deleteAfterSuccess && model.root !== connectedRoot)
       throw new Error("Workspace changed before VIR cleanup. The source was retained.");
-    if (deleteAfterSuccess) { await removeSourceEntry(name); await addHistory("source-deleted", `Deleted imported VIR source file ${name}`, { fileName: name, compactSnapshotRetained: true }); }
+    if (deleteAfterSuccess) {
+      if(typeof removeSourceEntryWithByteGuard!=="function")
+        throw new Error("The imported VIR source could not be byte-verified for cleanup; the source was retained.");
+      await removeSourceEntryWithByteGuard(name,sourceBytes);
+      await addHistory("source-deleted", `Deleted imported VIR source file ${name}`, { fileName: name, compactSnapshotRetained: true });
+    }
     return result.resolved;
   }
   function normalizeOperationalCoverage() {

@@ -27,6 +27,7 @@ function virCsv(metadata = "") {
 function harness(source) {
   const writes = [];
   const ctx = vm.createContext({
+    TextDecoder,
     model: { root: {}, operationalMetrics: { vir: { snapshots: {} } } },
     text: value => String(value ?? ""),
     norm: value => String(value ?? "").trim().toLowerCase(),
@@ -38,6 +39,7 @@ function harness(source) {
     sourceLocations: new Map(),
     sourceFileHandle: async () => ({ getFile: async () => ({
       text: async () => source,
+      arrayBuffer: async () => new TextEncoder().encode(source).buffer,
       lastModified: Date.UTC(2026, 10, 1)
     }) }),
     saveVirSnapshot: async () => { writes.push("save"); return { resolved: true }; },
