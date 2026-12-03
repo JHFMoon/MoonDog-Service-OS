@@ -12,6 +12,11 @@ const STORE_NAME=secondary?'SYNTHETIC Bravo Motors':'SYNTHETIC Alpha Motors';
 const STORE_CODE=secondary?'9002':'9001';
 const STORE_GROSS=secondary?0:500;
 const STORE_PACE=STORE_GROSS/8*22;
+const BUSINESS_DATE_PARTS=Object.fromEntries(new Intl.DateTimeFormat('en-US',{timeZone:'America/Los_Angeles',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date()).filter(part=>part.type!=='literal').map(part=>[part.type,part.value]));
+const REPORT_DATE_ISO=`${BUSINESS_DATE_PARTS.year}-${BUSINESS_DATE_PARTS.month}-${BUSINESS_DATE_PARTS.day}`;
+const REPORT_DATE_US=`${BUSINESS_DATE_PARTS.month}/${BUSINESS_DATE_PARTS.day}/${BUSINESS_DATE_PARTS.year}`;
+const REPORT_PERIOD_START_US=`${BUSINESS_DATE_PARTS.month}/01/${BUSINESS_DATE_PARTS.year}`;
+const REPORT_YEAR=BUSINESS_DATE_PARTS.year;
 const [base,sha]=process.argv.slice(2);
 assert.match(sha||'',/^[a-f0-9]{40}$/);
 const url=new URL('web-preview/',base).href;
@@ -80,7 +85,7 @@ const snapshot=async page=>page.evaluate(async()=>{
  }
  await walk(ws);return {pointer:p,files:files.sort(),lifecycle:{recovery:lifecycle.recovery,revision:lifecycle.revision,diagnostics:lifecycle.diagnostics,dailyHistory:Object.fromEntries(Object.entries(lifecycle.dailyHistory).sort())}};
 });
-const readOperational=async page=>page.evaluate(async requireManualRo=>{
+const readOperational=async page=>page.evaluate(async({requireManualRo,reportDate})=>{
  const p=JSON.parse(localStorage.getItem('moondog-pwa-synthetic-preview-pointer-v1'));
  let d=await navigator.storage.getDirectory();
  for(const n of ['MoonDog-PWA-v1','stores',p.storeId,'System Files','Workspace','data'])d=await d.getDirectoryHandle(n);
@@ -92,8 +97,8 @@ const readOperational=async page=>page.evaluate(async requireManualRo=>{
  for await(const [name,h] of history.entries())if(h.kind==='file'&&name.endsWith('.json')&&!name.startsWith('.moondog-txn-')){
   let event;try{event=JSON.parse(await(await h.getFile()).text());}catch(error){throw Error('History event '+name+': '+error);}if(event.type==='performance-import')imports++;
  }
- return {store:settings.store,setup:settings.setup,snapshot:performance.snapshots['2026-11-19'],imports,record:state?.records?.find(row=>row.ro==='900001')||null};
-},manualRoReady);
+ return {store:settings.store,setup:settings.setup,snapshot:performance.snapshots[reportDate],imports,record:state?.records?.find(row=>row.ro==='900001')||null};
+},{requireManualRo:manualRoReady,reportDate:REPORT_DATE_ISO});
 function assertOperational(value){
  assert.equal(value.store.name,STORE_NAME);assert.equal(value.store.code,STORE_CODE);
  assert.equal(value.snapshot.store.cpGross,STORE_GROSS);assert.equal(value.snapshot.store.cpRO,5);
@@ -108,7 +113,7 @@ function assertOperational(value){
 async function assertPublishedViews(page){
  await page.getByRole('button',{name:'Home',exact:true}).click();
  await page.locator('#view-home.active').waitFor({state:'visible'});
- assert.equal(await page.evaluate(()=>globalThis.__moondogSettingsModel?.performance?.snapshots['2026-11-19']?.store?.cpGross),STORE_GROSS,'Home must use the rehydrated canonical SAPR');
+ assert.equal(await page.evaluate(date=>globalThis.__moondogSettingsModel?.performance?.snapshots[date]?.store?.cpGross,REPORT_DATE_ISO),STORE_GROSS,'Home must use the rehydrated canonical SAPR');
  await page.getByRole('button',{name:/^Advisor meeting$/i}).click();
  await page.locator('#view-meeting.active').waitFor({state:'visible'});
  const meeting=await page.evaluate(()=>{const value=globalThis.__moondogSapr?.latestVerifiedMeetingSnapshot();return value?{gross:value.store.cpGross,days:value.saprDaysCompleted,totalDays:value.saprTotalDays}:null;});
@@ -126,11 +131,11 @@ async function assertPublishedViews(page){
     view.innerText.includes('Month pace: $'+pace);
   },{gross:STORE_GROSS.toLocaleString('en-US'),pace:STORE_PACE.toLocaleString('en-US')},{timeout:15000});
  }catch(error){
-  const evidence=await page.evaluate(()=>({
+  const evidence=await page.evaluate(date=>({
    performanceText:(document.querySelector('#view-performance')?.innerText||'').slice(0,800),
-   homeGross:globalThis.__moondogSettingsModel?.performance?.snapshots['2026-11-19']?.store?.cpGross??null,
+   homeGross:globalThis.__moondogSettingsModel?.performance?.snapshots[date]?.store?.cpGross??null,
    meetingGross:globalThis.__moondogSapr?.latestVerifiedMeetingSnapshot()?.store?.cpGross??null
-  }));
+  }),REPORT_DATE_ISO);
   console.error(JSON.stringify({publishedPerformanceReadinessFailure:true,...evidence}));
   throw error;
  }
@@ -279,7 +284,7 @@ try{
   await saveField('#storeName',STORE_NAME);
   await saveField('#storeCode',STORE_CODE);
   await saveField('#storeTimeZone','America/Los_Angeles',true);
-  await page.evaluate(async({name,code,gross})=>{
+  await page.evaluate(async({name,code,gross,periodStart,periodEnd})=>{
    const pointer=JSON.parse(localStorage.getItem('moondog-pwa-synthetic-preview-pointer-v1'));
    const root=await navigator.storage.getDirectory();
    const bucket=await root.getDirectoryHandle('MoonDog-PWA-v1');const stores=await bucket.getDirectoryHandle('stores');
@@ -288,13 +293,13 @@ try{
    const metrics=[['Days Completed 8 out of 22'],['Total Gross',gross,null,null,null,null,gross+200],['Total Revenue',1000,null,null,null,null,1400],['RO Count',5,null,null,null,null,7],['Hours per RO',2],['ELR',100]];
    const book=XLSX.utils.book_new();
    const benchmark=label=>[label,...Array.from({length:7},()=>[25,30,40,null,null]).flat()];
-   XLSX.utils.book_append_sheet(book,XLSX.utils.aoa_to_sheet([['Service Advisor Performance From 11/01/2026 to 11/19/2026'],...metrics]),'Store');
+   XLSX.utils.book_append_sheet(book,XLSX.utils.aoa_to_sheet([['Service Advisor Performance From '+periodStart+' to '+periodEnd],...metrics]),'Store');
    XLSX.utils.book_append_sheet(book,XLSX.utils.aoa_to_sheet([['Synthetic Advisor [101]'],...metrics]),'Advisor');
    XLSX.utils.book_append_sheet(book,XLSX.utils.aoa_to_sheet([[],['Tires','Brakes'],[],[],[],benchmark(code+' - '+name),benchmark('Synthetic Advisor [101]')]),'Controllables');
 
    const bytes=XLSX.write(book,{type:'array',bookType:'xlsx'});
    const f=await inbox.getFileHandle('synthetic-sapr.xlsx',{create:true});const writer=await f.createWritable();await writer.write(bytes);await writer.close();
-  },{name:STORE_NAME,code:STORE_CODE,gross:STORE_GROSS});
+  },{name:STORE_NAME,code:STORE_CODE,gross:STORE_GROSS,periodStart:REPORT_PERIOD_START_US,periodEnd:REPORT_DATE_US});
   await page.getByRole('button',{name:'Tools',exact:true}).click();
   await page.getByRole('button',{name:'Import or refresh data',exact:true}).click();
   const sourceBytes=await page.evaluate(async()=>{
@@ -308,7 +313,7 @@ try{
   // checking its period so the proof observes the same UI a user opens.
   await page.getByRole('button',{name:'Advisor Performance',exact:true}).click();
   await page.locator('#view-performance.active').waitFor({state:'visible',timeout:30000});
-  await page.waitForFunction(()=>document.querySelector('#performancePeriod').textContent.includes('2026'),{},{timeout:30000});
+  await page.waitForFunction(year=>document.querySelector('#performancePeriod').textContent.includes(year),REPORT_YEAR,{timeout:30000});
   assert.equal(reviewedSaprImports,1,'the synthetic SAPR report must receive exactly one explicit source-store review');
   await settledSnapshot(page);assertOperational(await readOperational(page));
   await page.getByRole('button',{name:'Tools',exact:true}).click();
@@ -328,14 +333,14 @@ try{
   async function importRo(revision){
    await page.getByRole('button',{name:'Tools',exact:true}).click();
    await page.getByRole('button',{name:'Import or refresh data',exact:true}).click();
-   const data=await page.evaluate(({name,code,revision})=>{
+   const data=await page.evaluate(({name,code,revision,reportDate})=>{
     const book=XLSX.utils.book_new();
     const rows=[['SYNTHETIC source for '+name+' '+code],
      ['RO Number','Advisor','Advisor Number','Customer','Vehicle','Status','Opened','Total'],
-     ['900001','Synthetic Advisor','101','SYNTHETIC Customer','SYNTHETIC Vehicle','Working','11/19/2026',100+revision]];
+     ['900001','Synthetic Advisor','101','SYNTHETIC Customer','SYNTHETIC Vehicle','Working',reportDate,100+revision]];
     XLSX.utils.book_append_sheet(book,XLSX.utils.aoa_to_sheet(rows),'Open ROs');
     return Array.from(new Uint8Array(XLSX.write(book,{type:'array',bookType:'xlsx'})));
-   },{name:STORE_NAME,code:STORE_CODE,revision});
+   },{name:STORE_NAME,code:STORE_CODE,revision,reportDate:REPORT_DATE_US});
    const name='synthetic-open-ro-'+revision+'.xlsx';
    await page.locator('#dailyTools input[type=file]').setInputFiles({name,mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',buffer:Buffer.from(data)});
    await waitForAsyncCondition(page,async name=>{
@@ -380,7 +385,7 @@ try{
   assert.equal(await page.locator('#editOwner').inputValue(),STORE_NAME+' manual owner',
    'Owner control must receive manager input on the first attempt');
   await page.locator('#editNextAction').fill('Preserve synthetic '+STORE_CODE);
-  await page.locator('#editReviewDate').fill('2026-11-23');
+  await page.locator('#editReviewDate').fill(REPORT_DATE_ISO);
   // A successful editor close proves a durable save, not that an earlier
   // async re-render preserved what the manager actually submitted.
   const draft=await page.locator('#editOwner').evaluate(field=>({owner:field.value,explicit:field.dataset.ownerAssignmentExplicit}));
