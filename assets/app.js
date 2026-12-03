@@ -4039,6 +4039,12 @@
     if (!snapshot) throw new Error("The supplemental report structure could not be verified.");
     const sourceHandle=await sourceFileHandle(candidate.name);assertWorkspaceAuthority();
     const sourceFile=await sourceHandle.getFile();assertWorkspaceAuthority();
+    const sourceBytesAfterParsing=await sourceFile.arrayBuffer();assertWorkspaceAuthority();
+    if(!sameByteContent(new Uint8Array(sourceBytesAfterParsing),bytes)){
+      assertWorkspaceAuthority();
+      throw new Error("The supplemental source changed after parsing; no snapshot was saved and the source was retained.");
+    }
+    assertWorkspaceAuthority();
     snapshot.sourceModifiedAt = new Date(sourceFile.lastModified).toISOString();
     const key = supplementalSnapshotKey(snapshot);
     const existing = originalMetrics.supplementalReports?.snapshots?.[key] || null;

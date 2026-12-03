@@ -7,13 +7,17 @@ const path = require("node:path");
 const vm = require("node:vm");
 
 const app = fs.readFileSync(path.join(__dirname, "..", "assets", "app.js"), "utf8");
+const byteCheckStart = app.indexOf("  function sameByteContent(");
+const byteCheckEnd = app.indexOf("\n  function stopXlsxWorker(", byteCheckStart);
 const comparatorStart = app.indexOf("  function comparableManagerSnapshot(");
 const comparatorEnd = app.indexOf("\n  function managerConflictObservationDate(", comparatorStart);
 const start = app.indexOf("  function supplementalSnapshotKey(");
 const end = app.indexOf("  async function processClassifiedCandidate(", start);
+assert.ok(byteCheckStart >= 0 && byteCheckEnd > byteCheckStart, "production source byte comparator exists");
 assert.ok(comparatorStart >= 0 && comparatorEnd > comparatorStart, "supplemental production comparator exists");
 assert.ok(start >= 0 && end > start, "supplemental production import boundary exists");
 const comparator = app.slice(comparatorStart, comparatorEnd);
+const byteCheck = app.slice(byteCheckStart, byteCheckEnd);
 const supplementalImport = app.slice(start, end);
 
 function snapshot(count, overrides = {}) {
@@ -31,7 +35,7 @@ function snapshot(count, overrides = {}) {
   };
 }
 
-function fixture(existing, next, confirmed = false, switchWorkspaceDuringPrepare = false) {
+function fixture(existing, next, confirmed = false, switchWorkspaceDuringPrepare = false, replaceSourceDuringPrepare = false) {
   const key = "parts-quality-alert|2026-12-01|default";
   const operationalMetrics = {
     updatedAt: "2026-12-01T10:00:00.000Z",
@@ -45,6 +49,7 @@ function fixture(existing, next, confirmed = false, switchWorkspaceDuringPrepare
   let writeCount = 0;
   let deleteCount = 0;
   let confirmationCount = 0;
+  let sourceBytes = new Uint8Array([1]);
   const history = [];
   const ctx = {
     model: { root: "/synthetic/store-a", operationalMetrics },
@@ -58,21 +63,25 @@ function fixture(existing, next, confirmed = false, switchWorkspaceDuringPrepare
         ctx.model.root = "/synthetic/store-b";
         ctx.model.operationalMetrics = replacementMetrics;
       }
+      if (replaceSourceDuringPrepare) sourceBytes = new Uint8Array([2]);
     },
     parseSupplementalWorkbook: () => structuredClone(next),
-    sourceFileHandle: async () => ({ getFile: async () => ({ lastModified: 1796200000000 }) }),
+    sourceFileHandle: async () => ({ getFile: async () => ({
+      lastModified: 1796200000000,
+      arrayBuffer: async () => vm.runInNewContext(`new Uint8Array(${JSON.stringify(Array.from(sourceBytes))}).buffer`),
+    }) }),
     writeJson: async (_path, value) => { writeCount += 1; durable = structuredClone(value); },
     readJson: async () => structuredClone(durable),
     addHistory: async (type, summary, detail) => history.push({ type, summary, detail }),
     removeSourceEntry: async () => { deleteCount += 1; },
     window: { confirm: () => { confirmationCount += 1; return confirmed; } },
   };
-  vm.runInNewContext(comparator + "\n" + supplementalImport, ctx);
+  vm.runInNewContext(byteCheck + "\n" + comparator + "\n" + supplementalImport, ctx);
   return {
     import: (location = "inbox", deleteAfterSuccess = true, allowInteractiveReplacement = false) => ctx.importSupplementalSource(
       { name: "synthetic-parts-alert.xlsx", location },
       "supplemental-workbook",
-      new ArrayBuffer(1),
+      new Uint8Array([1]),
       deleteAfterSuccess,
       null,
       allowInteractiveReplacement,
@@ -112,6 +121,19 @@ test("workspace switch during supplemental parsing cannot import the old store r
   assert.equal(JSON.stringify(f.durable()), durableBefore, "neither store may be written after the authority changes");
   assert.deepEqual(f.counts(), { writeCount: 0, deleteCount: 0, confirmationCount: 0 });
   assert.deepEqual(f.history, []);
+});
+
+test("source replacement during workbook preparation is rejected before saving or cleanup", async () => {
+  const f = fixture(null, snapshot(3), false, false, true);
+  const before = JSON.stringify(f.metrics());
+  const durableBefore = JSON.stringify(f.durable());
+
+  await assert.rejects(f.import("picked", true, true), /supplemental source changed after parsing/i);
+
+  assert.equal(JSON.stringify(f.metrics()), before, "a replaced source must not create a stale snapshot");
+  assert.equal(JSON.stringify(f.durable()), durableBefore, "durable metrics must remain unchanged");
+  assert.deepEqual(f.counts(), { writeCount: 0, deleteCount: 0, confirmationCount: 0 });
+  assert.deepEqual(f.history, [], "no import history may be written for an unverified source");
 });
 
 test("equivalent supplemental reimport verifies durable data without rewriting it", async () => {

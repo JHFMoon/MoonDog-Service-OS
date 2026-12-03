@@ -350,7 +350,7 @@ test("explicit taught retry imports the approved aggregate from the selected she
   assert.equal(standard.metrics.openAmount,10,"ordinary import retains built-in canonical-sheet precedence");
   const retryAt=app.indexOf(`await processClassifiedCandidate(candidate,"supplemental-workbook"`),savedRuleAt=app.indexOf(",false,approvedRule);",retryAt);
   assert.ok(retryAt>=0&&savedRuleAt>retryAt,"explicit retry passes the approved layout into production intake");
-  assert.match(app,/importSupplementalSource\(candidate,kind,bytes,deleteAfterSuccess,layoutOverride\)/);
+  assert.match(app,/importSupplementalSource\(candidate,kind,bytes,deleteAfterSuccess,layoutOverride(?:,candidate\.location==="picked")?\)/);
   assert.match(app,/parseSupplementalWorkbook\(bytes,candidate\.name,layoutOverride\)/);
 });
 

@@ -7,17 +7,21 @@ const path = require("node:path");
 const vm = require("node:vm");
 
 const app = readFileSync(path.join(__dirname, "..", "assets", "app.js"), "utf8");
+const byteCheckStart = app.indexOf("  function sameByteContent(");
+const byteCheckEnd = app.indexOf("\n  function stopXlsxWorker(", byteCheckStart);
 const comparatorStart = app.indexOf("  function comparableManagerSnapshot(");
 const comparatorEnd = app.indexOf("  function managerConflictObservationDate(", comparatorStart);
 const supplementalComparatorStart = app.indexOf("  function comparableSupplementalSnapshot(");
 const supplementalComparatorEnd = app.indexOf("\n  function pruneSupplementalSnapshots(", supplementalComparatorStart);
 const importerStart = app.indexOf("  async function importSupplementalSource(");
 const importerEnd = app.indexOf("  async function processClassifiedCandidate(", importerStart);
+assert.ok(byteCheckStart >= 0 && byteCheckEnd > byteCheckStart, "production byte comparator exists");
 assert.ok(comparatorStart >= 0 && comparatorEnd > comparatorStart, "production snapshot comparator exists");
 assert.ok(supplementalComparatorStart >= 0 && supplementalComparatorEnd > supplementalComparatorStart, "production supplemental comparator exists");
 assert.ok(importerStart >= 0 && importerEnd > importerStart, "production supplemental importer exists");
 
 const comparator = app.slice(comparatorStart, comparatorEnd);
+const byteCheck = app.slice(byteCheckStart, byteCheckEnd);
 const supplementalComparator = app.slice(supplementalComparatorStart, supplementalComparatorEnd);
 const importer = app.slice(importerStart, importerEnd);
 
@@ -53,7 +57,7 @@ function fixture({ location = "inbox", confirmReplacement = false, failWrite = f
     window: { confirm: message => { prompts.push(message); return confirmReplacement; } },
     sourceLocations: new Map(),
     sourceFileHandle: async () => ({
-      getFile: async () => ({ lastModified: Date.parse("2026-11-05T16:00:00.000Z") }),
+      getFile: async () => ({ lastModified: Date.parse("2026-11-05T16:00:00.000Z"), arrayBuffer: async () => vm.runInNewContext("new Uint8Array([1,2,3]).buffer") }),
     }),
     parseSupplementalWorkbook: () => structuredClone(incoming),
     supplementalSnapshotKey: snapshot => [snapshot.family, snapshot.coverageDate, snapshot.variant].join("|"),
@@ -66,7 +70,7 @@ function fixture({ location = "inbox", confirmReplacement = false, failWrite = f
     removeSourceEntry: async () => { events.push("delete-source"); },
     ui: {},
   };
-  vm.runInNewContext(comparator + "\n" + supplementalComparator + "\n" + importer + "\nthis.runImport = importSupplementalSource;", context);
+  vm.runInNewContext(byteCheck + "\n" + comparator + "\n" + supplementalComparator + "\n" + importer + "\nthis.runImport = importSupplementalSource;", context);
   return {
     model,
     before,
