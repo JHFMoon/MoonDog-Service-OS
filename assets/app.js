@@ -5042,8 +5042,8 @@
       if(!window.confirm(`Confirm the original Arrivals source is for ${storeName} (${storeCode}) and verify its report date (${date}). This export does not authenticate its originating dealership. Continue?`))
         throw new Error("Needs Review: Arrivals dealership and report date were not confirmed.");
       const appointments=await parseAppointmentSource(bytes,date),existing=prior.days?.[date];
+      const authorityCurrent=()=>model.root===requestedRoot&&model.settings?.store===store&&String(model.settings?.store?.name||"").trim()===storeName&&String(model.settings?.store?.code||"").trim()===storeCode;
       const verifySourceAuthority=async()=>{
-        const authorityCurrent=()=>model.root===requestedRoot&&model.settings?.store===store&&String(model.settings?.store?.name||"").trim()===storeName&&String(model.settings?.store?.code||"").trim()===storeCode;
         if(!authorityCurrent())throw new Error("Arrivals Workspace or store authority changed before durable write; no durable update occurred.");
         const latestFile=await sourceHandle.getFile();
         if(!authorityCurrent())throw new Error("Arrivals Workspace or store authority changed during source revalidation; no durable update occurred.");
@@ -5065,8 +5065,11 @@
       }
       const candidate=structuredClone(prior);await writeJson(["backups",`${stamp()}-appointments-before-import.json`],prior,undefined,{beforeTargetWrite:verifySourceAuthority});
       const sourceExtension=name.toLowerCase().endsWith(".pdf")?".pdf":".xlsx",auditName=`${stamp()}-appointments-${slug(name.replace(/\.(xlsx|pdf)$/i,""))}${sourceExtension}`;
-      await writeBytes(["imports",auditName],new Uint8Array(bytes),undefined,{beforeTargetWrite:verifySourceAuthority});candidate.days[date]={date,sourceFile:name,sourceStoreConfidence:"configured-destination-only",importedAt:now(),appointments};candidate.updatedAt=now();await writeJson(APPOINTMENTS_PATH,candidate,undefined,{beforeTargetWrite:verifySourceAuthority});
-      const verified=await readJson(APPOINTMENTS_PATH,null);if(JSON.stringify(verified)!==JSON.stringify(candidate))throw new Error("Appointment read-back verification failed; keep the source and retry.");model.appointments=verified;saved=true;
+      await writeBytes(["imports",auditName],new Uint8Array(bytes),undefined,{beforeTargetWrite:verifySourceAuthority});candidate.days[date]={date,sourceFile:name,sourceStoreConfidence:"configured-destination-only",importedAt:now(),appointments};candidate.updatedAt=now();await writeJson(APPOINTMENTS_PATH,candidate,undefined,{beforeTargetWrite:verifySourceAuthority});saved=true;
+      if(!authorityCurrent())throw new Error("Arrivals Workspace or store authority changed after the durable write; the snapshot is saved in the original Workspace but was not published in memory.");
+      const verified=await readJson(APPOINTMENTS_PATH,null);
+      if(!authorityCurrent())throw new Error("Arrivals Workspace or store authority changed during durable read-back; the snapshot is saved in the original Workspace but was not published in memory.");
+      if(JSON.stringify(verified)!==JSON.stringify(candidate))throw new Error("Appointment read-back verification failed; keep the source and retry.");model.appointments=verified;
       await addHistory("appointments-import",`Imported ${appointments.length} appointments for ${date}`,{date,fileName:name,auditName,rawCopyRetained:true,sourceStoreConfidence:"configured-destination-only"});
       if(!dailyPickedSources.has(name)){
         try{await completeExactReviewedInboxSource(name,"appointments",bytes,requestedRoot);}

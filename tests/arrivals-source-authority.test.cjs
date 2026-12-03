@@ -29,7 +29,7 @@ const sdlRows = [
 function fixture({ approved, picked = false, format = 'pdf', realParser = false, storeCode = 'SYN-B',
   existing = null, incoming = [{ id: 'synthetic-id', advisorCode: 'SHARED' }], replacementApproved = false,
   failSnapshot = false, mutateSourceDuringParse = false, switchRootDuringParse = false,
-  switchStoreDuringParse = false } = {}) {
+  switchStoreDuringParse = false, switchRootAfterSnapshot = false } = {}) {
   const payload = new TextEncoder().encode(format === 'pdf' ? '%PDF-SYNTHETIC' : 'SYNTHETIC-XLSX');
   let currentSourceBytes = payload;
   const original = { days: existing ? { [date]: structuredClone(existing) } : {} };
@@ -89,6 +89,7 @@ function fixture({ approved, picked = false, format = 'pdf', realParser = false,
         calls.push('snapshot');
         if (failSnapshot) throw new Error('Synthetic replacement write failure');
         durable = structuredClone(value);
+        if (switchRootAfterSnapshot) model.root = {};
       } else calls.push('backup');
     },
     readJson: async () => durable,
@@ -149,6 +150,14 @@ test('Arrivals import fails closed if configured dealership identity changes dur
   await assert.rejects(f.run(false), /Workspace or store authority changed/i);
   assert.deepEqual(f.durable(), f.original);
   assert.deepEqual(f.calls, ['read', 'appointments-import-failed']);
+});
+
+test('Arrivals import does not publish an original-Workspace commit into a newly connected Workspace', async () => {
+  const f = fixture({ approved: true, picked: true, switchRootAfterSnapshot: true });
+  await assert.rejects(f.run(false), /Workspace or store authority changed after the durable write/i);
+  assert.deepEqual(f.model.appointments, f.original, 'the committed snapshot must not become memory state for the replacement Workspace');
+  assert.equal(f.durable().days[date].sourceFile, 'synthetic.pdf', 'the original Workspace write remains durable');
+  assert.deepEqual(f.calls, ['read', 'backup', 'audit copy', 'snapshot', 'appointments-import-failed']);
 });
 
 test('different same-date Arrivals report requires an explicit replacement decision before writes', async () => {
