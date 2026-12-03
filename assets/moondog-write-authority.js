@@ -21,12 +21,13 @@
   let validationReason = "NO_WORKSPACE";
   let validationFailureName = "";
   let validationGeneration = 0;
+  let authorityEpoch = 0;
   let validationInFlight = null;
   const transientValidationDelays = [0, 150, 400, 900, 1800];
   const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
   function transientInterfaceState(error) { return ["AbortError","InvalidStateError","NotReadableError","UnknownError","TimeoutError"].includes(error?.name) || /state cached in an interface object|state had changed since it was read from disk|changed since it was read from disk/i.test(String(error?.message || "")); }
   const notify = () => global.dispatchEvent?.(new Event("moondog-write-authority"));
-  function setEditable(value) { value = Boolean(value); if (editable === value) return; editable = value; notify(); }
+  function setEditable(value) { value = Boolean(value); if (editable === value) return; editable = value; authorityEpoch += 1; notify(); }
   function setTransientValidation(value) { value = Boolean(value); if (transientValidation === value) return; transientValidation = value; notify(); }
   function setValidationReason(value) { if (validationReason === value) return; validationReason = value; notify(); }
   async function localIdentity(markerDigest) {
@@ -540,6 +541,10 @@
   }
   const authority = {
     get canWrite() { return editable; },
+    // Monotonic local epoch lets asynchronous schedulers reject work that
+    // crossed a revoke/revalidate or restore-ownership boundary on the same
+    // directory handle. It is a freshness signal, not a lock or permission.
+    get authorityEpoch() { return authorityEpoch; },
     get mode() { return editable ? "EDITABLE" : ({
       NO_WORKSPACE: "NO WORKSPACE", PERMISSION_REQUIRED: "FOLDER PERMISSION REQUIRED",
       WORKSPACE_BUSY: "WORKSPACE TEMPORARILY UNAVAILABLE",
@@ -581,6 +586,7 @@
          await readBytes(nativeRoot,["System Files","Workspace","data","restore-in-progress.json"])!==null)
         throw denied();
       localRestoreOwner=restoreId;
+      authorityEpoch += 1;
     },
     async beginInterruptedRecovery(root, restoreId) {
       if (typeof restoreId!=="string" || !/^[a-f0-9-]{36}$/i.test(restoreId) || localRestoreOwner || activeToken)
@@ -599,6 +605,7 @@
       nativeRoot = root;
       loadedRevision = revision.revision;
       localRestoreOwner = restoreId;
+      authorityEpoch += 1;
       interruptedRecovery = true;
       setValidationReason("INTERRUPTED_RESTORE");
       setTransientValidation(false);
@@ -629,6 +636,7 @@
         throw error;
       }
       localRestoreOwner = null;
+      authorityEpoch += 1;
       interruptedRecovery = false;
       setValidationReason("READY");
       setTransientValidation(false);
@@ -638,6 +646,7 @@
     abortInterruptedRecovery(restoreId) {
       if (interruptedRecovery && localRestoreOwner === restoreId) {
         localRestoreOwner = null;
+        authorityEpoch += 1;
         interruptedRecovery = false;
         setValidationReason("INTERRUPTED_RESTORE");
         setEditable(false);
@@ -645,7 +654,7 @@
         nativeRoot = null;
       }
     },
-    endRestore() { localRestoreOwner = null; },
+    endRestore() { if(localRestoreOwner!==null){localRestoreOwner = null;authorityEpoch += 1;} },
     disable() { validationGeneration += 1; localRestoreOwner = null; interruptedRecovery = false; setTransientValidation(false); setEditable(false); loadedRevision = null; nativeRoot = null; setValidationReason("NO_WORKSPACE"); }
   };
   global.MoonDogWriteAuthority = Object.freeze(authority);

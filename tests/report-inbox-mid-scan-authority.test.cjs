@@ -15,17 +15,27 @@ const candidate={name:"synthetic-sapr.xlsx",relativePath:"Report Inbox/synthetic
 
 function harness({pauseAt="",permissionState="granted",watchError=null}={}){
   const oldRoot={name:"First synthetic Workspace"};
+  let permissionRoot=oldRoot;
   const model={root:oldRoot,autoImport:{inboxVersion:1,
     initializedAt:"2026-10-31T11:00:00.000Z",seen:{}}};
-  const folderWatch={busy:false,pending:new Map([[candidate.relativePath,
+  const folderWatch={busy:false,pendingRoot:oldRoot,pending:new Map([[candidate.relativePath,
     {signature:candidate.signature,confirmations:1,firstSeenAt:"2026-10-31T11:00:00.000Z"}]])};
   const retries=[], reloadRetries=[], connectionStates=[];
   const writeAuthority={
     canWrite:true,
+    authorityEpoch:1,
     disable(){this.canWrite=false;}
   };
   const state={dailyImportBusy:false,appointmentImportBusy:false,
-    workspaceConnectionBusy:false,postConnectionScanBusy:false,watchEnabled:true};
+    workspaceConnectionBusy:false,postConnectionScanBusy:false,watchEnabled:true,intakeOperationEpoch:0};
+  for(const key of ["dailyImportBusy","appointmentImportBusy","watchEnabled"]){
+    let value=state[key];
+    Object.defineProperty(state,key,{get:()=>value,set:next=>{
+      next=Boolean(next);
+      if(value!==next)state.intakeOperationEpoch++;
+      value=next;
+    }});
+  }
   const counters={imports:0,writes:0,stops:0,reads:0,permissionChecks:0,renders:0};
   let enter,release;
   const entered=new Promise(resolve=>{enter=resolve;});
@@ -40,10 +50,11 @@ function harness({pauseAt="",permissionState="granted",watchError=null}={}){
     get postConnectionScanBusy(){return state.postConnectionScanBusy;},
     get dailyImportBusy(){return state.dailyImportBusy;},
     get appointmentImportBusy(){return state.appointmentImportBusy;},
+    get intakeOperationEpoch(){return state.intakeOperationEpoch;},
     folderWatchEnabled:()=>state.watchEnabled,
     permission:async root=>{
       counters.permissionChecks++;
-      assert.equal(root,oldRoot,"the started scan requests permission on its captured Workspace");
+      assert.equal(root,permissionRoot,"the started scan requests permission on its captured Workspace");
       await pause("permission");
       return permissionState;
     },
@@ -72,6 +83,7 @@ function harness({pauseAt="",permissionState="granted",watchError=null}={}){
   });
   vm.runInContext(source+"\nthis.scan=folderWatchScan;",context);
   return{oldRoot,model,folderWatch,writeAuthority,state,counters,entered,retries,reloadRetries,connectionStates,
+    setPermissionRoot:root=>{permissionRoot=root;},
     release:()=>release(),scan:reason=>context.scan(reason||"poll")};
 }
 
@@ -115,6 +127,20 @@ test("Workspace switch during enumeration cannot advance a stale scan",async()=>
   assert.equal(h.folderWatch.busy,false);
 });
 
+test("Report Inbox stability confirmations never carry into another Workspace",async()=>{
+  const h=harness();
+  const secondRoot={name:"Second synthetic Workspace"};
+  h.model.root=secondRoot;
+  h.setPermissionRoot(secondRoot);
+
+  await h.scan("reconnected");
+
+  assert.equal(h.counters.imports,0,
+    "a report at the same relative path in a different store must begin a fresh stability check");
+  assert.equal(h.folderWatch.pendingRoot,secondRoot);
+  assert.equal(h.folderWatch.pending.get(candidate.relativePath).confirmations,1);
+});
+
 test("Watch OFF and lost write authority during enumeration both fail closed",async()=>{
   for(const change of [
     h=>{h.state.watchEnabled=false;},
@@ -129,6 +155,59 @@ test("Watch OFF and lost write authority during enumeration both fail closed",as
     assert.equal(h.folderWatch.pending.get(candidate.relativePath).confirmations,1);
     assert.equal(h.folderWatch.busy,false);
   }
+});
+
+test("authority loss and recovery on the same Workspace cannot revive an older inbox scan",async()=>{
+  const h=harness({pauseAt:"enumeration"});
+  const scan=h.scan();
+  await h.entered;
+  h.writeAuthority.canWrite=false;
+  h.writeAuthority.authorityEpoch++;
+  h.writeAuthority.canWrite=true;
+  h.writeAuthority.authorityEpoch++;
+  h.release();
+  await scan;
+  assert.equal(h.model.root,h.oldRoot,"the Workspace handle itself did not change");
+  assert.equal(h.counters.imports,0,"verification of the same handle cannot authorize candidates enumerated by an older operation");
+  assert.equal(h.counters.writes,0,"a stale scan cannot advance the durable intake ledger");
+  assert.equal(h.counters.renders,0,"a stale scan cannot publish completion into the recovered Workspace");
+  assert.equal(h.folderWatch.pending.get(candidate.relativePath).confirmations,1,
+    "the unconsumed stability observation remains available for a fresh scan");
+  assert.equal(h.folderWatch.busy,false);
+});
+
+test("a completed foreground import invalidates an inbox scan that began before it",async()=>{
+  const h=harness({pauseAt:"enumeration"});
+  const scan=h.scan();
+  await h.entered;
+  h.state.dailyImportBusy=true;
+  h.state.dailyImportBusy=false;
+  h.release();
+  await scan;
+  assert.equal(h.state.dailyImportBusy,false,"the foreground import has completed");
+  assert.equal(h.counters.imports,0,"the earlier scan cannot resume merely because its boolean gate is clear again");
+  assert.equal(h.counters.writes,0,"the stale scan cannot advance the durable intake ledger");
+  assert.equal(h.counters.renders,0,"the stale scan cannot render completion");
+  assert.equal(h.folderWatch.pending.get(candidate.relativePath).confirmations,1,
+    "fresh intake must obtain a new stability observation");
+  assert.equal(h.folderWatch.busy,false);
+});
+
+test("turning Report Inbox Watch off and back on invalidates an older scan",async()=>{
+  const h=harness({pauseAt:"enumeration"});
+  const scan=h.scan();
+  await h.entered;
+  h.state.watchEnabled=false;
+  h.state.watchEnabled=true;
+  h.release();
+  await scan;
+  assert.equal(h.state.watchEnabled,true,"watching is enabled again for a fresh scan");
+  assert.equal(h.counters.imports,0,"a renewed watch must not revive candidates from an older scan");
+  assert.equal(h.counters.writes,0,"a stale watcher cannot advance the durable intake ledger");
+  assert.equal(h.counters.renders,0,"a stale watcher cannot render completion");
+  assert.equal(h.folderWatch.pending.get(candidate.relativePath).confirmations,1,
+    "a fresh scan must confirm stability after Watch is re-enabled");
+  assert.equal(h.folderWatch.busy,false);
 });
 
 test("manual import beginning while permission is pending prevents enumeration",async()=>{

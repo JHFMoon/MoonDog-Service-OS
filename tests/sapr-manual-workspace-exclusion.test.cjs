@@ -38,6 +38,7 @@ function fixture(options={}){
     },
     run:async action=>action()
   });
+  ctx.setDailyImportBusy=value=>{ctx.dailyImportBusy=Boolean(value);};
   vm.runInContext(connectionBlocker+"\n"+click+"\nthis.workspaceBlock=workspaceConnectionBlockReason;",ctx);
   return{ctx,events,click:()=>clickHandler(),resolveImport,rejectImport};
 }
@@ -116,7 +117,8 @@ test("manual SAPR source picker refresh refuses to rebind Inbox origins during a
 
 test("manual SAPR exclusion preserves production dashboard syntax",()=>{
   new vm.Script(app);
-  assert.match(click,/dailyImportBusy=true/);
+  assert.match(click,/setDailyImportBusy\(true\)/);
+  assert.match(click,/setDailyImportBusy\(false\)/);
   assert.match(click,/finally\s*\{/);
   assert.match(connectionBlocker,/dailyImportBusy/);
 });
