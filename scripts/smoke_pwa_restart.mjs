@@ -33,7 +33,15 @@ async function waitForAsyncCondition(page,predicate,arg,{timeout=30000,polling=1
  for(;;){
   // waitForFunction tests the Promise object's truthiness before resolving it.
   // Await the browser result in Node before deciding whether to poll again.
-  if(await page.evaluate(predicate,arg))return;
+  let satisfied=false;
+  try{satisfied=await page.evaluate(predicate,arg);}
+  catch(error){
+   // OPFS may briefly reject a read while the app finishes an atomic file
+   // replacement. Retry this read-only predicate within the existing bound;
+   // missing markers and every other error still fail the proof.
+   if(!/\bNotReadableError\b/.test(String(error)))throw error;
+  }
+  if(satisfied)return;
   if(Date.now()>=deadline)throw Error('Async browser condition timed out after '+timeout+'ms');
   await page.waitForTimeout(polling);
  }
