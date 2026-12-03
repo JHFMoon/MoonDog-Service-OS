@@ -223,14 +223,14 @@ test("verified backup restore keeps manager-owned RO lineage authoritative throu
     type:"ro-update",summary:"Updated RO SYN-301",details:{
       before:{status:"Being Repaired",nextAction:"Check synthetic delivery"},
       after:copy(manualState.records[0].management),
-      sourceLineage:{sourceFile:"synthetic-open-ro-backup.xlsx",reportDate:"2026-10-26",
+      sourceLineage:{sha256:"a".repeat(64),sourceFile:"synthetic-open-ro-backup.xlsx",reportDate:"2026-10-26",
         importedAt:"2026-10-26T08:50:00.000Z",sourceModifiedAt:"2026-10-26T08:40:00.000Z",format:"Synthetic Open RO"},
       dailyFocus:false
     }};
   const liveEdit={schemaVersion:1,id:"20261026-095900-ro-update",at:"2026-10-26T09:59:00.000Z",
     type:"ro-update",summary:"Updated RO SYN-301",details:{
       after:{status:"Being Repaired",nextAction:"Live-only synthetic edit"},
-      sourceLineage:{sourceFile:"synthetic-open-ro-live.xlsx",reportDate:"2026-10-26",
+      sourceLineage:{sha256:"b".repeat(64),sourceFile:"synthetic-open-ro-live.xlsx",reportDate:"2026-10-26",
         importedAt:"2026-10-26T09:58:00.000Z",sourceModifiedAt:"2026-10-26T09:50:00.000Z",format:"Synthetic Open RO"}
     }};
   const selectedHistory=[{path:"data/history/20261026-085500-ro-update.json",bytes:encode(selectedEdit)}];
@@ -338,6 +338,8 @@ test("verified backup restore keeps manager-owned RO lineage authoritative throu
     "the selected backup restores the exact saved manual edit event");
   assert.deepEqual(restoredEdit.details.sourceLineage,selectedEdit.details.sourceLineage,
     "manual edit source lineage remains durable through whole-state recovery");
+  assert.equal(restoredEdit.details.sourceLineage.sha256,"a".repeat(64),
+    "recovery restores the selected source fingerprint, not live-only lineage");
 
   const merge=productionMerge(model.state);
   const incoming={

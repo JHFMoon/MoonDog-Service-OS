@@ -72,10 +72,12 @@ test("manual VIR importer persists only destination-reviewed source ownership",a
   const source=production("  async function importVirFile(","  function normalizeOperationalCoverage(");
   let recorded=null;
   const ctx=vm.createContext({
+    TextDecoder,
     model:{root:{},operationalMetrics:{vir:{snapshots:{}}}},
     sourceFileHandle:async()=>({getFile:async()=>({
       lastModified:Date.UTC(2026,10,4,12),
-      text:async()=>"synthetic"
+      text:async()=>"synthetic",
+      arrayBuffer:async()=>new TextEncoder().encode("synthetic").buffer
     })}),
     parseVirCsv:()=>({sourceFile:"synthetic-vir.csv",importedAt:"2026-11-04T12:00:00Z",
       reportDate:"2026-11-04",store:{totalROs:3,used:2,utilization:66.67},advisors:{}}),

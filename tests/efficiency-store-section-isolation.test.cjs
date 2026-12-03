@@ -143,14 +143,15 @@ async function importAndReloadEfficiency(store) {
     structuredClone,
     parseSorWorkbook() {}, parseAppointmentActivityWorkbook() {}, parseMediaAsrAdvisorWorkbook() {},
     parseMediaAsrTechWorkbook() {}, parseOpenRoSummaryWorkbook() {},
-    sourceFileHandle: async () => ({ getFile: async () => ({ lastModified: Date.parse('2026-10-31T12:00:00Z') }) }),
+    sourceFileHandle: async () => ({ getFile: async () => ({ lastModified: Date.parse('2026-10-31T12:00:00Z'), arrayBuffer: async () => new Uint8Array([1]).buffer }) }),
+    sameByteContent: (left, right) => { const a = new Uint8Array(left), b = new Uint8Array(right); return a.length === b.length && a.every((value, index) => value === b[index]); },
     workbookGrid: () => ({ rows: multiStoreRows }),
     dailyEvidenceDate: (_family, snapshot) => snapshot.periodEnd,
     managerConflictObservationDate: (_family, snapshot) => snapshot.periodEnd,
     pruneDatedSnapshots: snapshots => snapshots,
     localDateKey: () => '2026-10-31',
     OPERATIONAL_METRICS_PATH: ['data', 'operational-metrics.json'],
-    writeJson: async (_path, payload) => { persisted = JSON.stringify(payload); },
+    writeJson: async (_path, payload, _restoreId, writeOptions = {}) => { if (typeof writeOptions.beforeTargetWrite === 'function') await writeOptions.beforeTargetWrite(); persisted = JSON.stringify(payload); },
     readJson: async () => JSON.parse(persisted),
     addHistory: async () => {},
   });
@@ -159,7 +160,7 @@ async function importAndReloadEfficiency(store) {
   assert.ok(importerStart >= 0 && importerEnd > importerStart);
   const importReport = vm.runInContext(storeIdentity + app.slice(start, end) +
     app.slice(importerStart, importerEnd) + '\nimportManagerSource', context);
-  await importReport('synthetic-efficiency.xlsx', 'efficiency', []);
+  await importReport('synthetic-efficiency.xlsx', 'efficiency', new Uint8Array([1]));
   const archive = backupFunctions(app, model, '2026-10-31');
   const { bytes } = await archive.createBackupBytes('Synthetic Efficiency');
   const { values } = await archive.validateBackupBytes(bytes);

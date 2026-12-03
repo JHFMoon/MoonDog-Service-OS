@@ -4,6 +4,9 @@ const assert=require("node:assert/strict");
 const fs=require("node:fs");
 const path=require("node:path");
 const vm=require("node:vm");
+const crypto=require("node:crypto").webcrypto;
+const freshness=require("../assets/freshness.js");
+const sameByteContent=(left,right)=>Buffer.from(left).equals(Buffer.from(right));
 
 const app=fs.readFileSync(path.join(__dirname,"..","assets","app.js"),"utf8");
 function extract(source,first,last,label){
@@ -17,6 +20,8 @@ const evidence=extract(app,"  function csiMetricEvidence(","  const rawVirMeetin
 const lineageHelper=extract(app,"  function sourceLineageLabel(evidence) {","  function advisorNextWin(","Source lineage helper");
 const home=extract(app,"  function renderOverviewIntelligence() {","  const renderOverviewIntelligenceBase=renderOverviewIntelligence;","Home renderer");
 const meeting=extract(app,"  function meetingAdvisorTv(","  function renderMeetingArenaStore(","Meeting renderer");
+const csiImporter=extract(app,"  const CSI_ADVISOR_CODES = {};","  const isoCell =","CSI importer");
+const digestHelper=extract(app,"  async function sha256(","  async function readFileBytes(","SHA-256 helper");
 
 function node(){
   return {textContent:"",className:"",children:[],
@@ -28,6 +33,76 @@ function node(){
 function textContent(value){
   if(value==null)return "";
   return String(value.textContent||"")+" "+(value.children||[]).map(textContent).join(" ");
+}
+
+async function importSyntheticCsi(){
+  const headers=["Invite_ID","_recordId","SURVEY_STATUS","INCLUDE_IN_SCORING",
+    "Date of Survey (-04:00 GMT)","Service Advisor","Dealer NPS (Service)",
+    "Sales NPS Group (Service)","NPS: ServPulse","NPS Filter Group"].join(",");
+  const csv=["From,2026-10-01","To,2026-10-06",headers,
+    "SYN-001,PULSE-001,Pulse Completed,Yes,2026-10-06,,10,Promoter,10,Promoter"].join("\n")+"\n";
+  const csi={surveys:{},imports:[]};
+  const model={root:{name:"Synthetic CSI Workspace"},settings:{csiPeriodStart:"2026-10-01"},
+    operationalMetrics:{csi}};
+  let durable=null;
+  const history=[];
+  const context=vm.createContext({
+    model,structuredClone,crypto,TextEncoder,TextDecoder,freshness,sameByteContent,
+    OPERATIONAL_METRICS_PATH:["data","operational-metrics.json"],
+    now:()=>"2026-10-07T15:00:00Z",localDateKey:()=>"2026-10-07",
+    text:value=>value==null?"":String(value),norm:value=>String(value??"").trim().toLowerCase(),
+    validCoverageDate:value=>/^20\d{2}-\d{2}-\d{2}$/.test(String(value||""))?value:"",
+    strictReportDate:()=>"",csvNumber:value=>value===""?null:Number(value),
+    parseCsv:value=>value.trimEnd().split(/\r?\n/).map(line=>line.split(",")),
+    sourceFileHandle:async()=>({getFile:async()=>({arrayBuffer:async()=>new TextEncoder().encode(csv).buffer})}),
+    writeJson:async(_path,value)=>{durable=structuredClone(value);},
+    readJson:async()=>durable,
+    addHistory:async(type,_summary,metadata)=>history.push({type,metadata}),
+    removeSourceEntry:async()=>{},renderOverviewIntelligence:()=>{},renderMeeting:()=>{}
+  });
+  vm.runInNewContext(digestHelper+"\n"+csiImporter+"\nthis.import=importCsiFile;",context);
+  await context.import("synthetic-csi.csv");
+  return{model,durable:structuredClone(durable),history};
+}
+
+function crossViewHarness(model){
+  const ui=Object.fromEntries(["moondogNeeds","nextAppointmentsSummary","nextAppointmentsCoverage","virSummary",
+    "virCoverage","menuSummary","menuCoverage","csiSummary","csiCoverage"].map(key=>[key,node()]));
+  const imported=model.operationalMetrics.csi.imports.at(-1);
+  const context=vm.createContext({
+    model,ui,document:{createElement:()=>node()},
+    currentCsiSurveys:()=>model.operationalMetrics.csi.surveys,
+    latestCsiRefreshDate:()=>model.operationalMetrics.csi.lastSuccessfulRefreshDate,
+    sourceFreshness:key=>({key,safeForCurrent:true,status:"current",
+      sourceTimestamp:model.operationalMetrics.csi.lastSuccessfulRefreshAt||imported?.importedAt,
+      periodStart:imported?.scopeStart,periodEnd:imported?.scopeEnd}),
+    sourceStatusLabel:()=>"CURRENT",
+    reportNeeds:()=>({csi:{label:"CSI",state:"CURRENT",reason:"verified scope",actions:[]}}),
+    latestNextAppointmentsSnapshot:()=>null,latestVirObservation:()=>null,
+    managerAttentionRequests:()=>[],trendCoverageAudit:()=>({}),
+    renderAdminCloseoutAttention:()=>{},renderTrendCoverageSummary:()=>{},renderPreviousMonthTotals:()=>{},
+    metricEvidence:input=>({...input,verified:true}),
+    metricDependencyEvidence:(_dependencies,base)=>({...base,verified:true}),
+    localDateKey:()=>"2026-10-07",shortDate:value=>value==="2026-10-06"?"Oct 6":String(value||""),
+    latestOperationalSnapshot:()=>null,virObservationDate:()=>"2026-10-06",
+    virMeetingEvidence:()=>({verified:false,status:"missing-source"}),
+    menuMeetingEvidence:()=>({verified:false,status:"missing-source"}),
+    standard:key=>key==="dealerNps"?90:100,
+    performanceFormat:(value,kind)=>kind==="money"?"$"+String(Math.round(value)):String(value),
+    compactMoney:value=>"$"+String(Math.round(value/1000))+"K",
+    meetingEscape:value=>String(value),console
+  });
+  vm.runInNewContext(summary+"\n"+evidence+"\n"+lineageHelper+"\n"+home+"\n"+meeting+
+    "\nthis.npsSummary=npsSummary;this.csiMetricEvidence=csiMetricEvidence;"+
+    "this.renderHome=renderOverviewIntelligence;this.renderMeeting=meetingAdvisorTv;",context);
+  const meetingEvidenceCalls=[];
+  const originalEvidence=context.csiMetricEvidence;
+  context.csiMetricEvidence=(input,...args)=>{
+    const result=originalEvidence(input,...args);
+    meetingEvidenceCalls.push({input,evidence:result});
+    return result;
+  };
+  return{context,ui,meetingEvidenceCalls};
 }
 
 test("one synthetic CSI observation keeps the same reporting period and source evidence across Home and Meeting",()=>{
@@ -105,6 +180,48 @@ test("one synthetic CSI observation keeps the same reporting period and source e
   assert.match(homeSummary,/100/);
   assert.match(meetingHtml,/CUSTOMER SCORE/);
   assert.match(meetingHtml,/>100<\/strong>/);
+  assert.match(meetingHtml,/OCT 6/);
+});
+
+test("production CSI import readback feeds the same verified lineage into Home, Meeting, and history",async()=>{
+  const imported=await importSyntheticCsi();
+  const snapshot=imported.durable.csi;
+  const item=snapshot.imports.at(-1);
+  assert.equal(item.scopeStart,"2026-10-01");
+  assert.equal(item.scopeEnd,"2026-10-06");
+  assert.equal(item.importedAt,"2026-10-07T15:00:00Z");
+  assert.equal(imported.history[0].type,"csi-import");
+  assert.equal(imported.history[0].metadata.sourcePeriodStart,item.scopeStart);
+  assert.equal(imported.history[0].metadata.sourcePeriodEnd,item.scopeEnd);
+
+  const model={settings:imported.model.settings,operationalMetrics:imported.durable};
+  const h=crossViewHarness(model);
+  h.context.renderHome();
+  const summaryValue=h.context.npsSummary(model.operationalMetrics.csi.surveys);
+  const lineage=h.context.csiMetricEvidence(summaryValue);
+  const beforeMeetingCalls=h.meetingEvidenceCalls.length;
+  const meetingPerformance={totalGross:10000};
+  meetingPerformance["cp"+"Elr"]=200;
+  meetingPerformance["cp"+"Hours"]=2;
+  meetingPerformance["media"+"Viewed"]=80;
+  meetingPerformance["text"+"ing"]=90;
+  const meetingHtml=h.context.renderMeeting("synthetic",{
+    periodEnd:"2026-10-06",saprDaysCompleted:5,saprTotalDays:22,
+    validation:{saprDaysVerified:true,finalTotalsVerified:true}
+  },meetingPerformance,{configured:false,remainingDays:10},{current:{missingDates:[]}},{label:"Synthetic next action"},summaryValue);
+
+  assert.equal(summaryValue.responses,1);
+  assert.equal(summaryValue.nps,100);
+  assert.equal(lineage.period,"2026-10-01 through 2026-10-06");
+  assert.equal(lineage.source,"Dealer Dashboard CSI");
+  const meetingCalls=h.meetingEvidenceCalls.slice(beforeMeetingCalls).filter(call=>call.input===summaryValue);
+  assert.ok(meetingCalls.length>0,"Meeting evaluates the imported shared CSI summary");
+  assert.equal(meetingCalls[0].evidence.period,lineage.period);
+  assert.equal(meetingCalls[0].evidence.source,lineage.source);
+  assert.equal(meetingCalls[0].evidence.verified,true);
+  assert.match(h.ui.csiCoverage.textContent,/2026-10-01 through 2026-10-06/);
+  assert.match(h.ui.csiCoverage.textContent,/2026-10-07/);
+  assert.match(meetingHtml,/CUSTOMER SCORE/);
   assert.match(meetingHtml,/OCT 6/);
 });
 

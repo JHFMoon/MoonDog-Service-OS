@@ -39,8 +39,9 @@ function fixture(snapshot, { sourceModifiedAt, rows }) {
     now: () => "2026-10-24T18:00:00.000Z",
     workbookGrid: () => ({ rows }),
     sourceFileHandle: async () => ({
-      getFile: async () => ({ lastModified: Date.parse(sourceModifiedAt) })
+      getFile: async () => ({ lastModified: Date.parse(sourceModifiedAt), arrayBuffer: async () => new Uint8Array().buffer })
     }),
+    sameByteContent: (left, right) => { const a = new Uint8Array(left), b = new Uint8Array(right); return a.length === b.length && a.every((value, index) => value === b[index]); },
     parseSorWorkbook: () => structuredClone(snapshot),
     parseAppointmentActivityWorkbook: () => { throw new Error("Unexpected appointment-activity parse."); },
     parseEfficiencyWorkbook: () => { throw new Error("Unexpected Efficiency parse."); },
@@ -48,7 +49,7 @@ function fixture(snapshot, { sourceModifiedAt, rows }) {
     parseMediaAsrTechWorkbook: () => { throw new Error("Unexpected Media ASR technician parse."); },
     parseOpenRoSummaryWorkbook: () => { throw new Error("Unexpected Open RO summary parse."); },
     pruneDatedSnapshots: value => value,
-    writeJson: async (_path, value) => { durable = structuredClone(value); },
+    writeJson: async (_path, value, _restoreId, writeOptions = {}) => { if (typeof writeOptions.beforeTargetWrite === "function") await writeOptions.beforeTargetWrite(); durable = structuredClone(value); },
     readJson: async () => structuredClone(durable),
     addHistory: async (type, message, details) => { history.push({ type, message, details }); },
     removeSourceEntry: async () => { throw new Error("This regression never deletes its synthetic source."); },
@@ -95,6 +96,14 @@ test("SOR report observation date survives production import, durable readback, 
   assert.equal(f.durable().sor.dailySnapshots["2026-10-20"].coverageDate, "2026-10-20");
   assert.equal(f.context.api.dailyEvidenceDate("sor", saved), "2026-10-20");
   assert.deepEqual(f.history.map(item => item.type), ["sor-import"]);
+  assert.deepEqual(JSON.parse(JSON.stringify(f.history[0].details)), {
+    fileName: "synthetic-sor.xlsx",
+    periodStart: "2026-10-01",
+    periodEnd: "2026-10-31",
+    coverageDate: "2026-10-20",
+    sourceModifiedAt: "2026-10-24T18:00:00.000Z",
+    compact: true
+  }, "durable import history must retain the observed source day separately from file metadata");
   f.context.renderManagerIntelligence();
   assert.equal(f.managerGrid.children.length, 5, "Home renders its source summaries from durable operational metrics");
   assert.match(renderedText(f.managerGrid.children[0]), /2026-10/,
@@ -128,6 +137,10 @@ test("month-only SOR with an out-of-period file timestamp does not fabricate dai
   assert.deepEqual(Object.keys(f.durable().sor.dailySnapshots || {}), []);
   assert.equal(f.context.api.dailyEvidenceDate("sor", saved), "");
   assert.equal(f.history.length, 1);
+  assert.equal(f.history[0].details.coverageDate, "",
+    "month-only source history must not infer an observation day from the file timestamp");
+  assert.equal(f.history[0].details.sourceModifiedAt, "2026-11-02T18:00:00.000Z",
+    "file modification provenance remains distinct from report coverage");
 });
 
 test("actual SOR parser rejects a foreign store and preserves known zero through backup and hydration", async () => {
@@ -152,10 +165,10 @@ test("actual SOR parser rejects a foreign store and preserves known zero through
   };
   const local = run("9001");
   const foreign = run("1002");
-  await assert.rejects(foreign.context.api.importManagerSource("synthetic-sor.xlsx", "sor", [], false),
+  await assert.rejects(foreign.context.api.importManagerSource("synthetic-sor.xlsx", "sor", new Uint8Array(), false),
     /not the configured store/);
   assert.deepEqual(foreign.durable(), {});
-  await local.context.api.importManagerSource("synthetic-sor.xlsx", "sor", [], false);
+  await local.context.api.importManagerSource("synthetic-sor.xlsx", "sor", new Uint8Array(), false);
 
   const model = {
     state: { records: [{ id: "shared-ro" }], closedRecords: [] },

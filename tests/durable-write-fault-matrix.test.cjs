@@ -72,6 +72,23 @@ test("two overlapping writes to one path serialize and retain the last verified 
   assert.equal(journals(f).length,0);
 });
 
+test("source-authority validation can abort before the durable target is changed",async()=>{
+  const f=fixture(),importedSource=Uint8Array.of(1,2,3,4);
+  let currentSource=importedSource.slice();
+  await assert.rejects(safeWrite(f.io,target,next,{
+    beforeTargetWrite:async()=>{
+      currentSource=Uint8Array.of(4,3,2,1);
+      if(!Buffer.from(currentSource).equals(Buffer.from(importedSource)))
+        throw Error("synthetic source changed before durable target write");
+    }
+  }),/synthetic source changed before durable target write/);
+  assert.deepEqual(f.files.get(target),f.original,"the previously authoritative Workspace bytes remain intact");
+  assert.equal(f.counts.completed,0);
+  assert.equal(journals(f).length,0,"the uncommitted journal is removed after pre-write rejection");
+  assert.equal(f.operations.some(([operation,path])=>operation==="write"&&path===target),false);
+  assert.equal(f.failed[0].recovered,true);
+});
+
 test("denied initial read never opens a mutation or touches original bytes",async()=>{
   const f=fixture({denyRead:true});
   await assert.rejects(safeWrite(f.io,target,next),/permission denied/);

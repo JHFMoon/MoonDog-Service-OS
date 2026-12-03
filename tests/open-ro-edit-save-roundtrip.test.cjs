@@ -43,6 +43,7 @@ const originalState = {
   closedRecords: [],
   source: {
     kind: "synthetic-fixture",
+    sha256: "a".repeat(64),
     fileName: "SYNTHETIC-OPEN-RO.xlsx",
     reportDate: "2026-10-24",
     importedAt: "2026-10-24T10:30:00.000Z",
@@ -217,6 +218,7 @@ test("manual Open RO edit history is durably persisted after read-back with sour
   assert.deepStrictEqual(audit.details.after, record.management,
     "history records the exact durable manager-authored state");
   assert.deepStrictEqual(audit.details.sourceLineage, {
+    sha256: originalState.source.sha256,
     sourceFile: originalState.source.fileName,
     reportDate: originalState.source.reportDate,
     importedAt: originalState.source.importedAt,

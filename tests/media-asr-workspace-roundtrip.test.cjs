@@ -52,13 +52,14 @@ function fixture(role, code) {
     serviceAdvisorNumber: value => value === 'Synthetic Advisor' ? '9901' : '',
     advisorDisplayName: () => 'Synthetic Advisor',
     parseSorWorkbook() {}, parseAppointmentActivityWorkbook() {}, parseEfficiencyWorkbook() {}, parseOpenRoSummaryWorkbook() {},
-    sourceFileHandle: async () => ({ getFile: async () => ({ lastModified: Date.parse('2026-10-31T12:00:00Z') }) }),
+    sourceFileHandle: async () => ({ getFile: async () => ({ lastModified: Date.parse('2026-10-31T12:00:00Z'), arrayBuffer: async () => new Uint8Array([1]).buffer }) }),
+    sameByteContent: (left, right) => { const a = new Uint8Array(left), b = new Uint8Array(right); return a.length === b.length && a.every((value, index) => value === b[index]); },
     dailyEvidenceDate: (_family, source) => source.periodEnd,
     managerConflictObservationDate: (_family, source) => source.periodEnd,
     pruneDatedSnapshots: value => value,
     localDateKey: () => date, now: () => '2026-10-31T18:00:00Z',
     OPERATIONAL_METRICS_PATH: ['data', 'operational-metrics.json'],
-    writeJson: async (_path, value) => { durable = JSON.stringify(value); },
+    writeJson: async (_path, value, _restoreId, writeOptions = {}) => { if (typeof writeOptions.beforeTargetWrite === 'function') await writeOptions.beforeTargetWrite(); durable = JSON.stringify(value); },
     readJson: async () => JSON.parse(durable),
     addHistory: async () => {},
   });
@@ -67,7 +68,7 @@ function fixture(role, code) {
     section('  async function importManagerSource(', '  async function classifyImportFile(') +
     '\nimportManagerSource', context);
   return { model, durable: () => durable, importReport: () => importer(
-    'synthetic-media-asr.xlsx', role === 'advisor' ? 'media-asr' : 'media-asr-tech', []) };
+    'synthetic-media-asr.xlsx', role === 'advisor' ? 'media-asr' : 'media-asr-tech', new Uint8Array([1])) };
 }
 
 for (const role of ['advisor', 'technician']) {

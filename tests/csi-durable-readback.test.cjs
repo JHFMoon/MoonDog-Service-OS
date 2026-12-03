@@ -5,6 +5,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
 const crypto = require("node:crypto").webcrypto;
+const sameByteContent = (left, right) => Buffer.from(left).equals(Buffer.from(right));
 
 const app = fs.readFileSync(path.join(__dirname, "..", "assets", "app.js"), "utf8");
 const first = app.indexOf("  async function importCsiFile(");
@@ -45,13 +46,14 @@ function fixture(mode = "verified", options = {}) {
   const events = [];
   const history = [];
   let persisted = structuredClone(previous);
+  let sourceContent = "synthetic CSV";
   const ctx = {
-    model, structuredClone, crypto, TextEncoder, now: () => "2026-10-21T15:00:00Z",
+    model, structuredClone, crypto, TextEncoder, TextDecoder, sameByteContent, now: () => "2026-10-21T15:00:00Z",
     localDateKey: () => "2026-10-21",
     OPERATIONAL_METRICS_PATH: ["data", "operational-metrics.json"],
-    sourceFileHandle: async () => ({getFile: async () => ({text: async () => {
+    sourceFileHandle: async () => ({getFile: async () => ({arrayBuffer: async () => {
       if(options.onReadFile)options.onReadFile(model);
-      return "synthetic CSV";
+      return new TextEncoder().encode(sourceContent).buffer;
     }})}),
     parseCsiCsv: () => structuredClone(parsed),
     npsSummary: surveys => ({responseCount: Object.keys(surveys).length}),
@@ -60,6 +62,7 @@ function fixture(mode = "verified", options = {}) {
       events.push("write");
       if (currentMode === "write-denied") throw Error("synthetic write denied");
       persisted = structuredClone(data);
+      if (options.replaceSourceAfterWrite) sourceContent = "synthetic TSV";
       if (options.afterPersist) await options.afterPersist(model);
     },
     readJson: async () => {
@@ -79,6 +82,11 @@ function fixture(mode = "verified", options = {}) {
       history.push({ kind, summary, details: structuredClone(details) });
     },
     removeSourceEntry: async () => events.push("source-deleted"),
+    removeSourceEntryWithByteGuard: async (_name, expected) => {
+      if (!Buffer.from(expected).equals(Buffer.from(new TextEncoder().encode(sourceContent))))
+        throw Error("synthetic source changed during cleanup");
+      events.push("source-deleted");
+    },
     status: (_message, kind) => events.push("status:" + kind),
     renderAll: () => events.push("render-all"),
     renderMeeting: () => events.push("render-meeting")
@@ -95,6 +103,15 @@ test("CSI importer verifies the entire saved payload before success and source d
     "history:source-deleted", "status:success", "render-all", "render-meeting"]);
   assert.equal(f.persisted().csi.surveys["prior-01"].score, 7);
   assert.deepEqual(f.persisted().csi.surveys["prior-01"].extensionRecordIds, ["ex-1", "ex-3"]);
+});
+
+test("CSI cleanup retains a same-size replacement made after the verified write", async () => {
+  const f = fixture("verified", {replaceSourceAfterWrite:true});
+  await assert.rejects(f.run(true), /synthetic source changed during cleanup/);
+  assert.equal(f.persisted().csi.surveys["new-02"].score, 9, "the imported snapshot had already passed full durable readback");
+  assert.ok(f.events.includes("history:csi-import"), "the verified import remains recorded");
+  assert.ok(!f.events.includes("source-deleted"), "a replacement source is never deleted by name");
+  assert.ok(!f.events.includes("history:source-deleted"), "cleanup history is absent for retained replacement bytes");
 });
 
 for (const [mode, pattern] of [

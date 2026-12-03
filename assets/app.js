@@ -1484,13 +1484,13 @@
   async function directory(path, create = true) { let current = model.root; for (const part of path) current = await current.getDirectoryHandle(part, { create }); return current; }
   async function fileAt(path, create = false) { const parts = [...path]; const name = parts.pop(); return (await directory(parts, create)).getFileHandle(name, { create }); }
   async function readJson(path, fallback) { try { return JSON.parse(await (await (await fileAt(path)).getFile()).text()); } catch (error) { if (error.name === "NotFoundError") return fallback; throw error; } }
-  async function writeBytes(path,bytes,restoreId){writeAuthority.requireWrite(restoreId);await MoonDogMaintenance.safeWrite(maintenanceIO,path.join('/'),bytes,{validateJson:false,restoreId});return fileAt(path);}
+  async function writeBytes(path,bytes,restoreId,writeOptions={}){writeAuthority.requireWrite(restoreId);await MoonDogMaintenance.safeWrite(maintenanceIO,path.join('/'),bytes,{...writeOptions,validateJson:false,restoreId});return fileAt(path);}
   // Automatic diagnostics logging is intentionally disabled. A nonessential
   // report must never create a Workspace transaction or revoke edit authority.
   // Leave ordinary durable-write validation, recovery journals, and historical
   // diagnostic files intact. Explicit support packages remain available.
   function recordDiagnostic(_kind,_message){return Promise.resolve();}
-  async function writeJson(path, value,restoreId) {
+  async function writeJson(path, value,restoreId,writeOptions={}) {
     writeAuthority.requireWrite(restoreId);
     // Verify the immutable payload that was actually written. Live settings/RO
     // models may change while the filesystem write is awaiting OneDrive.
@@ -1498,7 +1498,7 @@
     const expected=JSON.stringify(JSON.parse(serialized));
     const bytes=new TextEncoder().encode(serialized);
     try {
-      await writeBytes(path,bytes,restoreId);
+      await writeBytes(path,bytes,restoreId,writeOptions);
       const check=await readJson(path,null);
       if(JSON.stringify(check)!==expected)throw new Error(`Read-back verification failed for ${path.join("/")}.`);
       recordDiagnostic("DURABLE WRITE",`${path.join("/")} saved and verified`);
@@ -2569,7 +2569,7 @@
   function newerVirSnapshot(candidate, existing) { if (!existing) return true; const a = virSnapshotRank(candidate), b = virSnapshotRank(existing); for (let index = 0; index < a.length; index += 1) { if (a[index] !== b[index]) return a[index] > b[index]; } return false; }
   function shouldStoreVir(candidate, existing) { return !existing||newerVirSnapshot(candidate,existing); }
   function applyVirResolution(snapshot,resolution){snapshot.observationTimestamp=resolution.observationTimestamp;snapshot.coverageMethod="vir-point-in-time";snapshot.validation.coverageMethod="vir-point-in-time";snapshot.validation.coverageBasis=resolution.basis;delete snapshot.effectiveDataThrough;}
-  async function saveVirSnapshot(snapshot) {
+  async function saveVirSnapshot(snapshot, writeOptions = {}) {
     const connectedRoot=model.root,original=model.operationalMetrics;
     const originalBytes=JSON.stringify(original);
     const authorityCurrent=()=>model.root===connectedRoot&&model.operationalMetrics===original&&
@@ -2590,7 +2590,7 @@
     candidate.vir.snapshots[key]=snapshot;
     candidate.vir.snapshots=pruneDatedSnapshots(candidate.vir.snapshots);
     candidate.updatedAt=now();
-    await writeJson(OPERATIONAL_METRICS_PATH,candidate);
+    await writeJson(OPERATIONAL_METRICS_PATH,candidate,undefined,writeOptions);
     const check=await readJson(OPERATIONAL_METRICS_PATH,null);
     if(JSON.stringify(check)!==JSON.stringify(candidate))
       throw new Error("The VIR observation could not be verified after saving.");
@@ -2618,7 +2618,8 @@
   async function importVirFile(name, deleteAfterSuccess = false) {
     const connectedRoot=model.root,original=model.operationalMetrics;
     const originalBytes=JSON.stringify(original);
-    const file=await(await sourceFileHandle(name)).getFile(),source=await file.text();
+    const handle=await sourceFileHandle(name);
+    const file=await handle.getFile(),sourceBytes=await file.arrayBuffer(),source=new TextDecoder().decode(sourceBytes);
     if(model.root!==connectedRoot||model.operationalMetrics!==original||JSON.stringify(original)!==originalBytes)
       throw new Error("Workspace source data changed during VIR preparation. Reconnect and retry.");
     const snapshot=parseVirCsv(source,name);
@@ -2626,10 +2627,27 @@
     snapshot.sourceModifiedAt=new Date(file.lastModified).toISOString();
     snapshot.observationTimestamp=snapshot.reportDate?`${snapshot.reportDate}T12:00:00-07:00`:snapshot.sourceModifiedAt||snapshot.importedAt;
     snapshot.sourceLocation=sourceLocations.get(name)||"root";
-    const result=await saveVirSnapshot(snapshot);
+    const result=await saveVirSnapshot(snapshot,{
+      beforeTargetWrite:async()=>{
+        const authorityCurrent=()=>model.root===connectedRoot&&model.operationalMetrics===original&&
+          JSON.stringify(original)===originalBytes;
+        if(!authorityCurrent())throw new Error("VIR Workspace authority changed before durable write; no durable update occurred.");
+        const latestFile=await handle.getFile();
+        if(!authorityCurrent())throw new Error("VIR Workspace authority changed during source revalidation; no durable update occurred.");
+        const latestBytes=await latestFile.arrayBuffer();
+        if(!authorityCurrent())throw new Error("VIR Workspace authority changed during source revalidation; no durable update occurred.");
+        if(!sameByteContent(latestBytes,sourceBytes))
+          throw new Error("VIR source changed before durable write; no durable Workspace update occurred and the source was retained.");
+      }
+    });
     if (deleteAfterSuccess && model.root !== connectedRoot)
       throw new Error("Workspace changed before VIR cleanup. The source was retained.");
-    if (deleteAfterSuccess) { await removeSourceEntry(name); await addHistory("source-deleted", `Deleted imported VIR source file ${name}`, { fileName: name, compactSnapshotRetained: true }); }
+    if (deleteAfterSuccess) {
+      if(typeof removeSourceEntryWithByteGuard!=="function")
+        throw new Error("The imported VIR source could not be byte-verified for cleanup; the source was retained.");
+      await removeSourceEntryWithByteGuard(name,sourceBytes);
+      await addHistory("source-deleted", `Deleted imported VIR source file ${name}`, { fileName: name, compactSnapshotRetained: true });
+    }
     return result.resolved;
   }
   function normalizeOperationalCoverage() {
@@ -2795,7 +2813,12 @@
     const originalBytes = JSON.stringify(original);
     const authorityCurrent = () => model.root === connectedRoot && model.operationalMetrics === original &&
       JSON.stringify(original) === originalBytes;
-    const bytes = providedBytes || await (await (await sourceFileHandle(name)).getFile()).arrayBuffer();
+    const sourceHandle = await sourceFileHandle(name);
+    const sourceFile = await sourceHandle.getFile();
+    const sourceBytes = await sourceFile.arrayBuffer();
+    const bytes = providedBytes || sourceBytes;
+    if (!sameByteContent(sourceBytes, bytes))
+      throw new Error("Menu Sales source changed after selection; no durable update occurred.");
     if (typeof prepareXlsxWorkbook === "function") await prepareXlsxWorkbook(bytes, { type: "array", raw: true, cellDates: true });
     if (!authorityCurrent()) throw new Error("Workspace source data changed during Menu Sales preparation. Reconnect and retry.");
     const snapshot = parseMenuSalesWorkbook(bytes, name,layoutOverride);
@@ -2806,7 +2829,20 @@
     candidate.menu.snapshots[snapshot.releaseWeek] = snapshot;
     candidate.menu.snapshots = pruneDatedSnapshots(candidate.menu.snapshots, 156);
     candidate.updatedAt = now();
-    await writeJson(OPERATIONAL_METRICS_PATH, candidate);
+    await writeJson(OPERATIONAL_METRICS_PATH, candidate, undefined, {
+      beforeTargetWrite: async () => {
+        if (!authorityCurrent())
+          throw new Error("Menu Sales Workspace authority changed before durable write; no durable update occurred.");
+        const latestFile = await sourceHandle.getFile();
+        if (!authorityCurrent())
+          throw new Error("Menu Sales Workspace authority changed during source revalidation; no durable update occurred.");
+        const latestBytes = await latestFile.arrayBuffer();
+        if (!authorityCurrent())
+          throw new Error("Menu Sales Workspace authority changed during source revalidation; no durable update occurred.");
+        if (!sameByteContent(latestBytes, sourceBytes))
+          throw new Error("Menu Sales source changed before durable write; no durable update occurred and the source was retained.");
+      }
+    });
     const check = await readJson(OPERATIONAL_METRICS_PATH, null);
     if (JSON.stringify(check) !== JSON.stringify(candidate))
       throw new Error("The Menu Sales snapshot could not be verified after saving.");
@@ -2814,7 +2850,14 @@
       throw new Error("Workspace source data changed during Menu Sales verification. Reconnect and review before retry.");
     model.operationalMetrics = candidate;
     await addHistory("menu-sales-import", `Saved Menu Sales report for release week ${snapshot.releaseWeek}`, { fileName: name, periodStart: snapshot.periodStart, periodEnd: snapshot.periodEnd, advisors: Object.keys(snapshot.advisors).length });
-    if (deleteAfterSuccess) { await removeSourceEntry(name); await addHistory("source-deleted", `Deleted imported Menu Sales source file ${name}`, { fileName: name, compactSnapshotRetained: true }); }
+    if (deleteAfterSuccess) {
+      if (model.root !== connectedRoot)
+        throw new Error("Workspace changed before Menu Sales cleanup. The source was retained.");
+      if (typeof removeSourceEntryWithByteGuard !== "function")
+        throw new Error("The imported Menu Sales source could not be byte-verified for cleanup; the source was retained.");
+      await removeSourceEntryWithByteGuard(name, sourceBytes);
+      await addHistory("source-deleted", `Deleted imported Menu Sales source file ${name}`, { fileName: name, compactSnapshotRetained: true });
+    }
     renderOverviewIntelligence();
   }
   const CSI_ADVISOR_CODES = {};
@@ -2896,7 +2939,34 @@
   function npsSummary(surveys) { const rows = Object.values(surveys), promoters = rows.filter((row) => row.classification === "Promoter").length, passives = rows.filter((row) => row.classification === "Passive").length, detractors = rows.filter((row) => row.classification === "Detractor").length; return { responses: rows.length, promoters, passives, detractors, nps: rows.length ? (promoters - detractors) / rows.length * 100 : null }; }
   async function importCsiFile(name, deleteAfterSuccess = false, providedBytes = null) {
     const connectedRoot = model.root;
-    const file = await (await sourceFileHandle(name)).getFile(), sourceBytes = providedBytes || (/\.xlsx$/i.test(name) ? await file.arrayBuffer() : null); if (/\.xlsx$/i.test(name)) if (typeof prepareXlsxWorkbook === "function") await prepareXlsxWorkbook(sourceBytes, { type: "array", cellDates: true }); const parsed = /\.xlsx$/i.test(name) ? parseCsiWorkbook(sourceBytes, name) : parseCsiCsv(await file.text(), name), priorMetrics = model.operationalMetrics, priorSignature = JSON.stringify(priorMetrics), candidate = structuredClone(priorMetrics), existing = candidate.csi.surveys || {}, refreshAt = now(), refreshDate = localDateKey(); const metricSnapshotSha256 = await sha256(new TextEncoder().encode(csiMetricSnapshotPayload(parsed.surveys)));
+    const assertSourceWorkspace = () => {
+      if (model.root !== connectedRoot)
+        throw new Error("CSI source authority changed during report preparation. Reconnect and retry.");
+    };
+    const sourceHandle = await sourceFileHandle(name);
+    assertSourceWorkspace();
+    const file = await sourceHandle.getFile();
+    assertSourceWorkspace();
+    const isXlsx = /\.xlsx$/i.test(name);
+    const sourceBytes = providedBytes || await file.arrayBuffer();
+    const csvText = isXlsx ? null : new TextDecoder().decode(sourceBytes);
+    assertSourceWorkspace();
+    if (isXlsx && typeof prepareXlsxWorkbook === "function") {
+      await prepareXlsxWorkbook(sourceBytes, { type: "array", cellDates: true });
+      assertSourceWorkspace();
+    }
+    const parsed = isXlsx ? parseCsiWorkbook(sourceBytes, name) : parseCsiCsv(csvText, name);
+    const priorMetrics = model.operationalMetrics, priorSignature = JSON.stringify(priorMetrics),
+      candidate = structuredClone(priorMetrics), existing = candidate.csi.surveys || {},
+      refreshAt = now(), refreshDate = localDateKey();
+    const metricSnapshotSha256 = await sha256(new TextEncoder().encode(csiMetricSnapshotPayload(parsed.surveys)));
+    assertSourceWorkspace();
+    const currentFile = await sourceHandle.getFile();
+    assertSourceWorkspace();
+    const currentSourceBytes = await currentFile.arrayBuffer();
+    assertSourceWorkspace();
+    if (!sameByteContent(currentSourceBytes, sourceBytes))
+      throw new Error("CSI source changed during import; no Workspace write occurred and the source was retained.");
     // Cumulative CSI exports may legitimately correct a previously imported
     // response. Count metric-bearing revisions before merging so the durable
     // source history identifies a correction without copying response values
@@ -2919,7 +2989,17 @@
         model.operationalMetrics === priorMetrics &&
         JSON.stringify(priorMetrics) === priorSignature;
       if (!authorityCurrent()) throw new Error("CSI source authority changed during report preparation. Reconnect and retry.");
-      await writeJson(OPERATIONAL_METRICS_PATH, candidate);
+      await writeJson(OPERATIONAL_METRICS_PATH, candidate, undefined, {
+        beforeTargetWrite: async () => {
+          assertSourceWorkspace();
+          const latestSourceFile = await sourceHandle.getFile();
+          assertSourceWorkspace();
+          const latestSourceBytes = await latestSourceFile.arrayBuffer();
+          assertSourceWorkspace();
+          if (!sameByteContent(latestSourceBytes, sourceBytes))
+            throw new Error("CSI source changed before durable write; no durable Workspace update occurred and the source was retained.");
+        }
+      });
       const check = await readJson(OPERATIONAL_METRICS_PATH, null);
       if (JSON.stringify(check) !== JSON.stringify(candidate))
         throw new Error("The CSI surveys and refresh metadata could not be verified after saving.");
@@ -2945,7 +3025,7 @@
       revisedMetricSurveyCount,
       unresolvedAdvisorCount: parsed.unresolvedAdvisorCount
     });
-    if (deleteAfterSuccess) { if (model.root !== connectedRoot) throw new Error("CSI Workspace changed before source cleanup; original report retained."); await removeSourceEntry(name); await addHistory("source-deleted", `Deleted imported CSI source file ${name}`, { fileName: name, compactSurveysRetained: true }); }
+    if (deleteAfterSuccess) { if (model.root !== connectedRoot) throw new Error("CSI Workspace changed before source cleanup; original report retained."); if (typeof removeSourceEntryWithByteGuard !== "function") throw new Error("Source cleanup is unavailable without byte verification; the original file was retained."); await removeSourceEntryWithByteGuard(name, sourceBytes); await addHistory("source-deleted", `Deleted imported CSI source file ${name}`, { fileName: name, compactSurveysRetained: true }); }
     if(typeof status==="function")status(`CSI imported and verified: ${Object.keys(parsed.surveys).length} scoring responses saved from ${name}. Report scope ${parsed.scopeVerified?'verified':'not supplied by export'}.`, "success");
     if(typeof renderAll==="function")renderAll();
     if(typeof renderMeeting==="function")renderMeeting();
@@ -3182,6 +3262,11 @@
     const originalBytes = JSON.stringify(original);
     const authorityCurrent = () => model.root === root && model.operationalMetrics === original &&
       JSON.stringify(original) === originalBytes;
+    const sourceHandle = await sourceFileHandle(name);
+    const sourceFile = await sourceHandle.getFile();
+    const sourceBytes = await sourceFile.arrayBuffer();
+    if (!sameByteContent(sourceBytes, bytes)) throw new Error(`${kind} source changed after selection; no durable update occurred.`);
+    if (!authorityCurrent()) throw new Error("Workspace source data changed during report preparation. Reconnect and retry.");
     const parseOptions = ["efficiency", "media-asr", "media-asr-tech"].includes(kind)
       ? { type: "array", raw: true, cellDates: true, cellNF: true }
       : { type: "array", raw: true, cellDates: true };
@@ -3198,7 +3283,6 @@
     };
     const snapshot = kind === "appointment-activity" ? parsers[kind](bytes, name, layoutOverride) : parsers[kind](bytes, name);
     const family = families[kind], key = snapshot.period || snapshot.periodEnd || snapshot.date;
-    const sourceFile = await (await sourceFileHandle(name)).getFile();
     if (!authorityCurrent()) throw new Error("Workspace source data changed during report preparation. Reconnect and retry.");
     snapshot.sourceModifiedAt = new Date(sourceFile.lastModified).toISOString();
     const rows = workbookGrid(bytes).rows;
@@ -3247,7 +3331,17 @@
     retained.snapshots = pruneDatedSnapshots(retained.snapshots);
     candidate.updatedAt = now();
 
-    await writeJson(OPERATIONAL_METRICS_PATH, candidate);
+    await writeJson(OPERATIONAL_METRICS_PATH, candidate, undefined, {
+      beforeTargetWrite: async () => {
+        if (!authorityCurrent()) throw new Error(`${kind} Workspace authority changed before durable write; no durable update occurred.`);
+        const latestFile = await sourceHandle.getFile();
+        if (!authorityCurrent()) throw new Error(`${kind} Workspace authority changed during source revalidation; no durable update occurred.`);
+        const latestBytes = await latestFile.arrayBuffer();
+        if (!authorityCurrent()) throw new Error(`${kind} Workspace authority changed during source revalidation; no durable update occurred.`);
+        if (!sameByteContent(latestBytes, sourceBytes))
+          throw new Error(`${kind} source changed before durable write; no durable update occurred and the source was retained.`);
+      }
+    });
     const check = await readJson(OPERATIONAL_METRICS_PATH, null);
     if (JSON.stringify(check) !== JSON.stringify(candidate))
       throw new Error(`${kind} snapshot could not be verified after saving.`);
@@ -3256,9 +3350,14 @@
     model.operationalMetrics = candidate;
     await addHistory(`${kind}-import`, `Saved verified ${kind} snapshot`, {
       fileName: name, periodStart: snapshot.periodStart || snapshot.period,
-      periodEnd: snapshot.periodEnd || snapshot.period, compact: true,
+      periodEnd: snapshot.periodEnd || snapshot.period, coverageDate: snapshot.coverageDate || "",
+      sourceModifiedAt: snapshot.sourceModifiedAt || "", compact: true,
     });
-    if (deleteAfterSuccess) await removeSourceEntry(name);
+    if (deleteAfterSuccess) {
+      if (model.root !== root) throw new Error("Workspace changed before manager-source cleanup. The source was retained.");
+      if (typeof removeSourceEntryWithByteGuard !== "function") throw new Error("Manager-source cleanup is unavailable without source-byte verification; the source was retained.");
+      await removeSourceEntryWithByteGuard(name, sourceBytes);
+    }
   }
   async function classifyImportFile(name, file, bytes) {
     if (/\.csv$/i.test(name)) { const source = await file.text(); try { parseNextAppointmentsCsv(source, name); return "next-appointments"; } catch (_) {} try { parseAppointmentsCreatedSummaryCsv(source,name); return "supplemental-csv"; } catch (_) {} try { parseVirCsv(source, name); return "vir"; } catch (_) {} try { parseCsiCsv(source, name); return "csi"; } catch (_) { return null; } }
@@ -4929,24 +5028,34 @@
 
   async function importAppointmentFile(selectedName=null,deleteAfterSuccess=false,providedBytes=null){
     if(deleteAfterSuccess)throw new Error("Needs Review: unsigned Arrivals sources require explicit dealership and report-date review.");
-    const requestedRoot=model.root,store=model.settings?.store;
-    if(!String(store?.name||"").trim()||!String(store?.code||"").trim())
+    const requestedRoot=model.root,store=model.settings?.store,storeName=String(store?.name||"").trim(),storeCode=String(store?.code||"").trim();
+    if(!storeName||!storeCode)
       throw new Error("Needs Review: configure dealership identity before importing an Arrivals source.");
     const name=selectedName||ui.appointmentSource.value;syncArrivalDate();if(!name)throw new Error("Choose an appointment source file.");
     if(appointmentImportBusy||arrivalStatusWriteBusy||(!dailyPickedSources.has(name)&&(folderWatch.busy||dailyImportBusy)))throw new DOMException("Service Operations Dashboard is finishing another import. Try again in a moment.","InvalidStateError");
     appointmentImportBusy=true;const reading=`Reading today’s appointments from ${name}…`,prior=model.appointments;let saved=false;status(reading,"working");
     try{
-      const file=await boundedPdfRead(async()=> (await sourceFileHandle(name)).getFile(),"Appointment source read"),bytes=providedBytes||await boundedPdfRead(()=>file.arrayBuffer(),"Appointment source bytes"),isPdf=String.fromCharCode(...new Uint8Array(bytes).slice(0,4))==="%PDF",signature=isPdf?await pdfSignatureText(bytes):""; if(/\.xlsx$/i.test(name))if (typeof prepareXlsxWorkbook === "function") await prepareXlsxWorkbook(bytes,{type:"array",cellDates:true});
+      const sourceHandle=await sourceFileHandle(name),file=await boundedPdfRead(()=>sourceHandle.getFile(),"Appointment source read"),bytes=providedBytes||await boundedPdfRead(()=>file.arrayBuffer(),"Appointment source bytes"),isPdf=String.fromCharCode(...new Uint8Array(bytes).slice(0,4))==="%PDF",signature=isPdf?await pdfSignatureText(bytes):""; if(/\.xlsx$/i.test(name))if (typeof prepareXlsxWorkbook === "function") await prepareXlsxWorkbook(bytes,{type:"array",cellDates:true});
       if(isPdf&&!isAppointmentPdf(signature))throw new Error("This PDF is not a verified PreRO appointment report. Keep it in Files To Learn for review.");
       if (!isPdf) if (typeof prepareXlsxWorkbook === "function") await prepareXlsxWorkbook(bytes,{type:"array",raw:true,cellDates:true}); const date=isPdf?strictReportDate(signature.match(/(\d{1,2}\/\d{1,2}\/20\d{2})\s+\d{1,2}:\d{2}\s*(?:AM|PM)/i)?.[1]):internalObservationDate(workbookGrid(bytes).rows)||coverageTimestamp(new Date(file.lastModified).toISOString());
       if(!date||date>localDateKey())throw new Error("The appointment report needs a verified non-future report/observation date.");
-      if(!window.confirm(`Confirm the original Arrivals source is for ${store.name} (${store.code}) and verify its report date (${date}). This export does not authenticate its originating dealership. Continue?`))
+      if(!window.confirm(`Confirm the original Arrivals source is for ${storeName} (${storeCode}) and verify its report date (${date}). This export does not authenticate its originating dealership. Continue?`))
         throw new Error("Needs Review: Arrivals dealership and report date were not confirmed.");
       const appointments=await parseAppointmentSource(bytes,date),existing=prior.days?.[date];
+      const authorityCurrent=()=>model.root===requestedRoot&&model.settings?.store===store&&String(model.settings?.store?.name||"").trim()===storeName&&String(model.settings?.store?.code||"").trim()===storeCode;
+      const verifySourceAuthority=async()=>{
+        if(!authorityCurrent())throw new Error("Arrivals Workspace or store authority changed before durable write; no durable update occurred.");
+        const latestFile=await sourceHandle.getFile();
+        if(!authorityCurrent())throw new Error("Arrivals Workspace or store authority changed during source revalidation; no durable update occurred.");
+        const latestBytes=await boundedPdfRead(()=>latestFile.arrayBuffer(),"Appointment source revalidation");
+        if(!authorityCurrent())throw new Error("Arrivals Workspace or store authority changed during source revalidation; no durable update occurred.");
+        if(!sameByteContent(latestBytes,bytes))throw new Error("Arrivals source changed before durable write; no durable update occurred and the source was retained.");
+      };
       if(existing){
         if(comparableAppointmentSource(existing.appointments)===comparableAppointmentSource(appointments)){
           const verified=await readJson(APPOINTMENTS_PATH,null);
           if(JSON.stringify(verified)!==JSON.stringify(prior))throw new Error("The existing Arrivals snapshot could not be verified from durable storage; the source was retained.");
+          await verifySourceAuthority();
           model.appointments=verified;
           await addHistory("appointments-duplicate",`Verified duplicate Arrivals source for ${date}; saved snapshot was unchanged`,{date,fileName:name,sourceStoreConfidence:existing.sourceStoreConfidence||"unknown"});
           renderArrivals();status(`The equivalent Arrivals report for ${date} was already saved and verified. The existing appointment states were preserved.`);return {saved:true,duplicate:true,deleted:false,date};
@@ -4954,10 +5063,13 @@
         if(!window.confirm(`A different Arrivals report is already saved for ${date}. Replacing it may remove appointments omitted from the new report; manager arrival states are retained only for matching appointment IDs. Replace the saved report?`))
           throw new Error("Replacement canceled; the previous Arrivals report and new source were retained.");
       }
-      const candidate=structuredClone(prior);await writeJson(["backups",`${stamp()}-appointments-before-import.json`],prior);
+      const candidate=structuredClone(prior);await writeJson(["backups",`${stamp()}-appointments-before-import.json`],prior,undefined,{beforeTargetWrite:verifySourceAuthority});
       const sourceExtension=name.toLowerCase().endsWith(".pdf")?".pdf":".xlsx",auditName=`${stamp()}-appointments-${slug(name.replace(/\.(xlsx|pdf)$/i,""))}${sourceExtension}`;
-      await writeBytes(["imports",auditName],new Uint8Array(bytes));candidate.days[date]={date,sourceFile:name,sourceStoreConfidence:"configured-destination-only",importedAt:now(),appointments};candidate.updatedAt=now();await writeJson(APPOINTMENTS_PATH,candidate);
-      const verified=await readJson(APPOINTMENTS_PATH,null);if(JSON.stringify(verified)!==JSON.stringify(candidate))throw new Error("Appointment read-back verification failed; keep the source and retry.");model.appointments=verified;saved=true;
+      await writeBytes(["imports",auditName],new Uint8Array(bytes),undefined,{beforeTargetWrite:verifySourceAuthority});candidate.days[date]={date,sourceFile:name,sourceStoreConfidence:"configured-destination-only",importedAt:now(),appointments};candidate.updatedAt=now();await writeJson(APPOINTMENTS_PATH,candidate,undefined,{beforeTargetWrite:verifySourceAuthority});saved=true;
+      if(!authorityCurrent())throw new Error("Arrivals Workspace or store authority changed after the durable write; the snapshot is saved in the original Workspace but was not published in memory.");
+      const verified=await readJson(APPOINTMENTS_PATH,null);
+      if(!authorityCurrent())throw new Error("Arrivals Workspace or store authority changed during durable read-back; the snapshot is saved in the original Workspace but was not published in memory.");
+      if(JSON.stringify(verified)!==JSON.stringify(candidate))throw new Error("Appointment read-back verification failed; keep the source and retry.");model.appointments=verified;
       await addHistory("appointments-import",`Imported ${appointments.length} appointments for ${date}`,{date,fileName:name,auditName,rawCopyRetained:true,sourceStoreConfidence:"configured-destination-only"});
       if(!dailyPickedSources.has(name)){
         try{await completeExactReviewedInboxSource(name,"appointments",bytes,requestedRoot);}
@@ -6884,7 +6996,10 @@ function ensureUnifiedMeetingShell() { const view = document.querySelector("#vie
     const warnings = [];
     try {
       const source = model.state.source || {};
+      const sourceSha256 = typeof source.sha256 === "string" && /^[a-f0-9]{64}$/i.test(source.sha256)
+        ? source.sha256.toLowerCase() : "";
       const sourceLineage = {
+        ...(sourceSha256 ? { sha256: sourceSha256 } : {}),
         sourceFile: typeof source.fileName === "string" ? source.fileName : "",
         reportDate: typeof source.reportDate === "string" ? source.reportDate : "",
         importedAt: typeof source.importedAt === "string" ? source.importedAt : "",
