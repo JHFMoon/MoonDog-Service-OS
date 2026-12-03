@@ -5427,7 +5427,9 @@
       ["sourceFile","importedAt","sourceStoreConfidence","validation"].forEach(key=>delete comparable[key]);
       if(comparable.store&&typeof comparable.store==="object")delete comparable.store.sourceSheet;
       Object.values(comparable.advisors||{}).forEach(advisor=>{if(advisor&&typeof advisor==="object")delete advisor.sourceSheet;});
-      return JSON.stringify(comparable);
+      const stable=value=>Array.isArray(value)?value.map(stable):value&&typeof value==="object"
+        ?Object.fromEntries(Object.keys(value).sort().map(key=>[key,stable(value[key])])):value;
+      return JSON.stringify(stable(comparable));
     };
     const duplicate=Boolean(priorSnapshot&&comparablePerformanceSnapshot(priorSnapshot)===comparablePerformanceSnapshot(snapshot));
     const replacing=Boolean(priorSnapshot&&!duplicate);

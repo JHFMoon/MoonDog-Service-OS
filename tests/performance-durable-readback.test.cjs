@@ -11,13 +11,13 @@ const end = app.indexOf("  function performanceFormat(", start);
 assert.ok(start >= 0 && end > start, "Real production performance importer is testable");
 const importer = app.slice(start, end);
 
-function fixture(mode = "verified", { existingSnapshot = null } = {}) {
+function fixture(mode = "verified", { existingSnapshot = null, incomingSnapshot = null } = {}) {
   const name = "synthetic-performance.xlsx";
   const previous = {snapshots: {
     "2026-10-20": {date: "2026-10-20", total: 15, advisors: {"101": {gross: 15}}}
   }, updatedAt: "previous"};
   if (existingSnapshot) previous.snapshots[existingSnapshot.date] = structuredClone(existingSnapshot);
-  const snapshot = {date: "2026-10-21", periodEnd: "2026-10-21", total: 20,
+  const snapshot = incomingSnapshot ? structuredClone(incomingSnapshot) : {date: "2026-10-21", periodEnd: "2026-10-21", total: 20,
     advisors: {"101": {gross: 20}}, validation: {source: "synthetic"},
     sourceStoreConfidence: "configured-destination-only"};
   const model = {performance: structuredClone(previous)};
@@ -143,11 +143,14 @@ test("failed pre-replacement backup leaves both prior SAPR authority and source 
 
 test("equivalent same-day SAPR reimport verifies existing durable data without rewriting it", async () => {
   const base = fixture();
-  const existing = structuredClone(base.snapshot);
+  const incoming = structuredClone(base.snapshot);
+  incoming.advisors = {"101": {gross: 20}, "102": {gross: 12}};
+  const existing = structuredClone(incoming);
+  existing.advisors = {"102": {gross: 12}, "101": {gross: 20}};
   existing.sourceFile = "renamed-synthetic-source.xlsx";
   existing.importedAt = "2026-10-21T10:00:00Z";
   existing.validation.parser = "older-synthetic-parser";
-  const f = fixture("verified", { existingSnapshot: existing });
+  const f = fixture("verified", { existingSnapshot: existing, incomingSnapshot: incoming });
 
   await f.run(false);
 
@@ -155,6 +158,7 @@ test("equivalent same-day SAPR reimport verifies existing durable data without r
   assert.deepEqual(f.disk(), f.previous);
   assert.deepEqual(f.events, ["status:working", "review-confirm", "readback", "history:performance-import", "render", "status:success"]);
   assert.equal(f.history[0].details.duplicate, true);
+  assert.equal(f.history[0].summary, `Confirmed equivalent performance snapshot for ${f.snapshot.date}`);
   assert.ok(!f.events.includes("write"), "equivalent report content remains idempotent");
 });
 
