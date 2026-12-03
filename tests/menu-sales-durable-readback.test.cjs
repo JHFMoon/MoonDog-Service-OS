@@ -26,21 +26,33 @@ function fixture(mode = "verified") {
   const model = { root: {}, operationalMetrics: structuredClone(old) };
   const events = [];
   let persisted = null;
+  const sourceBytes = new Uint8Array([1, 2, 3, 4]);
+  let currentSourceBytes = sourceBytes.slice();
+  const sourceHandle = { getFile: async () => {
+    if (mode === "stale-root") model.root = {};
+    return { arrayBuffer: async () => currentSourceBytes.slice().buffer };
+  } };
+  const sameByteContent = (left, right) => left?.byteLength === right?.byteLength &&
+    new Uint8Array(left).every((byte, index) => byte === new Uint8Array(right)[index]);
   const ctx = {
     model, structuredClone,
     OPERATIONAL_METRICS_PATH: ["data", "operational-metrics.json"],
-    sourceFileHandle: async () => ({ getFile: async () => ({ arrayBuffer: async () => { if (mode === 'stale-root') model.root = {}; return new ArrayBuffer(2); } }) }),
+    sourceFileHandle: async () => sourceHandle,
+    sameByteContent,
     parseMenuSalesWorkbook: () => structuredClone(snapshot),
     pruneDatedSnapshots: value => value,
     now: () => "2026-10-21T12:00:00Z",
-    writeJson: async (file, value) => {
+    writeJson: async (file, value, _restoreId, writeOptions = {}) => {
       events.push("write");
       if (mode === "publication-order") assert.deepEqual(model.operationalMetrics, old);
       if (mode === "write-denied") throw new Error("synthetic write denied");
+      if (mode === "replacement-before-write") currentSourceBytes = new Uint8Array([9, 8, 7, 6]);
+      if (typeof writeOptions.beforeTargetWrite === "function") await writeOptions.beforeTargetWrite();
       persisted = structuredClone(value);
     },
     readJson: async () => {
       events.push("readback");
+      if (mode === "replacement-before-cleanup") currentSourceBytes = new Uint8Array([9, 8, 7, 6]);
       if (mode === "read-denied") throw new Error("synthetic read denied");
       if (mode === "stale") return structuredClone(old);
       if (mode === "mismatched") {
@@ -52,6 +64,11 @@ function fixture(mode = "verified") {
     },
     addHistory: async () => { events.push("history"); },
     removeSourceEntry: async () => { events.push("delete-source"); },
+    removeSourceEntryWithByteGuard: async (name, expectedBytes) => {
+      if (!sameByteContent(currentSourceBytes, expectedBytes))
+        throw new Error(`${name} changed while it was being checked and was left in place.`);
+      events.push("delete-source");
+    },
     renderOverviewIntelligence: () => { events.push("render"); }
   };
   vm.runInNewContext(comparator + "\n" + importer, ctx);
@@ -102,6 +119,21 @@ test("Menu Sales refuses a changed root before writing or deleting the original"
   await assert.rejects(f.run(), /changed during Menu Sales preparation/);
   assert.deepEqual(f.model.operationalMetrics, f.old);
   assert.deepEqual(f.events, []);
+});
+
+test("Menu Sales revalidates source bytes immediately before the durable target write", async () => {
+  const f = fixture("replacement-before-write");
+  await assert.rejects(f.run(), /Menu Sales source changed before durable write; no durable update occurred and the source was retained/);
+  assert.deepEqual(f.model.operationalMetrics, f.old);
+  assert.deepEqual(f.events, ["write"]);
+});
+
+test("Menu Sales cleanup retains a replacement that appears after durable read-back", async () => {
+  const f = fixture("replacement-before-cleanup");
+  await assert.rejects(f.run(), /synthetic-menu-sales\.xlsx changed while it was being checked and was left in place/);
+  assert.deepEqual(f.model.operationalMetrics.menu.snapshots["2026-10-19"], f.snapshot);
+  assert.ok(!f.events.includes("delete-source"));
+  assert.deepEqual(f.events, ["write", "readback", "history"]);
 });
 
 test("Menu Sales persistence safety change stays localized and syntax-valid", () => {

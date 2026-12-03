@@ -2813,7 +2813,12 @@
     const originalBytes = JSON.stringify(original);
     const authorityCurrent = () => model.root === connectedRoot && model.operationalMetrics === original &&
       JSON.stringify(original) === originalBytes;
-    const bytes = providedBytes || await (await (await sourceFileHandle(name)).getFile()).arrayBuffer();
+    const sourceHandle = await sourceFileHandle(name);
+    const sourceFile = await sourceHandle.getFile();
+    const sourceBytes = await sourceFile.arrayBuffer();
+    const bytes = providedBytes || sourceBytes;
+    if (!sameByteContent(sourceBytes, bytes))
+      throw new Error("Menu Sales source changed after selection; no durable update occurred.");
     if (typeof prepareXlsxWorkbook === "function") await prepareXlsxWorkbook(bytes, { type: "array", raw: true, cellDates: true });
     if (!authorityCurrent()) throw new Error("Workspace source data changed during Menu Sales preparation. Reconnect and retry.");
     const snapshot = parseMenuSalesWorkbook(bytes, name,layoutOverride);
@@ -2824,7 +2829,20 @@
     candidate.menu.snapshots[snapshot.releaseWeek] = snapshot;
     candidate.menu.snapshots = pruneDatedSnapshots(candidate.menu.snapshots, 156);
     candidate.updatedAt = now();
-    await writeJson(OPERATIONAL_METRICS_PATH, candidate);
+    await writeJson(OPERATIONAL_METRICS_PATH, candidate, undefined, {
+      beforeTargetWrite: async () => {
+        if (!authorityCurrent())
+          throw new Error("Menu Sales Workspace authority changed before durable write; no durable update occurred.");
+        const latestFile = await sourceHandle.getFile();
+        if (!authorityCurrent())
+          throw new Error("Menu Sales Workspace authority changed during source revalidation; no durable update occurred.");
+        const latestBytes = await latestFile.arrayBuffer();
+        if (!authorityCurrent())
+          throw new Error("Menu Sales Workspace authority changed during source revalidation; no durable update occurred.");
+        if (!sameByteContent(latestBytes, sourceBytes))
+          throw new Error("Menu Sales source changed before durable write; no durable update occurred and the source was retained.");
+      }
+    });
     const check = await readJson(OPERATIONAL_METRICS_PATH, null);
     if (JSON.stringify(check) !== JSON.stringify(candidate))
       throw new Error("The Menu Sales snapshot could not be verified after saving.");
@@ -2832,7 +2850,14 @@
       throw new Error("Workspace source data changed during Menu Sales verification. Reconnect and review before retry.");
     model.operationalMetrics = candidate;
     await addHistory("menu-sales-import", `Saved Menu Sales report for release week ${snapshot.releaseWeek}`, { fileName: name, periodStart: snapshot.periodStart, periodEnd: snapshot.periodEnd, advisors: Object.keys(snapshot.advisors).length });
-    if (deleteAfterSuccess) { await removeSourceEntry(name); await addHistory("source-deleted", `Deleted imported Menu Sales source file ${name}`, { fileName: name, compactSnapshotRetained: true }); }
+    if (deleteAfterSuccess) {
+      if (model.root !== connectedRoot)
+        throw new Error("Workspace changed before Menu Sales cleanup. The source was retained.");
+      if (typeof removeSourceEntryWithByteGuard !== "function")
+        throw new Error("The imported Menu Sales source could not be byte-verified for cleanup; the source was retained.");
+      await removeSourceEntryWithByteGuard(name, sourceBytes);
+      await addHistory("source-deleted", `Deleted imported Menu Sales source file ${name}`, { fileName: name, compactSnapshotRetained: true });
+    }
     renderOverviewIntelligence();
   }
   const CSI_ADVISOR_CODES = {};

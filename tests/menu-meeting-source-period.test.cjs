@@ -31,7 +31,7 @@ function fixture(releaseWeek) {
     advisors: { SYNTHETIC_ADVISOR: { name: "Synthetic Advisor", presentation: 82, penetration: 44 } },
     importedAt: "synthetic-import"
   };
-  const model = { operationalMetrics: { menu: { snapshots: { [releaseWeek]: snapshot } } } };
+  const model = { root: {}, operationalMetrics: { menu: { snapshots: { [releaseWeek]: snapshot } } } };
   let persisted = null;
   const history = [];
   const events = [];
@@ -43,7 +43,14 @@ function fixture(releaseWeek) {
     parseMenuSalesWorkbook: () => structuredClone(snapshot),
     pruneDatedSnapshots: value => value,
     now: () => "2026-10-21T12:00:00.000Z",
-    writeJson: async (_path, value) => { events.push("write"); persisted = structuredClone(value); },
+    sourceFileHandle: async () => ({ getFile: async () => ({ arrayBuffer: async () => new ArrayBuffer(8) }) }),
+    sameByteContent: (left, right) => left?.byteLength === right?.byteLength &&
+      Array.from(new Uint8Array(left)).every((byte, index) => byte === new Uint8Array(right)[index]),
+    writeJson: async (_path, value, _restoreId, options = {}) => {
+      events.push("write");
+      if (typeof options.beforeTargetWrite === "function") await options.beforeTargetWrite();
+      persisted = structuredClone(value);
+    },
     readJson: async () => { events.push("readback"); return structuredClone(persisted); },
     addHistory: async (type, message, details) => { history.push({ type, message, details }); events.push("history"); },
     removeSourceEntry: async () => { events.push("delete-source"); },
