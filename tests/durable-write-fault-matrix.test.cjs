@@ -63,6 +63,17 @@ test("successful durable write read-back verifies bytes and removes completed jo
   assert.equal(f.failed.length,0);
 });
 
+test("target-write boundary validator can abort before touching the original target",async()=>{
+  const f=fixture();let validated=false;
+  await assert.rejects(safeWrite(f.io,target,next,{beforeTargetWrite:async()=>{validated=true;throw Error("synthetic source changed before target write");}}),/synthetic source changed before target write/);
+  assert.equal(validated,true);
+  assert.deepEqual(f.files.get(target),f.original);
+  assert.equal(f.counts.completed,0);
+  assert.equal(journals(f).length,0,"a rejected pre-target check removes the unused journal");
+  assert.equal(f.failed[0].recovered,true);
+  assert.equal(f.operations.some(([op,path])=>op==="write"&&path===target),false,"target bytes are untouched when validation rejects");
+});
+
 test("two overlapping writes to one path serialize and retain the last verified revision",async()=>{
   const f=fixture(),first=encode({schemaVersion:1,updatedAt:"first",records:[]});
   const [a,b]=await Promise.all([safeWrite(f.io,target,first),safeWrite(f.io,target,next)]);

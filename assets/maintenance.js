@@ -17,6 +17,7 @@ async function safeWrite(io,path,bytes,options={}){
    await io.rawWrite(tmp,encode(JSON.stringify(txn)),token);if(!equal(await io.read(tmp),encode(JSON.stringify(txn))))throw Error('Temporary write verification failed');prepared=true;
    let current=null;try{current=await io.read(path)}catch(e){if(e.name!=='NotFoundError')throw e;}
    if((old===null)!==(current===null)||(old&&!equal(old,current)))throw Error('File changed during write');
+   if(typeof options.beforeTargetWrite==='function')await options.beforeTargetWrite();
    touched=true;await io.rawWrite(path,bytes,token);if(!equal(await io.read(path),bytes))throw Error('Durable read-back mismatch');
    await io.completeMutation?.(token);token=null;
    if(io.cleanupJournal)try{await io.cleanupJournal(tmp,options.restoreId)}catch(_){}else await io.remove(tmp);

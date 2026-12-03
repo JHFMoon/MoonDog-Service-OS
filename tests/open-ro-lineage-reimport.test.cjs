@@ -338,6 +338,8 @@ test("verified backup restore keeps manager-owned RO lineage authoritative throu
     "the selected backup restores the exact saved manual edit event");
   assert.deepEqual(restoredEdit.details.sourceLineage,selectedEdit.details.sourceLineage,
     "manual edit source lineage remains durable through whole-state recovery");
+  assert.equal(files.has(liveHistory[0].path),false,
+    "manual-edit history from the discarded live state is removed by verified restore");
 
   const merge=productionMerge(model.state);
   const incoming={

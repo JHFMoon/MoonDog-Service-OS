@@ -47,7 +47,8 @@ const originalState = {
     reportDate: "2026-10-24",
     importedAt: "2026-10-24T10:30:00.000Z",
     sourceModifiedAt: "2026-10-24T10:00:00.000Z",
-    format: "Synthetic Open RO"
+    format: "Synthetic Open RO",
+    sha256: "a".repeat(64)
   }
 };
 const hostCopy = value => JSON.parse(JSON.stringify(value));
@@ -221,7 +222,8 @@ test("manual Open RO edit history is durably persisted after read-back with sour
     reportDate: originalState.source.reportDate,
     importedAt: originalState.source.importedAt,
     sourceModifiedAt: originalState.source.sourceModifiedAt,
-    format: originalState.source.format
+    format: originalState.source.format,
+    sourceSha256: originalState.source.sha256
   }, "manual-edit history identifies the exact imported source and period without copying source rows");
   assert.equal(audit.details.dailyFocus, false);
   assert.deepStrictEqual(record.sourceFields, originalState.records[0].sourceFields,
@@ -240,6 +242,19 @@ test("manual Open RO edit history is durably persisted after read-back with sour
   assert.ok(historyReadback > historyWrite,
     "production addHistory completes its durable write/read-back after state persistence; events: " +
     JSON.stringify(productionEvents) + "; diagnostics: " + JSON.stringify(h.diagnostics.map(item => item.kind)));
+});
+
+test("manual Open RO history treats absent or malformed source hashes as unknown", async () => {
+  for (const sourceHash of [undefined, "not-a-verified-digest"]) {
+    const h = harness(null, false, true, true);
+    if (sourceHash === undefined) delete h.context.model.state.source.sha256;
+    else h.context.model.state.source.sha256 = sourceHash;
+    assert.equal(await h.context.saveForTest({ preventDefault() {} }), true);
+    const historyPath = [...h.files.keys()].find(name => name.startsWith("data/history/") && name.endsWith(".json"));
+    const audit = JSON.parse(new TextDecoder().decode(h.files.get(historyPath)));
+    assert.equal(audit.details.sourceLineage.sourceSha256, null,
+      "manual-edit history never elevates an absent or malformed source hash into trusted lineage");
+  }
 });
 
 test("transient Open RO write failure preserves the draft for a verified retry", async () => {
