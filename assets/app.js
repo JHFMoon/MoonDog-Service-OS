@@ -5028,24 +5028,34 @@
 
   async function importAppointmentFile(selectedName=null,deleteAfterSuccess=false,providedBytes=null){
     if(deleteAfterSuccess)throw new Error("Needs Review: unsigned Arrivals sources require explicit dealership and report-date review.");
-    const requestedRoot=model.root,store=model.settings?.store;
-    if(!String(store?.name||"").trim()||!String(store?.code||"").trim())
+    const requestedRoot=model.root,store=model.settings?.store,storeName=String(store?.name||"").trim(),storeCode=String(store?.code||"").trim();
+    if(!storeName||!storeCode)
       throw new Error("Needs Review: configure dealership identity before importing an Arrivals source.");
     const name=selectedName||ui.appointmentSource.value;syncArrivalDate();if(!name)throw new Error("Choose an appointment source file.");
     if(appointmentImportBusy||arrivalStatusWriteBusy||(!dailyPickedSources.has(name)&&(folderWatch.busy||dailyImportBusy)))throw new DOMException("Service Operations Dashboard is finishing another import. Try again in a moment.","InvalidStateError");
     appointmentImportBusy=true;const reading=`Reading today’s appointments from ${name}…`,prior=model.appointments;let saved=false;status(reading,"working");
     try{
-      const file=await boundedPdfRead(async()=> (await sourceFileHandle(name)).getFile(),"Appointment source read"),bytes=providedBytes||await boundedPdfRead(()=>file.arrayBuffer(),"Appointment source bytes"),isPdf=String.fromCharCode(...new Uint8Array(bytes).slice(0,4))==="%PDF",signature=isPdf?await pdfSignatureText(bytes):""; if(/\.xlsx$/i.test(name))if (typeof prepareXlsxWorkbook === "function") await prepareXlsxWorkbook(bytes,{type:"array",cellDates:true});
+      const sourceHandle=await sourceFileHandle(name),file=await boundedPdfRead(()=>sourceHandle.getFile(),"Appointment source read"),bytes=providedBytes||await boundedPdfRead(()=>file.arrayBuffer(),"Appointment source bytes"),isPdf=String.fromCharCode(...new Uint8Array(bytes).slice(0,4))==="%PDF",signature=isPdf?await pdfSignatureText(bytes):""; if(/\.xlsx$/i.test(name))if (typeof prepareXlsxWorkbook === "function") await prepareXlsxWorkbook(bytes,{type:"array",cellDates:true});
       if(isPdf&&!isAppointmentPdf(signature))throw new Error("This PDF is not a verified PreRO appointment report. Keep it in Files To Learn for review.");
       if (!isPdf) if (typeof prepareXlsxWorkbook === "function") await prepareXlsxWorkbook(bytes,{type:"array",raw:true,cellDates:true}); const date=isPdf?strictReportDate(signature.match(/(\d{1,2}\/\d{1,2}\/20\d{2})\s+\d{1,2}:\d{2}\s*(?:AM|PM)/i)?.[1]):internalObservationDate(workbookGrid(bytes).rows)||coverageTimestamp(new Date(file.lastModified).toISOString());
       if(!date||date>localDateKey())throw new Error("The appointment report needs a verified non-future report/observation date.");
-      if(!window.confirm(`Confirm the original Arrivals source is for ${store.name} (${store.code}) and verify its report date (${date}). This export does not authenticate its originating dealership. Continue?`))
+      if(!window.confirm(`Confirm the original Arrivals source is for ${storeName} (${storeCode}) and verify its report date (${date}). This export does not authenticate its originating dealership. Continue?`))
         throw new Error("Needs Review: Arrivals dealership and report date were not confirmed.");
       const appointments=await parseAppointmentSource(bytes,date),existing=prior.days?.[date];
+      const verifySourceAuthority=async()=>{
+        const authorityCurrent=()=>model.root===requestedRoot&&model.settings?.store===store&&String(model.settings?.store?.name||"").trim()===storeName&&String(model.settings?.store?.code||"").trim()===storeCode;
+        if(!authorityCurrent())throw new Error("Arrivals Workspace or store authority changed before durable write; no durable update occurred.");
+        const latestFile=await sourceHandle.getFile();
+        if(!authorityCurrent())throw new Error("Arrivals Workspace or store authority changed during source revalidation; no durable update occurred.");
+        const latestBytes=await boundedPdfRead(()=>latestFile.arrayBuffer(),"Appointment source revalidation");
+        if(!authorityCurrent())throw new Error("Arrivals Workspace or store authority changed during source revalidation; no durable update occurred.");
+        if(!sameByteContent(latestBytes,bytes))throw new Error("Arrivals source changed before durable write; no durable update occurred and the source was retained.");
+      };
       if(existing){
         if(comparableAppointmentSource(existing.appointments)===comparableAppointmentSource(appointments)){
           const verified=await readJson(APPOINTMENTS_PATH,null);
           if(JSON.stringify(verified)!==JSON.stringify(prior))throw new Error("The existing Arrivals snapshot could not be verified from durable storage; the source was retained.");
+          await verifySourceAuthority();
           model.appointments=verified;
           await addHistory("appointments-duplicate",`Verified duplicate Arrivals source for ${date}; saved snapshot was unchanged`,{date,fileName:name,sourceStoreConfidence:existing.sourceStoreConfidence||"unknown"});
           renderArrivals();status(`The equivalent Arrivals report for ${date} was already saved and verified. The existing appointment states were preserved.`);return {saved:true,duplicate:true,deleted:false,date};
@@ -5053,9 +5063,9 @@
         if(!window.confirm(`A different Arrivals report is already saved for ${date}. Replacing it may remove appointments omitted from the new report; manager arrival states are retained only for matching appointment IDs. Replace the saved report?`))
           throw new Error("Replacement canceled; the previous Arrivals report and new source were retained.");
       }
-      const candidate=structuredClone(prior);await writeJson(["backups",`${stamp()}-appointments-before-import.json`],prior);
+      const candidate=structuredClone(prior);await writeJson(["backups",`${stamp()}-appointments-before-import.json`],prior,undefined,{beforeTargetWrite:verifySourceAuthority});
       const sourceExtension=name.toLowerCase().endsWith(".pdf")?".pdf":".xlsx",auditName=`${stamp()}-appointments-${slug(name.replace(/\.(xlsx|pdf)$/i,""))}${sourceExtension}`;
-      await writeBytes(["imports",auditName],new Uint8Array(bytes));candidate.days[date]={date,sourceFile:name,sourceStoreConfidence:"configured-destination-only",importedAt:now(),appointments};candidate.updatedAt=now();await writeJson(APPOINTMENTS_PATH,candidate);
+      await writeBytes(["imports",auditName],new Uint8Array(bytes),undefined,{beforeTargetWrite:verifySourceAuthority});candidate.days[date]={date,sourceFile:name,sourceStoreConfidence:"configured-destination-only",importedAt:now(),appointments};candidate.updatedAt=now();await writeJson(APPOINTMENTS_PATH,candidate,undefined,{beforeTargetWrite:verifySourceAuthority});
       const verified=await readJson(APPOINTMENTS_PATH,null);if(JSON.stringify(verified)!==JSON.stringify(candidate))throw new Error("Appointment read-back verification failed; keep the source and retry.");model.appointments=verified;saved=true;
       await addHistory("appointments-import",`Imported ${appointments.length} appointments for ${date}`,{date,fileName:name,auditName,rawCopyRetained:true,sourceStoreConfidence:"configured-destination-only"});
       if(!dailyPickedSources.has(name)){

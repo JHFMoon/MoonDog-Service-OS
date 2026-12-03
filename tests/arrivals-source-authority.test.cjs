@@ -28,8 +28,10 @@ const sdlRows = [
 
 function fixture({ approved, picked = false, format = 'pdf', realParser = false, storeCode = 'SYN-B',
   existing = null, incoming = [{ id: 'synthetic-id', advisorCode: 'SHARED' }], replacementApproved = false,
-  failSnapshot = false } = {}) {
+  failSnapshot = false, mutateSourceDuringParse = false, switchRootDuringParse = false,
+  switchStoreDuringParse = false } = {}) {
   const payload = new TextEncoder().encode(format === 'pdf' ? '%PDF-SYNTHETIC' : 'SYNTHETIC-XLSX');
+  let currentSourceBytes = payload;
   const original = { days: existing ? { [date]: structuredClone(existing) } : {} };
   const model = {
     root: {},
@@ -48,7 +50,12 @@ function fixture({ approved, picked = false, format = 'pdf', realParser = false,
     syncArrivalDate: () => {}, status: () => {}, boundedPdfRead: action => action(),
     sourceFileHandle: async () => {
       calls.push('read');
-      return { getFile: async () => ({ size: payload.length, lastModified: 1 }) };
+      return { getFile: async () => ({ size: currentSourceBytes.length, lastModified: 1,
+        arrayBuffer: async () => Uint8Array.from(currentSourceBytes).buffer }) };
+    },
+    sameByteContent: (left, right) => {
+      const a = new Uint8Array(left), b = new Uint8Array(right);
+      return a.length === b.length && a.every((value, index) => value === b[index]);
     },
     pdfSignatureText: async () => 'PRE-WORKORDER SERVICE ADVISOR: SYNTHETIC 11/04/2026 08:00',
     strictReportDate: () => date, localDateKey: () => date,
@@ -60,20 +67,29 @@ function fixture({ approved, picked = false, format = 'pdf', realParser = false,
     },
     text: value => String(value ?? ''), ARRIVAL_ADVISOR_NAMES: { SHARED: 'Synthetic Advisor' },
     visitSummary: value => value, timeMinutes: () => 480,
-    parseAppointmentSource: async () => structuredClone(incoming),
+    parseAppointmentSource: async () => {
+      if (mutateSourceDuringParse) currentSourceBytes = new TextEncoder().encode('REPLACED-SYNTHETIC-SOURCE');
+      if (switchRootDuringParse) model.root = {};
+      if (switchStoreDuringParse) model.settings.store = { code: 'SYN-A', name: 'Synthetic Dodge' };
+      return structuredClone(incoming);
+    },
     window: { confirm: message => {
       prompts.push(message);
       return prompts.length === 1 ? Boolean(approved) : Boolean(replacementApproved);
     } },
     structuredClone, stamp: () => 'synthetic', slug: value => value, now: () => '2026-11-04T16:00:00Z',
     APPOINTMENTS_PATH: ['data', 'appointments.json'],
-    writeBytes: async () => calls.push('audit copy'),
-    writeJson: async (target, value) => {
-      calls.push(target.at(-1) === 'appointments.json' ? 'snapshot' : 'backup');
+    writeBytes: async (_target, _bytes, _restoreId, writeOptions = {}) => {
+      if (typeof writeOptions.beforeTargetWrite === 'function') await writeOptions.beforeTargetWrite();
+      calls.push('audit copy');
+    },
+    writeJson: async (target, value, _restoreId, writeOptions = {}) => {
+      if (typeof writeOptions.beforeTargetWrite === 'function') await writeOptions.beforeTargetWrite();
       if (target.at(-1) === 'appointments.json') {
+        calls.push('snapshot');
         if (failSnapshot) throw new Error('Synthetic replacement write failure');
         durable = structuredClone(value);
-      }
+      } else calls.push('backup');
     },
     readJson: async () => durable,
     addHistory: async type => calls.push(type),
@@ -111,6 +127,28 @@ test('explicit review saves destination-only provenance before reconciling the I
   assert.match(f.prompts[0], /Synthetic BMW \(SYN-B\)/);
   assert.equal(f.model.appointments.days['2026-11-04'].sourceStoreConfidence, 'configured-destination-only');
   assert.deepEqual(f.calls, ['read', 'backup', 'audit copy', 'snapshot', 'appointments-import', 'ledger']);
+});
+
+test('Arrivals source replacement during parsing is rejected before the durable snapshot write', async () => {
+  const f = fixture({ approved: true, picked: true, mutateSourceDuringParse: true });
+  await assert.rejects(f.run(false), /source changed before durable write/i);
+  assert.deepEqual(f.durable(), f.original, 'the parsed stale source must not replace the saved snapshot');
+  assert.deepEqual(f.model.appointments, f.original, 'the stale parse must not become the in-memory authority');
+  assert.deepEqual(f.calls, ['read', 'appointments-import-failed'], 'changed source is rejected before creating import artifacts');
+});
+
+test('Arrivals import fails closed if the active Workspace changes during parsing', async () => {
+  const f = fixture({ approved: true, picked: true, switchRootDuringParse: true });
+  await assert.rejects(f.run(false), /Workspace or store authority changed/i);
+  assert.deepEqual(f.durable(), f.original);
+  assert.deepEqual(f.calls, ['read', 'appointments-import-failed']);
+});
+
+test('Arrivals import fails closed if configured dealership identity changes during parsing', async () => {
+  const f = fixture({ approved: true, picked: true, switchStoreDuringParse: true });
+  await assert.rejects(f.run(false), /Workspace or store authority changed/i);
+  assert.deepEqual(f.durable(), f.original);
+  assert.deepEqual(f.calls, ['read', 'appointments-import-failed']);
 });
 
 test('different same-date Arrivals report requires an explicit replacement decision before writes', async () => {
