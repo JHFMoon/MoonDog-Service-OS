@@ -442,7 +442,7 @@
   const today=()=>api.date();
   const now=()=>Date.now();
   const businessTimeZone=()=>globalThis.__moondogFreshness?.timeZone?.()||'America/Los_Angeles';
-  const businessHour=()=>globalThis.MoonDogFreshness?.timeParts(new Date(),businessTimeZone())?.hour??new Date().getHours();
+  const businessHour=()=>globalThis.MoonDogFreshness?.timeParts?.(new Date(),businessTimeZone())?.hour??19;
   function say(message){state.error=message;let target=active()==='home'?$('dailyError'):$('dailyToolError');if(!target&&message&&active()!=='home'){target=document.createElement('p');target.id='dailyToolError';target.setAttribute('role','alert');document.querySelector('.view.active')?.prepend(target);}if(target){target.hidden=!message;target.textContent=message;}}
   function discardDraftOk(){return !state.editing||globalThis.confirm('You have an unsaved Home update. Leave this task and discard the draft?');}
   function suspendForWorkspaceChange(){
