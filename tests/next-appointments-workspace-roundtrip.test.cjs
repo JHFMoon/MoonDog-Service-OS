@@ -43,14 +43,15 @@ function fixture(source, { onRead = () => {}, onWrite = () => {} } = {}) {
     now: () => '2026-11-02T18:00:00Z', localDateKey: () => '2026-11-02',
     previousOperatingDateKey: () => day, isSunday: () => false,
     OPERATIONAL_METRICS_PATH: ['data', 'operational-metrics.json'],
-    sourceFileHandle: async () => ({ getFile: async () => ({ text: async () => { events.push('source-read'); onRead(model); return source; } }) }),
-    writeJson: async (_path, value) => { events.push('write'); durable = JSON.stringify(value); onWrite(model); },
+    sourceFileHandle: async () => ({ getFile: async () => ({ text: async () => { events.push('source-read'); onRead(model); return source; }, arrayBuffer: async () => { events.push('source-read'); onRead(model); return new TextEncoder().encode(source).buffer; } }) }),
+    writeJson: async (_path, value, _restoreId, writeOptions = {}) => { events.push('write'); if (typeof writeOptions.beforeTargetWrite === 'function') await writeOptions.beforeTargetWrite(); durable = JSON.stringify(value); onWrite(model); },
     readJson: async () => { events.push('readback'); return JSON.parse(durable); },
     addHistory: async (type, message, details) => { events.push('history'); history.push({ type, message, details: JSON.parse(JSON.stringify(details)) }); },
-    sha256: async bytes => createHash('sha256').update(bytes).digest('hex'), TextEncoder,
+    sha256: async bytes => createHash('sha256').update(bytes).digest('hex'), TextEncoder, TextDecoder, ArrayBuffer, Uint8Array,
     renderOverviewIntelligence: () => {},
   });
   const importer = vm.runInContext(
+    section('  function sameByteContent(', '  function stopXlsxWorker') +
     section('  function usDateToIso(', '  const CONTROLLABLES') +
     section('  function parseCsv(', '  function appointmentSummaryAdvisor(') +
     section('  function parseAppointmentsCreatedSummaryCsv(', '  function parseCashClearingWorkbook(') +

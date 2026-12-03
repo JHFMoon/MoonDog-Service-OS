@@ -1484,13 +1484,13 @@
   async function directory(path, create = true) { let current = model.root; for (const part of path) current = await current.getDirectoryHandle(part, { create }); return current; }
   async function fileAt(path, create = false) { const parts = [...path]; const name = parts.pop(); return (await directory(parts, create)).getFileHandle(name, { create }); }
   async function readJson(path, fallback) { try { return JSON.parse(await (await (await fileAt(path)).getFile()).text()); } catch (error) { if (error.name === "NotFoundError") return fallback; throw error; } }
-  async function writeBytes(path,bytes,restoreId){writeAuthority.requireWrite(restoreId);await MoonDogMaintenance.safeWrite(maintenanceIO,path.join('/'),bytes,{validateJson:false,restoreId});return fileAt(path);}
+  async function writeBytes(path,bytes,restoreId,writeOptions={}){writeAuthority.requireWrite(restoreId);await MoonDogMaintenance.safeWrite(maintenanceIO,path.join('/'),bytes,{...writeOptions,validateJson:false,restoreId});return fileAt(path);}
   // Automatic diagnostics logging is intentionally disabled. A nonessential
   // report must never create a Workspace transaction or revoke edit authority.
   // Leave ordinary durable-write validation, recovery journals, and historical
   // diagnostic files intact. Explicit support packages remain available.
   function recordDiagnostic(_kind,_message){return Promise.resolve();}
-  async function writeJson(path, value,restoreId) {
+  async function writeJson(path, value,restoreId,writeOptions={}) {
     writeAuthority.requireWrite(restoreId);
     // Verify the immutable payload that was actually written. Live settings/RO
     // models may change while the filesystem write is awaiting OneDrive.
@@ -1498,7 +1498,7 @@
     const expected=JSON.stringify(JSON.parse(serialized));
     const bytes=new TextEncoder().encode(serialized);
     try {
-      await writeBytes(path,bytes,restoreId);
+      await writeBytes(path,bytes,restoreId,writeOptions);
       const check=await readJson(path,null);
       if(JSON.stringify(check)!==expected)throw new Error(`Read-back verification failed for ${path.join("/")}.`);
       recordDiagnostic("DURABLE WRITE",`${path.join("/")} saved and verified`);
@@ -2429,7 +2429,8 @@
     const originalBytes = JSON.stringify(original);
     const authorityCurrent = () => model.root === connectedRoot && model.operationalMetrics === original &&
       JSON.stringify(original) === originalBytes;
-    const file = await (await sourceFileHandle(name)).getFile(), source = await file.text();
+    const sourceHandle = await sourceFileHandle(name);
+    const file = await sourceHandle.getFile(), sourceBytes = await file.arrayBuffer(), source = new TextDecoder().decode(sourceBytes);
     if (!authorityCurrent()) throw new Error("Workspace source data changed during Next Appointments preparation. Reconnect and retry.");
     const snapshot = parseNextAppointmentsCsv(source, name), key = snapshot.periodEnd || `observation-${snapshot.observationDate}`;
     const existingSnapshot = original.nextAppointments.snapshots[key], replacing = Boolean(existingSnapshot);
@@ -2495,7 +2496,17 @@
       candidate.supplementalReports.snapshots[supplementalKey] = supplemental;
       candidate.supplementalReports.snapshots = pruneSupplementalSnapshots(candidate.supplementalReports.snapshots);
     }
-    await writeJson(OPERATIONAL_METRICS_PATH, candidate);
+    await writeJson(OPERATIONAL_METRICS_PATH, candidate, undefined, {
+      beforeTargetWrite: async () => {
+        if (!authorityCurrent()) throw new Error("Next Appointments Workspace authority changed before durable write; no durable update occurred.");
+        const latestFile = await sourceHandle.getFile();
+        if (!authorityCurrent()) throw new Error("Next Appointments Workspace authority changed during source revalidation; no durable update occurred.");
+        const latestBytes = await latestFile.arrayBuffer();
+        if (!authorityCurrent()) throw new Error("Next Appointments Workspace authority changed during source revalidation; no durable update occurred.");
+        if (!sameByteContent(latestBytes, sourceBytes))
+          throw new Error("Next Appointments source changed before durable write; no durable Workspace update occurred and the source was retained.");
+      }
+    });
     const check = await readJson(OPERATIONAL_METRICS_PATH, null);
     if (JSON.stringify(check) !== JSON.stringify(candidate))
       throw new Error("The Appointments Created snapshots could not be verified after saving.");
@@ -2510,7 +2521,8 @@
     if (supplemental) await addHistory("supplemental-report-import", `${existingSupplemental ? "Replaced" : "Retained"} Appointments Created service summary from the same report`, { fileName: name, family: supplemental.family, supplementalOnly: true, sourceStoreConfidence:supplemental.sourceStoreConfidence||"unknown", sourceSnapshotSha256:supplementalSnapshotSha256 });
     if (deleteAfterSuccess) {
       if (model.root !== connectedRoot) throw new Error("Workspace changed before Next Appointments cleanup. The source was retained.");
-      await removeSourceEntry(name);
+      if (typeof removeSourceEntryWithByteGuard !== "function") throw new Error("Next Appointments cleanup is unavailable without source-byte verification; the source was retained.");
+      await removeSourceEntryWithByteGuard(name, sourceBytes);
       await addHistory("source-deleted", `Deleted imported Next Appointments source file ${name}`, { fileName: name, compactSnapshotRetained: true });
     }
     renderOverviewIntelligence();
