@@ -4,8 +4,16 @@ const RETENTION=Object.freeze({automaticDays:30,automaticMax:50,fullRecentDays:3
 const encode=s=>new TextEncoder().encode(s),decode=b=>new TextDecoder().decode(b),equal=(a,b)=>a?.length===b?.length&&a.every((v,i)=>v===b[i]);
 const json=b=>JSON.parse(decode(b).replace(/^\uFEFF/,''));
 const stable=v=>JSON.stringify(v&&typeof v==='object'?Array.isArray(v)?v.map(x=>JSON.parse(stable(x))):Object.fromEntries(Object.keys(v).sort().map(k=>[k,JSON.parse(stable(v[k]))])):v);
-const locks=new WeakMap();
+const locks=new WeakMap(),WRITE_LOCK_NAME='moondog-workspace-write-v1';
 async function safeWrite(io,path,bytes,options={}){
+ const workspaceBrowser=typeof globalThis.window!=='undefined'||typeof globalThis.navigator?.storage?.getDirectory==='function';
+ const crossContextLocks=workspaceBrowser?globalThis.navigator?.locks:null;
+ // The WeakMap below only coordinates this JavaScript context. Web Locks
+ // serializes same-origin tabs; remote OneDrive clients remain independent
+ // writers and still rely on revision checks and durable recovery journals.
+ if(workspaceBrowser&&typeof crossContextLocks?.request!=='function')
+  throw Error('This browser cannot safely serialize Workspace writes. Use an up-to-date browser and retry.');
+ const write=async()=>{
  let map=locks.get(io);if(!map)locks.set(io,map=new Map());const priorJob=map.get(path)||Promise.resolve();
  const job=priorJob.catch(()=>{}).then(async()=>{
   bytes=new Uint8Array(bytes);if(path.endsWith('.json')&&options.validateJson!==false)json(bytes);
@@ -33,6 +41,20 @@ async function safeWrite(io,path,bytes,options={}){
    io.failure?.({kind:'DURABLE WRITE FAILED',recovered,prepared});throw error;
   }
  });map.set(path,job);try{return await job}finally{if(map.get(path)===job)map.delete(path);}
+ };
+ if(typeof crossContextLocks?.request!=='function')return write();
+ let callbackEntered=false;
+ try{
+  return await crossContextLocks.request(WRITE_LOCK_NAME,{mode:'exclusive'},()=>{
+   callbackEntered=true;
+   return write();
+  });
+ }catch(error){
+  if(callbackEntered)throw error;
+  const failure=Error('The browser could not acquire the safe Workspace write lock. No Workspace data was changed. Reload and retry in a supported browser.');
+  failure.cause=error;
+  throw failure;
+ }
 }
 function family(path){const n=path.split('/').at(-1);if(/^MoonDog Full Backup - .*\.zip$/i.test(n))return 'manager-full';if(/^MoonDog Restore Safety - .*\.zip$/i.test(n))return 'restore-safety';if(!/^\d{4}-\d{2}-\d{2}/.test(n)||!n.endsWith('.json'))return null;const label=n.replace(/^\d{4}-\d{2}-\d{2}(?:T[\d:-]+Z)?-/,'').replace(/\.json$/,'');if(/^Updated-RO-\d+$/i.test(label))return 'ro-update';if(/^(before-|appointments-before-|advisor-performance-before-|meeting-cycle-)/.test(label))return label.replace(/\d{4}-\d{2}-\d{2}/g,'date');return null;}
 function policy(files,ctx){
