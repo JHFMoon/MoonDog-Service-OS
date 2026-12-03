@@ -15,7 +15,7 @@ assert.ok(helperStart>=0&&helperEnd>helperStart,"production supplemental snapsho
 assert.ok(start>=0&&end>start,"production Next Appointments importer must exist");
 const importer=app.slice(start,end);
 
-function fixture({failWrite=false,mismatchReadback=false,confirmReplacement=true,equivalent=false,unreadableDuplicate=false,incomingPeriodEnd="2026-10-20",previousPeriodEnd=incomingPeriodEnd,supplementalMode=false,legacySupplemental=false}={}){
+function fixture({failWrite=false,mismatchReadback=false,confirmReplacement=true,equivalent=false,unreadableDuplicate=false,incomingPeriodEnd="2026-10-20",previousPeriodEnd=incomingPeriodEnd,supplementalMode=false,legacySupplemental=false,replaceSourceDuringRead=false}={}){
   const key=incomingPeriodEnd,previousKey=previousPeriodEnd;
   const previous={sourceFile:"older.csv",importedAt:"2026-10-21T00:00:00.000Z",periodStart:"2026-10-20",periodEnd:previousKey,observationDate:"2026-10-21",appointmentCount:1,appointments:[{id:"synthetic-old"}],validation:{parser:"v1"}};
   const incoming=equivalent
@@ -27,9 +27,14 @@ function fixture({failWrite=false,mismatchReadback=false,confirmReplacement=true
   const model={operationalMetrics:{nextAppointments:{snapshots:{[previousKey]:previous}},supplementalReports:{snapshots:supplementalSnapshots},updatedAt:"prior-update"}};
   const before=structuredClone(model.operationalMetrics),events=[];
   let durable=unreadableDuplicate?null:structuredClone(model.operationalMetrics);
+  let source="synthetic report",sourceReplaced=false;
+  const replaceSource=()=>{if(replaceSourceDuringRead&&!sourceReplaced){source="synthetic sample";sourceReplaced=true;}};
+  const sourceHandle={getFile:async()=>({text:async()=>{const value=source;replaceSource();return value;},
+    arrayBuffer:async()=>{const value=source;replaceSource();return new TextEncoder().encode(value).buffer;},lastModified:0})};
   const context={
-    model,structuredClone,window:{confirm:()=>confirmReplacement},slug:value=>String(value).toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,""),
-    sourceFileHandle:async()=>({getFile:async()=>({text:async()=>"synthetic report",lastModified:0})}),
+    model,structuredClone,TextEncoder,TextDecoder,sameByteContent:(left,right)=>Buffer.from(left).equals(Buffer.from(right)),
+    window:{confirm:()=>confirmReplacement},slug:value=>String(value).toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,""),
+    sourceFileHandle:async()=>sourceHandle,
     parseNextAppointmentsCsv:()=>structuredClone(incoming),
     parseAppointmentsCreatedSummaryCsv:()=>{if(!supplementalMode)throw Error("not a supplemental source");return{family:"appointments-created-summary",sourceFile:"synthetic-summary.csv",importedAt:"2026-10-24T00:00:00.000Z",periodStart:"2026-10-01",periodEnd:"2026-10-31",variant:"service-department",metrics:{appointmentCount:equivalent?1:2},validation:{parser:"synthetic"}};},
     supplementalSnapshotKey:undefined,
@@ -41,16 +46,26 @@ function fixture({failWrite=false,mismatchReadback=false,confirmReplacement=true
     readJson:async()=>{events.push("read");const value=structuredClone(durable);if(mismatchReadback&&value)value.nextAppointments.snapshots[key].appointmentCount+=1;return value;},
     addHistory:async(type,message,details)=>events.push({type,message,details}),
     removeSourceEntry:async name=>events.push({type:"remove",name}),
+    removeSourceEntryWithByteGuard:async(name,expected)=>{const latest=await(await sourceHandle.getFile()).arrayBuffer();if(!Buffer.from(latest).equals(Buffer.from(expected)))throw Error(name+" changed while cleanup was being checked");events.push({type:"remove",name});},
     renderOverviewIntelligence:()=>events.push("render")
   };
   vm.runInNewContext(helper+"\n"+importer+"\nglobalThis.runImport=importNextAppointmentsFile;",context);
-  return{run:(deleteAfterSuccess=false,allowInteractiveReplacement=false)=>context.runImport("synthetic-next-appointments.csv",deleteAfterSuccess,allowInteractiveReplacement),model,before,events,key,previousKey,durable:()=>durable,incoming,previous};
+  return{run:(deleteAfterSuccess=false,allowInteractiveReplacement=false)=>context.runImport("synthetic-next-appointments.csv",deleteAfterSuccess,allowInteractiveReplacement),model,before,events,key,previousKey,durable:()=>durable,incoming,previous,source:()=>source};
 }
 
 test("automatic same-period conflict fails closed before mutation or source cleanup",async()=>{
   const f=fixture();
   await assert.rejects(f.run(true),/different Next Appointments report.*source was retained/);
   assert.deepEqual(JSON.parse(JSON.stringify(f.model.operationalMetrics)),JSON.parse(JSON.stringify(f.before)));
+  assert.deepEqual(f.events,[]);
+});
+
+test("same-size source replacement during read is rejected before snapshot persistence",async()=>{
+  const f=fixture({incomingPeriodEnd:"2026-10-24",previousPeriodEnd:"2026-10-20",replaceSourceDuringRead:true});
+  await assert.rejects(f.run(true),/Next Appointments source changed during import/i);
+  assert.equal(f.source(),"synthetic sample","the changed source remains present");
+  assert.deepEqual(JSON.parse(JSON.stringify(f.model.operationalMetrics)),JSON.parse(JSON.stringify(f.before)));
+  assert.deepEqual(JSON.parse(JSON.stringify(f.durable())),JSON.parse(JSON.stringify(f.before)));
   assert.deepEqual(f.events,[]);
 });
 

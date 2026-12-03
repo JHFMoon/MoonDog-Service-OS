@@ -4,6 +4,7 @@ const { readFileSync } = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const { hydrateWorkspace, backupFunctions } = require('./helpers/workspace-source-roundtrip.cjs');
+const sameByteContent = (left, right) => Buffer.from(left).equals(Buffer.from(right));
 
 const app = readFileSync(path.join(__dirname, '../assets/app.js'), 'utf8');
 function section(first, last) {
@@ -36,12 +37,12 @@ function fixture(source, { onRead = () => {}, onWrite = () => {} } = {}) {
   };
   let durable;
   const context = vm.createContext({
-    model, structuredClone, ADVISOR_NAMES: { 9901: 'Synthetic Advisor' },
+    model, structuredClone, TextEncoder, TextDecoder, sameByteContent, ADVISOR_NAMES: { 9901: 'Synthetic Advisor' },
     text: value => String(value ?? ''), norm: value => String(value ?? '').trim().toLowerCase(),
     now: () => '2026-11-02T18:00:00Z', localDateKey: () => '2026-11-02',
     previousOperatingDateKey: () => day, isSunday: () => false,
     OPERATIONAL_METRICS_PATH: ['data', 'operational-metrics.json'],
-    sourceFileHandle: async () => ({ getFile: async () => ({ text: async () => { onRead(model); return source; } }) }),
+    sourceFileHandle: async () => ({ getFile: async () => ({ arrayBuffer: async () => { onRead(model); return new TextEncoder().encode(source).buffer; } }) }),
     writeJson: async (_path, value) => { durable = JSON.stringify(value); onWrite(model); },
     readJson: async () => JSON.parse(durable),
     addHistory: async () => {}, renderOverviewIntelligence: () => {},

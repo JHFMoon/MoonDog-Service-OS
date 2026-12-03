@@ -2428,7 +2428,19 @@
     const originalBytes = JSON.stringify(original);
     const authorityCurrent = () => model.root === connectedRoot && model.operationalMetrics === original &&
       JSON.stringify(original) === originalBytes;
-    const file = await (await sourceFileHandle(name)).getFile(), source = await file.text();
+    const sourceHandle = await sourceFileHandle(name);
+    if (!authorityCurrent()) throw new Error("Workspace source data changed during Next Appointments preparation. Reconnect and retry.");
+    const file = await sourceHandle.getFile();
+    if (!authorityCurrent()) throw new Error("Workspace source data changed during Next Appointments preparation. Reconnect and retry.");
+    const importedBytes = await file.arrayBuffer();
+    if (!authorityCurrent()) throw new Error("Workspace source data changed during Next Appointments preparation. Reconnect and retry.");
+    const source = new TextDecoder().decode(importedBytes);
+    const currentFile = await sourceHandle.getFile();
+    if (!authorityCurrent()) throw new Error("Workspace source data changed during Next Appointments preparation. Reconnect and retry.");
+    const currentBytes = await currentFile.arrayBuffer();
+    if (!authorityCurrent()) throw new Error("Workspace source data changed during Next Appointments preparation. Reconnect and retry.");
+    if (!sameByteContent(currentBytes, importedBytes))
+      throw new Error("Next Appointments source changed during import; no snapshot was saved and the source was retained.");
     if (!authorityCurrent()) throw new Error("Workspace source data changed during Next Appointments preparation. Reconnect and retry.");
     const snapshot = parseNextAppointmentsCsv(source, name), key = snapshot.periodEnd || `observation-${snapshot.observationDate}`;
     const existingSnapshot = original.nextAppointments.snapshots[key], replacing = Boolean(existingSnapshot);
@@ -2475,7 +2487,9 @@
       await addHistory("next-appointments-duplicate", `Verified duplicate Next Appointments source for ${snapshot.periodEnd || "unverified period"}; saved snapshot was unchanged`, { fileName: name, periodStart: snapshot.periodStart, periodEnd: snapshot.periodEnd, sourceStoreConfidence:existingSnapshot?.sourceStoreConfidence||"unknown" });
       if (deleteAfterSuccess) {
         if (model.root !== connectedRoot) throw new Error("Workspace changed before Next Appointments cleanup. The source was retained.");
-        await removeSourceEntry(name);
+        if (typeof removeSourceEntryWithByteGuard !== "function")
+          throw new Error("Source cleanup is unavailable without byte verification; the original file was retained.");
+        await removeSourceEntryWithByteGuard(name, importedBytes);
         await addHistory("source-deleted", `Deleted verified duplicate Next Appointments source file ${name}`, { fileName: name, compactSnapshotRetained: true });
       }
       renderOverviewIntelligence();
@@ -2503,7 +2517,9 @@
     if (supplemental) await addHistory("supplemental-report-import", `${existingSupplemental ? "Replaced" : "Retained"} Appointments Created service summary from the same report`, { fileName: name, family: supplemental.family, supplementalOnly: true, sourceStoreConfidence:supplemental.sourceStoreConfidence||"unknown" });
     if (deleteAfterSuccess) {
       if (model.root !== connectedRoot) throw new Error("Workspace changed before Next Appointments cleanup. The source was retained.");
-      await removeSourceEntry(name);
+      if (typeof removeSourceEntryWithByteGuard !== "function")
+        throw new Error("Source cleanup is unavailable without byte verification; the original file was retained.");
+      await removeSourceEntryWithByteGuard(name, importedBytes);
       await addHistory("source-deleted", `Deleted imported Next Appointments source file ${name}`, { fileName: name, compactSnapshotRetained: true });
     }
     renderOverviewIntelligence();
