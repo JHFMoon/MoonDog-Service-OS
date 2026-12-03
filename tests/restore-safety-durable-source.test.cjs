@@ -22,7 +22,7 @@ const decode=b=>new TextDecoder().decode(b);
 const hash=async b=>crypto.createHash("sha256").update(b).digest("hex");
 const missing=()=>Object.assign(Error("synthetic missing state"),{name:"NotFoundError"});
 
-function fixture({alternateBackupReadback=null,verifyArchive=false}={}){
+function fixture({alternateBackupReadback=null,verifyArchive=false,onRead=null}={}){
   const paths=[
     "data/current-state.json","data/settings.json",
     "data/appointments.json","data/advisor-performance.json"
@@ -35,6 +35,7 @@ function fixture({alternateBackupReadback=null,verifyArchive=false}={}){
   ];
   const files=new Map(paths.map((p,i)=>[p,encode(JSON.stringify(originals[i])+"\n")]));
   files.set("data/history/2026-01.json",encode('{"events":["disk-event"]}\n'));
+  files.set("data/store-revision.json",encode('{"schemaVersion":1,"revision":0}\n'));
   const model={
     state:{records:[{id:"normalized-memory-RO"}]},
     settings:{schemaVersion:9,store:{name:"normalized-memory-store"}},
@@ -60,11 +61,18 @@ function fixture({alternateBackupReadback=null,verifyArchive=false}={}){
     sha256:hash,
     validateDurableObject:(_path,value)=>{if(!value||typeof value!=="object")throw Error("invalid value");},
     readFileBytes:async parts=>{
-      const b=files.get(parts.join("/"));
+      const filePath=parts.join("/");
+      const b=files.get(filePath);
       if(!b)throw missing();
-      return parts[0]==="backups"&&alternateBackupReadback ? alternateBackupReadback : new Uint8Array(b);
+      const result=parts[0]==="backups"&&alternateBackupReadback ? alternateBackupReadback : new Uint8Array(b);
+      await onRead?.(filePath,files);
+      return result;
     },
-    directoryFiles:async()=>[...files.entries()].filter(([p])=>p.startsWith("data/history/")).map(([p,b])=>({name:p.split("/").at(-1),bytes:new Uint8Array(b)})),
+    directoryFiles:async parts=>{
+      const prefix=parts.join("/")+"/";
+      return [...files.entries()].filter(([p])=>p.startsWith(prefix)&&!p.slice(prefix.length).includes("/"))
+        .map(([p,b])=>({name:p.slice(prefix.length),bytes:new Uint8Array(b)}));
+    },
     validateBackupBytes:async()=>{validated++;const m=JSON.parse(archive.files.get("manifest.json"));return{manifest:m};},
     writeBytes:async(parts,bytes)=>{files.set(parts.join("/"),new Uint8Array(bytes));}
   });
@@ -123,6 +131,36 @@ test("missing durable canonical data refuses restore safety archive generation",
   f.files.delete("data/settings.json");
   await assert.rejects(f.writeSafety(),/synthetic missing state/);
   assert.equal(f.files.has("backups/MoonDog Restore Safety.zip"),false);
+});
+
+test("restore safety refuses a snapshot while a durable write journal is present",async()=>{
+  const f=fixture();
+  f.files.set("data/.moondog-txn-pending.json",encode('{"format":"moondog-write-v1"}\n'));
+  await assert.rejects(f.create("restore-safety"),/Workspace write is in progress/i);
+  const history=fixture();
+  history.files.set("data/history/.moondog-txn-pending.json",encode('{"format":"moondog-write-v1"}\n'));
+  await assert.rejects(history.create("restore-safety"),/Workspace write is in progress/i);
+});
+
+test("restore safety fails closed when the Workspace revision is unavailable",async()=>{
+  const f=fixture();
+  f.files.delete("data/store-revision.json");
+  await assert.rejects(f.create("restore-safety"),/Workspace revision could not be verified/i);
+});
+
+test("restore safety fails closed when the Workspace revision is invalid",async()=>{
+  const f=fixture();
+  f.files.set("data/store-revision.json",encode('{"schemaVersion":2,"revision":0}\n'));
+  await assert.rejects(f.create("restore-safety"),/Workspace revision is invalid/i);
+});
+
+test("restore safety refuses a mixed snapshot when Workspace revision changes during capture",async()=>{
+  const f=fixture({onRead:(filePath,files)=>{
+    if(filePath!=="data/current-state.json")return;
+    files.set("data/settings.json",encode('{"schemaVersion":4,"store":{"name":"changed-during-backup"}}\n'));
+    files.set("data/store-revision.json",encode('{"schemaVersion":1,"revision":1}\n'));
+  }});
+  await assert.rejects(f.create("restore-safety"),/Workspace changed while backup was being prepared/i);
 });
 
 test("backup writer rejects a different valid package with the same timestamp",async()=>{
