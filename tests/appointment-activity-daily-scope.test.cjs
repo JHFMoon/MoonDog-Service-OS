@@ -60,7 +60,8 @@ function fixture(rows,opts={}){
     pruneDatedSnapshots:s=>s,
     learnTechnicians:()=>{},
     advisorDisplayName:x=>String(x),
-    writeJson:async(path,value)=>{
+    writeJson:async(path,value,_restoreId,writeOptions={})=>{
+      if(typeof writeOptions.beforeTargetWrite==="function")await writeOptions.beforeTargetWrite();
       const key=Array.isArray(path)?path.join("/"):String(path);
       if(key.startsWith("data/history/"))historyFiles.set(key,new TextEncoder().encode(JSON.stringify(value)+"\n"));
       else durable=structuredClone(value);
@@ -70,6 +71,7 @@ function fixture(rows,opts={}){
     slug:value=>String(value).toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,""),
     recordDiagnostic:()=>{},
     removeSourceEntry:async name=>removedSources.push(name),
+    removeSourceEntryWithByteGuard:async name=>removedSources.push(name),
     ensurePreviousMonthSummary:async()=>{},renderAll:()=>{}
   };
   const layoutBegin=app.indexOf("/* MoonDog Paste & Learn — inert");
@@ -80,8 +82,8 @@ function fixture(rows,opts={}){
   vm.runInNewContext(layoutEngine+parser+layoutRules+comparator+importer+dispatcher+historyWriter,ctx);
   return{parse:()=>ctx.parseAppointmentActivityWorkbook([],"synthetic-appointments.xlsx"),
     retry:rule=>ctx.processClassifiedCandidate({name:"synthetic-appointments.xlsx",location:"learn"},"appointment-activity",new Uint8Array([1]).buffer,false,rule),
-    import:(deleteAfterSuccess=false,name="synthetic-appointments.xlsx")=>ctx.importManagerSource(name,"appointment-activity",[],deleteAfterSuccess),
-    importSor:(deleteAfterSuccess=false,name="synthetic-sor.xlsx")=>ctx.importManagerSource(name,"sor",[],deleteAfterSuccess),
+    import:(deleteAfterSuccess=false,name="synthetic-appointments.xlsx")=>ctx.importManagerSource(name,"appointment-activity",new Uint8Array([1]),deleteAfterSuccess),
+    importSor:(deleteAfterSuccess=false,name="synthetic-sor.xlsx")=>ctx.importManagerSource(name,"sor",new Uint8Array([1]),deleteAfterSuccess),
     setSorSnapshot(value){opts.sorSnapshot=value;},setLastModified(value){opts.lastModified=value;},
     setRows(rows){sourceRows.splice(0,sourceRows.length,columns,...rows);},setDurable(value){durable=value;},removed:()=>removedSources.slice(),
     history:()=>[...historyFiles.entries()],ctx,model,durable:()=>durable};

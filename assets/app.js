@@ -3237,6 +3237,11 @@
     const originalBytes = JSON.stringify(original);
     const authorityCurrent = () => model.root === root && model.operationalMetrics === original &&
       JSON.stringify(original) === originalBytes;
+    const sourceHandle = await sourceFileHandle(name);
+    const sourceFile = await sourceHandle.getFile();
+    const sourceBytes = await sourceFile.arrayBuffer();
+    if (!sameByteContent(sourceBytes, bytes)) throw new Error(`${kind} source changed after selection; no durable update occurred.`);
+    if (!authorityCurrent()) throw new Error("Workspace source data changed during report preparation. Reconnect and retry.");
     const parseOptions = ["efficiency", "media-asr", "media-asr-tech"].includes(kind)
       ? { type: "array", raw: true, cellDates: true, cellNF: true }
       : { type: "array", raw: true, cellDates: true };
@@ -3253,7 +3258,6 @@
     };
     const snapshot = kind === "appointment-activity" ? parsers[kind](bytes, name, layoutOverride) : parsers[kind](bytes, name);
     const family = families[kind], key = snapshot.period || snapshot.periodEnd || snapshot.date;
-    const sourceFile = await (await sourceFileHandle(name)).getFile();
     if (!authorityCurrent()) throw new Error("Workspace source data changed during report preparation. Reconnect and retry.");
     snapshot.sourceModifiedAt = new Date(sourceFile.lastModified).toISOString();
     const rows = workbookGrid(bytes).rows;
@@ -3302,7 +3306,17 @@
     retained.snapshots = pruneDatedSnapshots(retained.snapshots);
     candidate.updatedAt = now();
 
-    await writeJson(OPERATIONAL_METRICS_PATH, candidate);
+    await writeJson(OPERATIONAL_METRICS_PATH, candidate, undefined, {
+      beforeTargetWrite: async () => {
+        if (!authorityCurrent()) throw new Error(`${kind} Workspace authority changed before durable write; no durable update occurred.`);
+        const latestFile = await sourceHandle.getFile();
+        if (!authorityCurrent()) throw new Error(`${kind} Workspace authority changed during source revalidation; no durable update occurred.`);
+        const latestBytes = await latestFile.arrayBuffer();
+        if (!authorityCurrent()) throw new Error(`${kind} Workspace authority changed during source revalidation; no durable update occurred.`);
+        if (!sameByteContent(latestBytes, sourceBytes))
+          throw new Error(`${kind} source changed before durable write; no durable update occurred and the source was retained.`);
+      }
+    });
     const check = await readJson(OPERATIONAL_METRICS_PATH, null);
     if (JSON.stringify(check) !== JSON.stringify(candidate))
       throw new Error(`${kind} snapshot could not be verified after saving.`);
@@ -3314,7 +3328,11 @@
       periodEnd: snapshot.periodEnd || snapshot.period, coverageDate: snapshot.coverageDate || "",
       sourceModifiedAt: snapshot.sourceModifiedAt || "", compact: true,
     });
-    if (deleteAfterSuccess) await removeSourceEntry(name);
+    if (deleteAfterSuccess) {
+      if (model.root !== root) throw new Error("Workspace changed before manager-source cleanup. The source was retained.");
+      if (typeof removeSourceEntryWithByteGuard !== "function") throw new Error("Manager-source cleanup is unavailable without source-byte verification; the source was retained.");
+      await removeSourceEntryWithByteGuard(name, sourceBytes);
+    }
   }
   async function classifyImportFile(name, file, bytes) {
     if (/\.csv$/i.test(name)) { const source = await file.text(); try { parseNextAppointmentsCsv(source, name); return "next-appointments"; } catch (_) {} try { parseAppointmentsCreatedSummaryCsv(source,name); return "supplemental-csv"; } catch (_) {} try { parseVirCsv(source, name); return "vir"; } catch (_) {} try { parseCsiCsv(source, name); return "csi"; } catch (_) { return null; } }

@@ -39,8 +39,9 @@ function fixture(snapshot, { sourceModifiedAt, rows }) {
     now: () => "2026-10-24T18:00:00.000Z",
     workbookGrid: () => ({ rows }),
     sourceFileHandle: async () => ({
-      getFile: async () => ({ lastModified: Date.parse(sourceModifiedAt) })
+      getFile: async () => ({ lastModified: Date.parse(sourceModifiedAt), arrayBuffer: async () => new Uint8Array().buffer })
     }),
+    sameByteContent: (left, right) => { const a = new Uint8Array(left), b = new Uint8Array(right); return a.length === b.length && a.every((value, index) => value === b[index]); },
     parseSorWorkbook: () => structuredClone(snapshot),
     parseAppointmentActivityWorkbook: () => { throw new Error("Unexpected appointment-activity parse."); },
     parseEfficiencyWorkbook: () => { throw new Error("Unexpected Efficiency parse."); },
@@ -48,7 +49,7 @@ function fixture(snapshot, { sourceModifiedAt, rows }) {
     parseMediaAsrTechWorkbook: () => { throw new Error("Unexpected Media ASR technician parse."); },
     parseOpenRoSummaryWorkbook: () => { throw new Error("Unexpected Open RO summary parse."); },
     pruneDatedSnapshots: value => value,
-    writeJson: async (_path, value) => { durable = structuredClone(value); },
+    writeJson: async (_path, value, _restoreId, writeOptions = {}) => { if (typeof writeOptions.beforeTargetWrite === "function") await writeOptions.beforeTargetWrite(); durable = structuredClone(value); },
     readJson: async () => structuredClone(durable),
     addHistory: async (type, message, details) => { history.push({ type, message, details }); },
     removeSourceEntry: async () => { throw new Error("This regression never deletes its synthetic source."); },
@@ -164,10 +165,10 @@ test("actual SOR parser rejects a foreign store and preserves known zero through
   };
   const local = run("9001");
   const foreign = run("1002");
-  await assert.rejects(foreign.context.api.importManagerSource("synthetic-sor.xlsx", "sor", [], false),
+  await assert.rejects(foreign.context.api.importManagerSource("synthetic-sor.xlsx", "sor", new Uint8Array(), false),
     /not the configured store/);
   assert.deepEqual(foreign.durable(), {});
-  await local.context.api.importManagerSource("synthetic-sor.xlsx", "sor", [], false);
+  await local.context.api.importManagerSource("synthetic-sor.xlsx", "sor", new Uint8Array(), false);
 
   const model = {
     state: { records: [{ id: "shared-ro" }], closedRecords: [] },

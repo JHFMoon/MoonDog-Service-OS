@@ -83,7 +83,8 @@ function fixture(candidate) {
     sourceExpectation: () => "recommended",
     businessTimeZone: () => "UTC",
     lastDayOfMonth: freshness.lastDayOfMonth,
-    sourceFileHandle: async () => ({ getFile: async () => ({ lastModified: Date.UTC(2026, 9, 22) }) }),
+    sourceFileHandle: async () => ({ getFile: async () => ({ lastModified: Date.UTC(2026, 9, 22), arrayBuffer: async () => new Uint8Array([1]).buffer }) }),
+    sameByteContent: (left, right) => { const a = new Uint8Array(left), b = new Uint8Array(right); return a.length === b.length && a.every((value, index) => value === b[index]); },
     parseSorWorkbook: () => { throw new Error("Unexpected SOR parse"); },
     parseAppointmentActivityWorkbook: () => { throw new Error("Unexpected appointment parse"); },
     parseEfficiencyWorkbook: () => structuredClone(parsed),
@@ -94,10 +95,11 @@ function fixture(candidate) {
     dailyEvidenceDate: () => "2026-10-21",
     internalObservationDate: () => "",
     pruneDatedSnapshots: value => value,
-    writeJson: async (_path, value) => { events.push("write"); durable = structuredClone(value); },
+    writeJson: async (_path, value, _restoreId, writeOptions = {}) => { events.push("write"); if (typeof writeOptions.beforeTargetWrite === "function") await writeOptions.beforeTargetWrite(); durable = structuredClone(value); },
     readJson: async () => { events.push("readback"); return structuredClone(durable); },
     addHistory: async () => { events.push("history"); },
-    removeSourceEntry: async name => { events.push("delete"); removed.push(name); }
+    removeSourceEntry: async name => { events.push("delete"); removed.push(name); },
+    removeSourceEntryWithByteGuard: async name => { events.push("delete"); removed.push(name); }
   });
   vm.runInContext(
     managerImport + "\n" + mediaScopeProductionSource + "\n" + sourceFreshnessProduction + "\n" +
@@ -108,7 +110,7 @@ function fixture(candidate) {
   return {
     model, events, removed, durable: () => durable,
     trendPoints: (measure, role, id, today) => context.mediaAsrTrendPoints(measure, role, id, today),
-    run: (name = "synthetic-efficiency (1).xlsx") => context.importManagerSource(name, "efficiency", [], true)
+    run: (name = "synthetic-efficiency (1).xlsx") => context.importManagerSource(name, "efficiency", new Uint8Array([1]), true)
   };
 }
 
@@ -219,7 +221,8 @@ function mediaFixture(candidate, role = "advisor") {
     advisorDisplayName: id => "Synthetic Advisor " + id,
     technicianDirectory: () => ({ "SYN-T01": { displayName: "Synthetic Technician T01" } }),
     learnTechnicians: () => {},
-    sourceFileHandle: async () => ({ getFile: async () => ({ lastModified: Date.UTC(2026, 9, 22) }) }),
+    sourceFileHandle: async () => ({ getFile: async () => ({ lastModified: Date.UTC(2026, 9, 22), arrayBuffer: async () => new Uint8Array([1]).buffer }) }),
+    sameByteContent: (left, right) => { const a = new Uint8Array(left), b = new Uint8Array(right); return a.length === b.length && a.every((value, index) => value === b[index]); },
     parseSorWorkbook: () => { throw new Error("Unexpected SOR parse"); },
     parseAppointmentActivityWorkbook: () => { throw new Error("Unexpected appointment parse"); },
     parseEfficiencyWorkbook: () => { throw new Error("Unexpected Efficiency parse"); },
@@ -230,10 +233,11 @@ function mediaFixture(candidate, role = "advisor") {
     dailyEvidenceDate: () => "2026-10-21",
     internalObservationDate: () => "",
     pruneDatedSnapshots: value => value,
-    writeJson: async (_path, value) => { events.push("write"); durable = structuredClone(value); },
+    writeJson: async (_path, value, _restoreId, writeOptions = {}) => { events.push("write"); if (typeof writeOptions.beforeTargetWrite === "function") await writeOptions.beforeTargetWrite(); durable = structuredClone(value); },
     readJson: async () => { events.push("readback"); return structuredClone(durable); },
     addHistory: async () => { events.push("history"); },
-    removeSourceEntry: async name => { events.push("delete"); removed.push(name); }
+    removeSourceEntry: async name => { events.push("delete"); removed.push(name); },
+    removeSourceEntryWithByteGuard: async name => { events.push("delete"); removed.push(name); }
   });
   vm.runInContext(
     managerImport + "\n" + mediaScopeProductionSource + "\n" + sourceFreshnessProduction + "\n" +
@@ -245,7 +249,7 @@ function mediaFixture(candidate, role = "advisor") {
     model, events, removed, context, durable: () => durable,
     trendPoints: (measure, role, id, today) => context.mediaAsrTrendPoints(measure, role, id, today),
     run: (name = role === "advisor" ? "synthetic-media-asr (1).xlsx" : "synthetic-media-asr-technician (1).xlsx") =>
-      context.importManagerSource(name, role === "advisor" ? "media-asr" : "media-asr-tech", [], true)
+      context.importManagerSource(name, role === "advisor" ? "media-asr" : "media-asr-tech", new Uint8Array([1]), true)
   };
 }
 

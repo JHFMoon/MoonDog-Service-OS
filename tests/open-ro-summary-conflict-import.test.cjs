@@ -35,7 +35,8 @@ function fixture(candidate) {
     OPERATIONAL_METRICS_PATH: ["data", "operational-metrics.json"],
     now: () => "2026-10-22T12:00:00.000Z",
     localDateKey: () => "2026-10-22",
-    sourceFileHandle: async () => ({ getFile: async () => ({ lastModified: Date.UTC(2026, 9, 22) }) }),
+    sourceFileHandle: async () => ({ getFile: async () => ({ lastModified: Date.UTC(2026, 9, 22), arrayBuffer: async () => new Uint8Array([1]).buffer }) }),
+    sameByteContent: (left, right) => { const a = new Uint8Array(left), b = new Uint8Array(right); return a.length === b.length && a.every((value, index) => value === b[index]); },
     parseSorWorkbook: () => { throw new Error("Unexpected SOR parse"); },
     parseAppointmentActivityWorkbook: () => { throw new Error("Unexpected appointment parse"); },
     parseEfficiencyWorkbook: () => { throw new Error("Unexpected Efficiency parse"); },
@@ -46,15 +47,16 @@ function fixture(candidate) {
     dailyEvidenceDate: () => "2026-10-21",
     internalObservationDate: () => "",
     pruneDatedSnapshots: value => value,
-    writeJson: async (_path, value) => { events.push("write"); durable = structuredClone(value); },
+    writeJson: async (_path, value, _restoreId, writeOptions = {}) => { events.push("write"); if (typeof writeOptions.beforeTargetWrite === "function") await writeOptions.beforeTargetWrite(); durable = structuredClone(value); },
     readJson: async () => { events.push("readback"); return structuredClone(durable); },
     addHistory: async (type, message, details) => { events.push("history"); history.push({ type, message, details }); },
-    removeSourceEntry: async name => { events.push("delete"); removed.push(name); }
+    removeSourceEntry: async name => { events.push("delete"); removed.push(name); },
+    removeSourceEntryWithByteGuard: async name => { events.push("delete"); removed.push(name); }
   });
   vm.runInContext(importer + "\nthis.importManagerSource = importManagerSource;", context);
   return {
     model, events, removed, history, durable: () => durable,
-    run: (fileName = "synthetic-conflicting-open-ro-summary.xlsx") => context.importManagerSource(fileName, "open-ro-summary", [], true)
+    run: (fileName = "synthetic-conflicting-open-ro-summary.xlsx") => context.importManagerSource(fileName, "open-ro-summary", new Uint8Array([1]), true)
   };
 }
 
