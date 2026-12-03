@@ -27,7 +27,8 @@ const headers = [
 
 function harness({
   scopeStart = '2026-10-01', scopeEnd = '2026-10-06', includeScope = true,
-  initialSurveys = {}, surveyDates = [], replaceSourceDuringRead = false
+  initialSurveys = {}, surveyDates = [], replaceSourceDuringRead = false,
+  replaceSourceBeforePersistence = false
 } = {}) {
   const lines = [
     ...(includeScope ? ['From,' + scopeStart, 'To,' + scopeEnd] : []),
@@ -42,7 +43,7 @@ function harness({
   const events = [], history = [];
   let currentCsv = csv, sourceWasReplaced = false;
   const replaceSource = () => {
-    if (replaceSourceDuringRead && !sourceWasReplaced) {
+    if (!sourceWasReplaced) {
       currentCsv = currentCsv.replace('2026-10-06,,10,Promoter', '2026-10-05,,10,Promoter');
       sourceWasReplaced = true;
     }
@@ -50,12 +51,12 @@ function harness({
   const file = {
     arrayBuffer: async () => {
       const captured = currentCsv;
-      replaceSource();
+      if (replaceSourceDuringRead) replaceSource();
       return new TextEncoder().encode(captured).buffer;
     },
     text: async () => {
       const captured = currentCsv;
-      replaceSource();
+      if (replaceSourceDuringRead) replaceSource();
       return captured;
     }
   };
@@ -72,7 +73,12 @@ function harness({
     sourceFileHandle: async () => ({ getFile: async () => file }),
     sameByteContent: (left, right) => Buffer.from(left).equals(Buffer.from(right)),
     freshness,
-    writeJson: async (_, value) => { events.push('write'); durable = structuredClone(value); },
+    writeJson: async (_, value, _restoreId, writeOptions = {}) => {
+      if (replaceSourceBeforePersistence) replaceSource();
+      if (writeOptions.beforeTargetWrite) await writeOptions.beforeTargetWrite();
+      events.push('write');
+      durable = structuredClone(value);
+    },
     readJson: async () => durable,
     addHistory: async (type, _message, metadata) => {
       events.push(type);
@@ -161,6 +167,21 @@ test('same-size CSI source replacement during read is rejected before Workspace 
   assert.deepEqual(csi.surveys, {}, 'the runtime survey set is unchanged');
   assert.deepEqual(csi.imports, [], 'no import lineage is published');
   assert.deepEqual(events, [], 'no write, history, or source cleanup occurs');
+  assert.deepEqual(history, []);
+});
+
+test('same-size CSI replacement while the durable write is queued is rejected before persistence', async () => {
+  const { importCsiFile, csi, durable, events, history, currentCsv } = harness({
+    scopeStart: '2026-10-01', surveyDates: ['2026-10-06'], replaceSourceBeforePersistence: true
+  });
+
+  await assert.rejects(importCsiFile('synthetic-csi.csv'), /CSI source changed.*durable write/i);
+
+  assert.equal(currentCsv().includes('2026-10-05,,10,Promoter'), true, 'the changed synthetic source remains in place');
+  assert.equal(durable(), null, 'the candidate parsed before the change never becomes durable authority');
+  assert.deepEqual(csi.surveys, {}, 'the runtime survey set is unchanged');
+  assert.deepEqual(csi.imports, [], 'no import lineage is published');
+  assert.deepEqual(events, [], 'no durable write, history, or source cleanup occurs');
   assert.deepEqual(history, []);
 });
 

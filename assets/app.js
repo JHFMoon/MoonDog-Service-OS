@@ -1484,13 +1484,13 @@
   async function directory(path, create = true) { let current = model.root; for (const part of path) current = await current.getDirectoryHandle(part, { create }); return current; }
   async function fileAt(path, create = false) { const parts = [...path]; const name = parts.pop(); return (await directory(parts, create)).getFileHandle(name, { create }); }
   async function readJson(path, fallback) { try { return JSON.parse(await (await (await fileAt(path)).getFile()).text()); } catch (error) { if (error.name === "NotFoundError") return fallback; throw error; } }
-  async function writeBytes(path,bytes,restoreId){writeAuthority.requireWrite(restoreId);await MoonDogMaintenance.safeWrite(maintenanceIO,path.join('/'),bytes,{validateJson:false,restoreId});return fileAt(path);}
+  async function writeBytes(path,bytes,restoreId,writeOptions={}){writeAuthority.requireWrite(restoreId);await MoonDogMaintenance.safeWrite(maintenanceIO,path.join('/'),bytes,{...writeOptions,validateJson:false,restoreId});return fileAt(path);}
   // Automatic diagnostics logging is intentionally disabled. A nonessential
   // report must never create a Workspace transaction or revoke edit authority.
   // Leave ordinary durable-write validation, recovery journals, and historical
   // diagnostic files intact. Explicit support packages remain available.
   function recordDiagnostic(_kind,_message){return Promise.resolve();}
-  async function writeJson(path, value,restoreId) {
+  async function writeJson(path, value,restoreId,writeOptions={}) {
     writeAuthority.requireWrite(restoreId);
     // Verify the immutable payload that was actually written. Live settings/RO
     // models may change while the filesystem write is awaiting OneDrive.
@@ -1498,7 +1498,7 @@
     const expected=JSON.stringify(JSON.parse(serialized));
     const bytes=new TextEncoder().encode(serialized);
     try {
-      await writeBytes(path,bytes,restoreId);
+      await writeBytes(path,bytes,restoreId,writeOptions);
       const check=await readJson(path,null);
       if(JSON.stringify(check)!==expected)throw new Error(`Read-back verification failed for ${path.join("/")}.`);
       recordDiagnostic("DURABLE WRITE",`${path.join("/")} saved and verified`);
@@ -2951,7 +2951,17 @@
         model.operationalMetrics === priorMetrics &&
         JSON.stringify(priorMetrics) === priorSignature;
       if (!authorityCurrent()) throw new Error("CSI source authority changed during report preparation. Reconnect and retry.");
-      await writeJson(OPERATIONAL_METRICS_PATH, candidate);
+      await writeJson(OPERATIONAL_METRICS_PATH, candidate, undefined, {
+        beforeTargetWrite: async () => {
+          assertSourceWorkspace();
+          const latestSourceFile = await sourceHandle.getFile();
+          assertSourceWorkspace();
+          const latestSourceBytes = await latestSourceFile.arrayBuffer();
+          assertSourceWorkspace();
+          if (!sameByteContent(latestSourceBytes, sourceBytes))
+            throw new Error("CSI source changed before durable write; no durable Workspace update occurred and the source was retained.");
+        }
+      });
       const check = await readJson(OPERATIONAL_METRICS_PATH, null);
       if (JSON.stringify(check) !== JSON.stringify(candidate))
         throw new Error("The CSI surveys and refresh metadata could not be verified after saving.");
