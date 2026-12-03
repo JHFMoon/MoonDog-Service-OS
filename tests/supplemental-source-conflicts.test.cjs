@@ -21,7 +21,7 @@ const comparator = app.slice(comparatorStart, comparatorEnd);
 const supplementalComparator = app.slice(supplementalComparatorStart, supplementalComparatorEnd);
 const importer = app.slice(importerStart, importerEnd);
 
-function fixture({ location = "inbox", confirmReplacement = false } = {}) {
+function fixture({ location = "inbox", confirmReplacement = false, failWrite = false } = {}) {
   const previous = {
     family: "synthetic-reference",
     coverageDate: "2026-11-04",
@@ -60,7 +60,7 @@ function fixture({ location = "inbox", confirmReplacement = false } = {}) {
     pruneSupplementalSnapshots: snapshots => snapshots,
     OPERATIONAL_METRICS_PATH: ["data", "operational-metrics.json"],
     now: () => "2026-11-05T17:00:00.000Z",
-    writeJson: async (_path, value) => { events.push("write"); durable = structuredClone(value); },
+    writeJson: async (_path, value) => { events.push("write"); if (failWrite) throw Error("synthetic durable write failure"); durable = structuredClone(value); },
     readJson: async () => { events.push("readback"); return structuredClone(durable); },
     addHistory: async (type, _summary, _details) => { events.push(type); },
     removeSourceEntry: async () => { events.push("delete-source"); },
@@ -101,4 +101,14 @@ test("confirmed supplemental replacement verifies durable read-back before sourc
   assert.equal(saved.metrics.total, 310);
   assert.equal(saved.sourceFile, "synthetic-conflicting.xlsx");
   assert.deepEqual(local.events, ["write", "readback", "supplemental-report-import", "delete-source"]);
+});
+
+test("failed supplemental durable write restores every in-memory metric field", async () => {
+  const local = fixture({ location: "picked", confirmReplacement: true, failWrite: true });
+
+  await assert.rejects(local.run({ allowInteractiveReplacement: true }), /synthetic durable write failure/);
+
+  assert.deepEqual(local.model.operationalMetrics, local.before,
+    "failed persistence must restore updatedAt as well as the prior snapshot");
+  assert.deepEqual(local.events, ["write"], "failed persistence cannot create success history or delete its source");
 });

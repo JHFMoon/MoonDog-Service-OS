@@ -4011,8 +4011,10 @@
 
   async function importSupplementalSource(candidate,kind,bytes,deleteAfterSuccess=false,layoutOverride=null,allowInteractiveReplacement=false) {
     const connectedRoot=model.root,originalMetrics=model.operationalMetrics;
+    let expectedMetricsBytes=JSON.stringify(originalMetrics);
     const assertWorkspaceAuthority=()=>{
-      if(model.root!==connectedRoot||model.operationalMetrics!==originalMetrics)
+      if(model.root!==connectedRoot||model.operationalMetrics!==originalMetrics||
+          JSON.stringify(originalMetrics)!==expectedMetricsBytes)
         throw new Error("Workspace changed during supplemental report import. Reconnect and review before retry; the source was retained.");
     };
     assertWorkspaceAuthority();
@@ -4038,9 +4040,8 @@
     const sourceHandle=await sourceFileHandle(candidate.name);assertWorkspaceAuthority();
     const sourceFile=await sourceHandle.getFile();assertWorkspaceAuthority();
     snapshot.sourceModifiedAt = new Date(sourceFile.lastModified).toISOString();
-    originalMetrics.supplementalReports ||= { snapshots: {} };
     const key = supplementalSnapshotKey(snapshot);
-    const existing = originalMetrics.supplementalReports.snapshots[key] || null;
+    const existing = originalMetrics.supplementalReports?.snapshots?.[key] || null;
     const comparableExisting = existing && comparableSupplementalSnapshot(existing);
     const comparableIncoming = comparableSupplementalSnapshot(snapshot);
     if (existing && comparableExisting === comparableIncoming) {
@@ -4076,15 +4077,28 @@
     }
     sourceLocations.set(candidate.name, candidate.location);
     assertWorkspaceAuthority();
-    const prior = structuredClone(originalMetrics.supplementalReports);
+    const priorSupplemental=originalMetrics.supplementalReports===undefined
+      ?undefined:structuredClone(originalMetrics.supplementalReports);
+    const priorUpdatedAt=originalMetrics.updatedAt;
+    originalMetrics.supplementalReports ||= { snapshots: {} };
     originalMetrics.supplementalReports.snapshots[key] = snapshot;
     originalMetrics.supplementalReports.snapshots = pruneSupplementalSnapshots(originalMetrics.supplementalReports.snapshots);
     originalMetrics.updatedAt = now();
+    expectedMetricsBytes=JSON.stringify(originalMetrics);
     try{
       await writeJson(OPERATIONAL_METRICS_PATH,originalMetrics);assertWorkspaceAuthority();
       const check=await readJson(OPERATIONAL_METRICS_PATH,null);assertWorkspaceAuthority();
       if(JSON.stringify(check?.supplementalReports?.snapshots?.[key])!==JSON.stringify(snapshot))throw new Error("The supplemental report snapshot could not be verified after saving.");
-    }catch(error){if(model.root===connectedRoot&&model.operationalMetrics===originalMetrics)originalMetrics.supplementalReports=prior;throw error;}
+    }catch(error){
+      if(JSON.stringify(originalMetrics)===expectedMetricsBytes){
+        if(priorSupplemental===undefined)delete originalMetrics.supplementalReports;
+        else originalMetrics.supplementalReports=priorSupplemental;
+        if(priorUpdatedAt===undefined)delete originalMetrics.updatedAt;
+        else originalMetrics.updatedAt=priorUpdatedAt;
+        expectedMetricsBytes=JSON.stringify(originalMetrics);
+      }
+      throw error;
+    }
     assertWorkspaceAuthority();
     if(snapshot.family==="ato-task-performance"){invalidateNavigationRenders();if(ui["view-performance"]?.classList.contains("active"))renderAtoTaskPerformance();}
     await addHistory("supplemental-report-import",(replacing?"Replaced ":"Added ")+snapshot.family+" supplemental report",{fileName:candidate.name,family:snapshot.family,periodStart:snapshot.periodStart,periodEnd:snapshot.periodEnd,asOfDate:snapshot.asOfDate||"",supplementalOnly:true,sourceStoreConfidence:snapshot.sourceStoreConfidence||"unknown"});
