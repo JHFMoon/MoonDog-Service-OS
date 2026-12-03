@@ -5421,23 +5421,41 @@
     if (!window.confirm(`Review SAPR import: ${name}\n\nConfirm the original workbook is for ${model.settings?.store?.name||"this dealership"} (${model.settings?.store?.code||"configured store"}), and verify its complete date range and advisor detail before saving. This unsigned report cannot prove source dealership automatically. Continue?`))
       throw new Error("Needs Review: SAPR dealership and report period were not manually confirmed; source retained.");
     snapshot.sourceStoreConfidence="configured-destination-only";
-    const priorPerformance = structuredClone(model.performance);
-    const replacing = Boolean(model.performance.snapshots[snapshot.date]);
-    model.performance.snapshots[snapshot.date] = snapshot;
-    model.performance.snapshots = prunePerformanceSnapshots(model.performance.snapshots);
-    model.performance.updatedAt = now();
-    try {
-      await writeJson(PERFORMANCE_PATH, model.performance);
+    const priorSnapshot=model.performance.snapshots[snapshot.date]||null;
+    const comparablePerformanceSnapshot=value=>{
+      const comparable=structuredClone(value||{});
+      ["sourceFile","importedAt","sourceStoreConfidence","validation"].forEach(key=>delete comparable[key]);
+      if(comparable.store&&typeof comparable.store==="object")delete comparable.store.sourceSheet;
+      Object.values(comparable.advisors||{}).forEach(advisor=>{if(advisor&&typeof advisor==="object")delete advisor.sourceSheet;});
+      return JSON.stringify(comparable);
+    };
+    const duplicate=Boolean(priorSnapshot&&comparablePerformanceSnapshot(priorSnapshot)===comparablePerformanceSnapshot(snapshot));
+    const replacing=Boolean(priorSnapshot&&!duplicate);
+    if(replacing&&!window.confirm(`A different SAPR snapshot is already saved for ${snapshot.date}. Replace that day’s store and advisor metrics after reviewing the report? Cancel keeps the saved snapshot and original workbook unchanged.`))
+      throw new Error(`Needs Review: a different SAPR snapshot is already saved for ${snapshot.date}; the source was retained.`);
+    if(duplicate){
       const saved = await readJson(PERFORMANCE_PATH, null);
-      // Verify the whole persisted performance object, not just the new day:
-      // a stale or truncated file cannot become the authority for KPIs.
       if (JSON.stringify(saved) !== JSON.stringify(model.performance))
         throw new Error("The advisor performance snapshots could not be verified after saving.");
-    } catch (error) {
-      // Leave the original source intact and restore the last trusted runtime
-      // values. Uncertain disk bytes are reserved for controlled recovery.
-      model.performance = priorPerformance;
-      throw error;
+    }else{
+      const priorPerformance = structuredClone(model.performance);
+      if(replacing)await writeJson(["backups",`${stamp()}-performance-before-replacement.json`],priorPerformance);
+      model.performance.snapshots[snapshot.date] = snapshot;
+      model.performance.snapshots = prunePerformanceSnapshots(model.performance.snapshots);
+      model.performance.updatedAt = now();
+      try {
+        await writeJson(PERFORMANCE_PATH, model.performance);
+        const saved = await readJson(PERFORMANCE_PATH, null);
+        // Verify the whole persisted performance object, not just the new day:
+        // a stale or truncated file cannot become the authority for KPIs.
+        if (JSON.stringify(saved) !== JSON.stringify(model.performance))
+          throw new Error("The advisor performance snapshots could not be verified after saving.");
+      } catch (error) {
+        // Leave the original source intact and restore the last trusted runtime
+        // values. Uncertain disk bytes are reserved for controlled recovery.
+        model.performance = priorPerformance;
+        throw error;
+      }
     }
     // Clear only this exact Inbox review marker after the full performance
     // payload is durably verified; a retained original must not auto-replay.
@@ -5452,7 +5470,9 @@
       await writeJson(AUTO_IMPORT_PATH,next);
       model.autoImport=next;
     }
-    await addHistory("performance-import", `${replacing ? "Replaced" : "Added"} performance snapshot for ${snapshot.date}`, { date: snapshot.date, periodStart: snapshot.periodStart, periodEnd: snapshot.periodEnd, fileName: name, advisors: Object.keys(snapshot.advisors).length, rawCopyRetained: false });
+    const historyDetails={date:snapshot.date,periodStart:snapshot.periodStart,periodEnd:snapshot.periodEnd,fileName:name,advisors:Object.keys(snapshot.advisors).length,rawCopyRetained:false};
+    if(duplicate)historyDetails.duplicate=true;
+    await addHistory("performance-import",duplicate?`Confirmed equivalent performance snapshot for ${snapshot.date}`:`${replacing ? "Replaced" : "Added"} performance snapshot for ${snapshot.date}`,historyDetails);
     renderPerformance();
     let deleted = false;
     if (deleteAfterSuccess || (!keepOriginalOnSuccess && !dailyPickedSources.has(name) && window.confirm(`Performance import complete and verified.\n\nDelete the original source file "${name}" from the Report Inbox?\n\nThe compact daily metrics are saved; no extra workbook copy was created.`))) {
@@ -5467,7 +5487,7 @@
         throw new Error(`Performance was saved, but ${name} could not be deleted: ${error.message || error}`);
       }
     }
-    status(`Performance through ${snapshot.periodEnd} was saved.${replacing ? " The same-day snapshot was replaced." : " A new daily trend point was added."}${deleted ? " The original workbook was deleted." : " The original workbook was retained."}`, "success");
+    status(`Performance through ${snapshot.periodEnd} ${duplicate?"matches the already verified snapshot.":`was saved.${replacing ? " The same-day snapshot was replaced." : " A new daily trend point was added."}`}${deleted ? " The original workbook was deleted." : " The original workbook was retained."}`, "success");
   }
   function performanceFormat(value, type, signed = false) { if (value === null || value === undefined || !Number.isFinite(value)) return "—"; const sign = signed && value > 0 ? "+" : ""; if (type === "money") return `${sign}${value < 0 ? "−" : ""}$${Math.abs(value).toLocaleString(undefined, { maximumFractionDigits: 0 })}`; if (type === "percent") return `${sign}${value.toFixed(1)}%`; if (type === "number") return `${sign}${value.toFixed(2)}`; return `${sign}${Math.round(value).toLocaleString()}`; }
   function performanceEntity(snapshot, key) { return key === "store" ? snapshot.store : snapshot.advisors[key]; }
