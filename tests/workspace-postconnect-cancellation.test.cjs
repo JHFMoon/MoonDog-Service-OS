@@ -133,6 +133,98 @@ test("duplicate same-Workspace completions share one active post-connection scan
   ], "the single active queue still completes every ordered maintenance task");
 });
 
+test("an active queue for another Workspace cannot hide a duplicate queue owner", async () => {
+  const roots = { A: { name: "Synthetic Workspace A" }, B: { name: "Synthetic Workspace B" } };
+  const autoImports = { A: { store: "A" }, B: { store: "B" } };
+  const model = { root: roots.A, autoImport: autoImports.A };
+  const callbacks = [];
+  const calls = [];
+  let signalA, signalB, signalDuplicateA, releaseA, releaseB;
+  const startedA = new Promise(resolve => { signalA = resolve; });
+  const startedB = new Promise(resolve => { signalB = resolve; });
+  const duplicateStarted = new Promise(resolve => { signalDuplicateA = resolve; });
+  const blockedA = new Promise(resolve => { releaseA = resolve; });
+  const blockedB = new Promise(resolve => { releaseB = resolve; });
+  let aVisits = 0;
+
+  const context = vm.createContext({
+    model,
+    writeAuthority: { canWrite: true },
+    workspaceConnectionBusy: false,
+    workspaceRecoveryBusy: false,
+    folderWatch: { busy: false },
+    dailyImportBusy: false,
+    appointmentImportBusy: false,
+    postConnectionScanBusy: false,
+    permissionWasPending: false,
+    folderWatchScan: async () => {
+      const workspace = model.root.name.endsWith("A") ? "A" : "B";
+      calls.push(workspace);
+      if (workspace === "A") {
+        if (++aVisits === 1) signalA();
+        else signalDuplicateA();
+        await blockedA;
+      } else {
+        signalB();
+        await blockedB;
+      }
+    },
+    ensurePreviousMonthSummary: async () => {},
+    ensureDailyFocus: async () => {},
+    scanAppointmentAndPerformanceFiles: async () => {},
+    ensureMeetingCycleBaseline: async () => {},
+    scanRecoveryBackups: async () => {},
+    runVerifiedUpdateFollowup: async () => {},
+    recordDiagnostic: () => {},
+    renderRecovery: () => {},
+    setTimeout: (callback, delay) => {
+      if (delay === 1200) {
+        callbacks.push(callback);
+        return callbacks.length;
+      }
+      if (delay === 350) {
+        setImmediate(callback);
+        return 99;
+      }
+      throw new Error("Unexpected scheduler delay: " + delay);
+    },
+    Promise, setImmediate, console
+  });
+
+  function scheduleFor(workspace) {
+    model.root = roots[workspace];
+    model.autoImport = autoImports[workspace];
+    vm.runInContext("(function(){" + postConnectJobs + "}).call(this);", context);
+  }
+  scheduleFor("A");
+  scheduleFor("B");
+  scheduleFor("A");
+
+  const workA = callbacks[0]();
+  await startedA;
+  model.root = roots.B;
+  model.autoImport = autoImports.B;
+  const workB = callbacks[1]();
+  await startedB;
+  model.root = roots.A;
+  model.autoImport = autoImports.A;
+  const duplicateA = callbacks[2]();
+  await new Promise(resolve => setImmediate(resolve));
+
+  try {
+    assert.deepEqual(calls, ["A", "B"],
+      "per-Workspace queue ownership must remain visible while another Workspace reconciles");
+  } finally {
+    releaseA();
+    releaseB();
+  }
+  await Promise.all([workA, workB, duplicateA]);
+  assert.equal((await Promise.race([
+    duplicateStarted.then(() => true),
+    new Promise(resolve => setImmediate(() => resolve(false)))
+  ])), false, "a second queue for Workspace A must never start");
+});
+
 
 const guardStart=app.indexOf("  let workspaceConnectionBusy=false;");
 const finishStart=app.indexOf("  async function finishConnection(",guardStart);

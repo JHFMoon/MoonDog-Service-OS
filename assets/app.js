@@ -1937,10 +1937,12 @@
     const connectedAutoImport=model.autoImport;
     const sleepBetweenChecks=()=>new Promise(resolve=>setTimeout(resolve,350));
     setTimeout(async()=>{
-      const queueOwner={root:connectedRoot,autoImport:connectedAutoImport};
-      const activeQueue=globalThis.__moonDogPostConnectionQueueOwner;
-      if(activeQueue?.root===connectedRoot&&activeQueue?.autoImport===connectedAutoImport)return;
-      globalThis.__moonDogPostConnectionQueueOwner=queueOwner;
+      const queueOwners=globalThis.__moonDogPostConnectionQueues||
+        (globalThis.__moonDogPostConnectionQueues=new WeakMap());
+      let activeAutoImports=queueOwners.get(connectedRoot);
+      if(!activeAutoImports)queueOwners.set(connectedRoot,activeAutoImports=new Set());
+      if(activeAutoImports.has(connectedAutoImport))return;
+      activeAutoImports.add(connectedAutoImport);
       try{
       if(model.root!==connectedRoot||model.autoImport!==connectedAutoImport||!writeAuthority.canWrite)return;
       const jobs=[
@@ -1974,8 +1976,9 @@
           "Automatic reconnect completed with persistent folder permission already granted");
       }
       }finally{
-        if(globalThis.__moonDogPostConnectionQueueOwner===queueOwner)
-          globalThis.__moonDogPostConnectionQueueOwner=null;
+        activeAutoImports.delete(connectedAutoImport);
+        if(!activeAutoImports.size&&queueOwners.get(connectedRoot)===activeAutoImports)
+          queueOwners.delete(connectedRoot);
       }
     },1200);
   }
