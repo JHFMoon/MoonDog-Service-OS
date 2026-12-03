@@ -6,6 +6,7 @@ const path=require("node:path");
 const vm=require("node:vm");
 const crypto=require("node:crypto").webcrypto;
 const freshness=require("../assets/freshness.js");
+const sameByteContent=(left,right)=>Buffer.from(left).equals(Buffer.from(right));
 const { hydrateWorkspace, backupFunctions }=require("./helpers/workspace-source-roundtrip.cjs");
 
 const app=fs.readFileSync(path.join(__dirname,"..","assets","app.js"),"utf8");
@@ -51,7 +52,7 @@ test("synthetic CSI import keeps period and lineage aligned through durable stor
   let durable=null;
   const history=[];
   const context=vm.createContext({
-    model,ui,document:{createElement:()=>node()},structuredClone,crypto,TextEncoder,
+    model,ui,document:{createElement:()=>node()},structuredClone,crypto,TextEncoder,sameByteContent,
     OPERATIONAL_METRICS_PATH:["data","operational-metrics.json"],
     now:()=>"2026-10-07T15:00:00Z",localDateKey:()=>"2026-10-07",
     text:value=>value==null?"":String(value),norm:value=>String(value??"").trim().toLowerCase(),
@@ -165,7 +166,7 @@ test("repeated synthetic CSI refreshes retain one survey identity and bound the 
   let durable=null;
   const history=[];
   const context=vm.createContext({
-    model,structuredClone,crypto,TextEncoder,
+    model,structuredClone,crypto,TextEncoder,sameByteContent,
     OPERATIONAL_METRICS_PATH:["data","operational-metrics.json"],
     now:()=>"2026-10-07T15:00:00Z",localDateKey:()=>"2026-10-07",
     text:value=>value==null?"":String(value),norm:value=>String(value??"").trim().toLowerCase(),

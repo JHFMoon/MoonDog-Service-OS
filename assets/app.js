@@ -2901,7 +2901,37 @@
   function npsSummary(surveys) { const rows = Object.values(surveys), promoters = rows.filter((row) => row.classification === "Promoter").length, passives = rows.filter((row) => row.classification === "Passive").length, detractors = rows.filter((row) => row.classification === "Detractor").length; return { responses: rows.length, promoters, passives, detractors, nps: rows.length ? (promoters - detractors) / rows.length * 100 : null }; }
   async function importCsiFile(name, deleteAfterSuccess = false, providedBytes = null) {
     const connectedRoot = model.root;
-    const file = await (await sourceFileHandle(name)).getFile(), sourceBytes = providedBytes || (/\.xlsx$/i.test(name) ? await file.arrayBuffer() : null); if (/\.xlsx$/i.test(name)) if (typeof prepareXlsxWorkbook === "function") await prepareXlsxWorkbook(sourceBytes, { type: "array", cellDates: true }); const parsed = /\.xlsx$/i.test(name) ? parseCsiWorkbook(sourceBytes, name) : parseCsiCsv(await file.text(), name), priorMetrics = model.operationalMetrics, priorSignature = JSON.stringify(priorMetrics), candidate = structuredClone(priorMetrics), existing = candidate.csi.surveys || {}, refreshAt = now(), refreshDate = localDateKey(); const metricSnapshotSha256 = await sha256(new TextEncoder().encode(csiMetricSnapshotPayload(parsed.surveys)));
+    const assertSourceWorkspace = () => {
+      if (model.root !== connectedRoot)
+        throw new Error("CSI source authority changed during report preparation. Reconnect and retry.");
+    };
+    const sourceHandle = await sourceFileHandle(name);
+    assertSourceWorkspace();
+    const file = await sourceHandle.getFile();
+    assertSourceWorkspace();
+    const isXlsx = /\.xlsx$/i.test(name);
+    const csvText = isXlsx ? null : providedBytes
+      ? new TextDecoder().decode(providedBytes) : await file.text();
+    const sourceBytes = isXlsx ? providedBytes || await file.arrayBuffer()
+      : new TextEncoder().encode(csvText);
+    assertSourceWorkspace();
+    if (isXlsx && typeof prepareXlsxWorkbook === "function") {
+      await prepareXlsxWorkbook(sourceBytes, { type: "array", cellDates: true });
+      assertSourceWorkspace();
+    }
+    const parsed = isXlsx ? parseCsiWorkbook(sourceBytes, name) : parseCsiCsv(csvText, name);
+    const priorMetrics = model.operationalMetrics, priorSignature = JSON.stringify(priorMetrics),
+      candidate = structuredClone(priorMetrics), existing = candidate.csi.surveys || {},
+      refreshAt = now(), refreshDate = localDateKey();
+    const metricSnapshotSha256 = await sha256(new TextEncoder().encode(csiMetricSnapshotPayload(parsed.surveys)));
+    assertSourceWorkspace();
+    const currentFile = await sourceHandle.getFile();
+    assertSourceWorkspace();
+    const currentSourceBytes = isXlsx ? await currentFile.arrayBuffer()
+      : new TextEncoder().encode(await currentFile.text());
+    assertSourceWorkspace();
+    if (!sameByteContent(currentSourceBytes, sourceBytes))
+      throw new Error("CSI source changed during import; no Workspace write occurred and the source was retained.");
     // Cumulative CSI exports may legitimately correct a previously imported
     // response. Count metric-bearing revisions before merging so the durable
     // source history identifies a correction without copying response values

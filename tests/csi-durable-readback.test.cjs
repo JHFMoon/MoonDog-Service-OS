@@ -5,6 +5,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
 const crypto = require("node:crypto").webcrypto;
+const sameByteContent = (left, right) => Buffer.from(left).equals(Buffer.from(right));
 
 const app = fs.readFileSync(path.join(__dirname, "..", "assets", "app.js"), "utf8");
 const first = app.indexOf("  async function importCsiFile(");
@@ -46,7 +47,7 @@ function fixture(mode = "verified", options = {}) {
   const history = [];
   let persisted = structuredClone(previous);
   const ctx = {
-    model, structuredClone, crypto, TextEncoder, now: () => "2026-10-21T15:00:00Z",
+    model, structuredClone, crypto, TextEncoder, sameByteContent, now: () => "2026-10-21T15:00:00Z",
     localDateKey: () => "2026-10-21",
     OPERATIONAL_METRICS_PATH: ["data", "operational-metrics.json"],
     sourceFileHandle: async () => ({getFile: async () => ({text: async () => {

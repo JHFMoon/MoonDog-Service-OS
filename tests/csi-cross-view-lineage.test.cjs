@@ -6,6 +6,7 @@ const path=require("node:path");
 const vm=require("node:vm");
 const crypto=require("node:crypto").webcrypto;
 const freshness=require("../assets/freshness.js");
+const sameByteContent=(left,right)=>Buffer.from(left).equals(Buffer.from(right));
 
 const app=fs.readFileSync(path.join(__dirname,"..","assets","app.js"),"utf8");
 function extract(source,first,last,label){
@@ -46,7 +47,7 @@ async function importSyntheticCsi(){
   let durable=null;
   const history=[];
   const context=vm.createContext({
-    model,structuredClone,crypto,TextEncoder,freshness,
+    model,structuredClone,crypto,TextEncoder,freshness,sameByteContent,
     OPERATIONAL_METRICS_PATH:["data","operational-metrics.json"],
     now:()=>"2026-10-07T15:00:00Z",localDateKey:()=>"2026-10-07",
     text:value=>value==null?"":String(value),norm:value=>String(value??"").trim().toLowerCase(),

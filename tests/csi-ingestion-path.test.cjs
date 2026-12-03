@@ -27,7 +27,7 @@ const headers = [
 
 function harness({
   scopeStart = '2026-10-01', scopeEnd = '2026-10-06', includeScope = true,
-  initialSurveys = {}, surveyDates = []
+  initialSurveys = {}, surveyDates = [], replaceSourceDuringRead = false
 } = {}) {
   const lines = [
     ...(includeScope ? ['From,' + scopeStart, 'To,' + scopeEnd] : []),
@@ -40,6 +40,25 @@ function harness({
   const model = { operationalMetrics: { csi } };
   let durable = null;
   const events = [], history = [];
+  let currentCsv = csv, sourceWasReplaced = false;
+  const replaceSource = () => {
+    if (replaceSourceDuringRead && !sourceWasReplaced) {
+      currentCsv = currentCsv.replace('2026-10-06,,10,Promoter', '2026-10-05,,10,Promoter');
+      sourceWasReplaced = true;
+    }
+  };
+  const file = {
+    arrayBuffer: async () => {
+      const captured = currentCsv;
+      replaceSource();
+      return new TextEncoder().encode(captured).buffer;
+    },
+    text: async () => {
+      const captured = currentCsv;
+      replaceSource();
+      return captured;
+    }
+  };
   const context = {
     model, structuredClone, crypto, TextEncoder, OPERATIONAL_METRICS_PATH: ['data', 'operational-metrics.json'],
     now: () => '2026-10-07T15:00:00Z',
@@ -50,9 +69,10 @@ function harness({
     strictReportDate: () => '',
     csvNumber: (value) => value === '' ? null : Number(value),
     parseCsv: (value) => value.trimEnd().split(/\r?\n/).map((line) => line.split(',')),
-    sourceFileHandle: async () => ({ getFile: async () => ({ text: async () => csv }) }),
+    sourceFileHandle: async () => ({ getFile: async () => file }),
+    sameByteContent: (left, right) => Buffer.from(left).equals(Buffer.from(right)),
     freshness,
-    writeJson: async (_, value) => { durable = structuredClone(value); },
+    writeJson: async (_, value) => { events.push('write'); durable = structuredClone(value); },
     readJson: async () => durable,
     addHistory: async (type, _message, metadata) => {
       events.push(type);
@@ -65,7 +85,7 @@ function harness({
   vm.runInNewContext(digestHelper + '\n' + ingestionSource + '\nthis.importCsiFile = importCsiFile;', context, {
     filename: 'assets/app.js CSI ingestion'
   });
-  return { importCsiFile: context.importCsiFile, csi, durable: () => durable, events, history };
+  return { importCsiFile: context.importCsiFile, csi, durable: () => durable, events, history, currentCsv: () => currentCsv };
 }
 
 test('validated header-only zero-response CSI report passes production parse and import', async () => {
@@ -127,6 +147,21 @@ test('impossible CSI survey dates fail before any write, history, or source clea
     assert.deepEqual(csi.imports, []);
     assert.deepEqual(events, []);
   }
+});
+
+test('same-size CSI source replacement during read is rejected before Workspace writes', async () => {
+  const { importCsiFile, csi, durable, events, history, currentCsv } = harness({
+    scopeStart: '2026-10-01', surveyDates: ['2026-10-06'], replaceSourceDuringRead: true
+  });
+
+  await assert.rejects(importCsiFile('synthetic-csi.csv', true), /CSI source changed during import/i);
+
+  assert.equal(currentCsv().includes('2026-10-05,,10,Promoter'), true, 'the changed synthetic source remains in place');
+  assert.equal(durable(), null, 'the parsed stale report never becomes durable authority');
+  assert.deepEqual(csi.surveys, {}, 'the runtime survey set is unchanged');
+  assert.deepEqual(csi.imports, [], 'no import lineage is published');
+  assert.deepEqual(events, [], 'no write, history, or source cleanup occurs');
+  assert.deepEqual(history, []);
 });
 
 test('verified leap-day CSI survives ISO, US and Excel date formats', async () => {
