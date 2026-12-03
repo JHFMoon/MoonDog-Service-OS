@@ -42,6 +42,13 @@ async function waitForAsyncCondition(page,predicate,arg,{timeout=30000,polling=1
   await page.waitForTimeout(polling);
  }
 }
+async function waitForNodeCondition(predicate,{timeout=30000,polling=100}={}){
+ const deadline=Date.now()+timeout;
+ while(!predicate()){
+  if(Date.now()>=deadline)throw Error('Async Node condition timed out after '+timeout+'ms');
+  await new Promise(resolve=>setTimeout(resolve,polling));
+ }
+}
 async function shellProof(page){
  return page.evaluate(()=>new Promise((resolve,reject)=>{
   const channel=new MessageChannel();
@@ -270,7 +277,7 @@ try{
    const message=dialog.message();
    const expectedSaprPrompt='Review SAPR import: synthetic-sapr.xlsx\n\nConfirm the original workbook is for '+STORE_NAME+' ('+STORE_CODE+'),';
    if(dialog.type()==='confirm'&&message.startsWith(expectedSaprPrompt)){
-    reviewedSaprImports++;await dialog.accept();return;
+    await dialog.accept();reviewedSaprImports++;return;
    }
    if(/^Review complete RO replacement: synthetic-open-ro/.test(message))await dialog.accept();
    else{await dialog.dismiss();throw Error('Unexpected synthetic import confirmation: '+message);}
@@ -315,6 +322,17 @@ try{
   });
   saprWorkbookBytes=Buffer.from(sourceBytes);
   await page.locator('#dailyTools input[type=file]').setInputFiles({name:'synthetic-sapr.xlsx',mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',buffer:saprWorkbookBytes});
+  await waitForNodeCondition(()=>reviewedSaprImports===1,{timeout:30000});
+  await waitForAsyncCondition(page,async({endDate,gross})=>{
+   try{
+    const p=JSON.parse(localStorage.getItem('moondog-pwa-synthetic-preview-pointer-v1'));
+    let d=await navigator.storage.getDirectory();
+    for(const name of ['MoonDog-PWA-v1','stores',p.storeId,'System Files','Workspace','data'])d=await d.getDirectoryHandle(name);
+    const performance=JSON.parse(await(await(await d.getFileHandle('advisor-performance.json')).getFile()).text());
+    const snapshot=performance.snapshots?.[endDate];
+    return snapshot?.store?.cpGross===gross&&snapshot?.store?.cpRO===5&&snapshot?.saprDaysCompleted===8&&snapshot?.saprTotalDays===22;
+   }catch{return false;}
+  },{endDate:saprReportEndDate,gross:STORE_GROSS},{timeout:30000,polling:250});
   // Import returns to the previously selected view. Render Performance before checking its date.
   await page.getByRole('button',{name:'Advisor Performance',exact:true}).click();
   await page.locator('#view-performance.active').waitFor({state:'visible',timeout:30000});

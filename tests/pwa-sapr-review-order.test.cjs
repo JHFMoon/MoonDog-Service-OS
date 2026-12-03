@@ -37,6 +37,23 @@ test("PWA smoke registers the synthetic source-review handler before initial SAP
     "the explicit synthetic store review must be handled before the workbook import begins");
 });
 
+test("PWA smoke waits for accepted review and durable SAPR snapshot before rendered-period checks", () => {
+  const importSelection = source.indexOf("setInputFiles({name:'synthetic-sapr.xlsx'");
+  const acceptedReview = source.indexOf("await waitForNodeCondition(()=>reviewedSaprImports===1", importSelection);
+  const durableSnapshot = source.indexOf("await waitForAsyncCondition(page,async({endDate,gross})=>", acceptedReview);
+  const persistedPerformance = source.indexOf("getFileHandle('advisor-performance.json')", durableSnapshot);
+  const renderedPeriod = source.indexOf("waitForFunction(reportEndDate=>document.querySelector('#performancePeriod')", persistedPerformance);
+  const reviewAssertion = source.indexOf("assert.equal(reviewedSaprImports,1", renderedPeriod);
+  assert.ok(importSelection >= 0 && acceptedReview > importSelection,
+    "the browser proof waits for the explicit source-store dialog to be accepted");
+  assert.ok(durableSnapshot > acceptedReview && persistedPerformance > durableSnapshot,
+    "the browser proof verifies the matching SAPR snapshot in durable Workspace storage");
+  assert.ok(renderedPeriod > persistedPerformance && reviewAssertion > renderedPeriod,
+    "rendered-period and exactly-one-review assertions follow committed durable data");
+  assert.match(source.slice(durableSnapshot, renderedPeriod),
+    /snapshot\?\.store\?\.cpGross===gross&&snapshot\?\.store\?\.cpRO===5&&snapshot\?\.saprDaysCompleted===8&&snapshot\?\.saprTotalDays===22/);
+});
+
 test("PWA smoke accepts only the exact synthetic SAPR source and store review", async () => {
   const context = reviewHandler();
   const calls = [];
