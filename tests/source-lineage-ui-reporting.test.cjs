@@ -73,7 +73,7 @@ test('missing and unused sources have truthful unknown coverage, not fabricated 
 });
 
 test('Home data health and Performance SAPR/tracker views use the same production lineage contract',()=>{
-  assert.match(app,/item\.textContent = \`\$\{need\.label\}: \$\{need\.state\} · \$\{sourceLineageLabel\(evidence\)\}/);
+  assert.match(app,/item\.textContent=\`\$\{need\.label\}: \$\{need\.state\} · \$\{sourceLineageLabel\(evidence\)\}/);
   const start=app.indexOf('function renderPerformanceVerified()');
   const end=app.indexOf('  const TREND_SOURCES=',start);
   assert.ok(start>0&&end>start);

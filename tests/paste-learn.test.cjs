@@ -175,6 +175,17 @@ test("reviewed secondary source adapter can be registered without operational wr
  assert.throws(()=>e.registerAdapter({id:"synthetic-checklist",name:"Another",detect:()=>true}),/duplicate/);
 });
 
+test("source adapters must return a synchronous boolean before a format is recognized",()=>{
+ const e=engine();
+ e.registerAdapter({id:"synthetic-async-detector",name:"Synthetic Async Detector",
+   detect:async()=>false});
+ e.registerAdapter({id:"synthetic-string-detector",name:"Synthetic String Detector",
+   detect:()=>"not a match"});
+ const result=e.detectFormat("SYNTHETIC INPUT");
+ assert.equal(result.status,"unknown");
+ assert.equal(result.sourceId,"");
+});
+
 test("partial clipboard commit keeps missing active ROs and every manual management field",async()=>{
  const begin=app.indexOf("  async function commitPasteLearning("),end=app.indexOf("  async function savePasteLearningRule(",begin);
  const commit=app.slice(begin,end);
