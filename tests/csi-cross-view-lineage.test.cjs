@@ -47,14 +47,14 @@ async function importSyntheticCsi(){
   let durable=null;
   const history=[];
   const context=vm.createContext({
-    model,structuredClone,crypto,TextEncoder,freshness,sameByteContent,
+    model,structuredClone,crypto,TextEncoder,TextDecoder,freshness,sameByteContent,
     OPERATIONAL_METRICS_PATH:["data","operational-metrics.json"],
     now:()=>"2026-10-07T15:00:00Z",localDateKey:()=>"2026-10-07",
     text:value=>value==null?"":String(value),norm:value=>String(value??"").trim().toLowerCase(),
     validCoverageDate:value=>/^20\d{2}-\d{2}-\d{2}$/.test(String(value||""))?value:"",
     strictReportDate:()=>"",csvNumber:value=>value===""?null:Number(value),
     parseCsv:value=>value.trimEnd().split(/\r?\n/).map(line=>line.split(",")),
-    sourceFileHandle:async()=>({getFile:async()=>({text:async()=>csv})}),
+    sourceFileHandle:async()=>({getFile:async()=>({arrayBuffer:async()=>new TextEncoder().encode(csv).buffer})}),
     writeJson:async(_path,value)=>{durable=structuredClone(value);},
     readJson:async()=>durable,
     addHistory:async(type,_summary,metadata)=>history.push({type,metadata}),

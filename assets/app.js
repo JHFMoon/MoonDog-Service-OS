@@ -2910,10 +2910,8 @@
     const file = await sourceHandle.getFile();
     assertSourceWorkspace();
     const isXlsx = /\.xlsx$/i.test(name);
-    const csvText = isXlsx ? null : providedBytes
-      ? new TextDecoder().decode(providedBytes) : await file.text();
-    const sourceBytes = isXlsx ? providedBytes || await file.arrayBuffer()
-      : new TextEncoder().encode(csvText);
+    const sourceBytes = providedBytes || await file.arrayBuffer();
+    const csvText = isXlsx ? null : new TextDecoder().decode(sourceBytes);
     assertSourceWorkspace();
     if (isXlsx && typeof prepareXlsxWorkbook === "function") {
       await prepareXlsxWorkbook(sourceBytes, { type: "array", cellDates: true });
@@ -2927,8 +2925,7 @@
     assertSourceWorkspace();
     const currentFile = await sourceHandle.getFile();
     assertSourceWorkspace();
-    const currentSourceBytes = isXlsx ? await currentFile.arrayBuffer()
-      : new TextEncoder().encode(await currentFile.text());
+    const currentSourceBytes = await currentFile.arrayBuffer();
     assertSourceWorkspace();
     if (!sameByteContent(currentSourceBytes, sourceBytes))
       throw new Error("CSI source changed during import; no Workspace write occurred and the source was retained.");
@@ -2980,7 +2977,7 @@
       revisedMetricSurveyCount,
       unresolvedAdvisorCount: parsed.unresolvedAdvisorCount
     });
-    if (deleteAfterSuccess) { if (model.root !== connectedRoot) throw new Error("CSI Workspace changed before source cleanup; original report retained."); await removeSourceEntry(name); await addHistory("source-deleted", `Deleted imported CSI source file ${name}`, { fileName: name, compactSurveysRetained: true }); }
+    if (deleteAfterSuccess) { if (model.root !== connectedRoot) throw new Error("CSI Workspace changed before source cleanup; original report retained."); if (typeof removeSourceEntryWithByteGuard !== "function") throw new Error("Source cleanup is unavailable without byte verification; the original file was retained."); await removeSourceEntryWithByteGuard(name, sourceBytes); await addHistory("source-deleted", `Deleted imported CSI source file ${name}`, { fileName: name, compactSurveysRetained: true }); }
     if(typeof status==="function")status(`CSI imported and verified: ${Object.keys(parsed.surveys).length} scoring responses saved from ${name}. Report scope ${parsed.scopeVerified?'verified':'not supplied by export'}.`, "success");
     if(typeof renderAll==="function")renderAll();
     if(typeof renderMeeting==="function")renderMeeting();
