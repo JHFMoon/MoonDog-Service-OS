@@ -3200,6 +3200,10 @@
     const family = families[kind], key = snapshot.period || snapshot.periodEnd || snapshot.date;
     const sourceFile = await (await sourceFileHandle(name)).getFile();
     if (!authorityCurrent()) throw new Error("Workspace source data changed during report preparation. Reconnect and retry.");
+    const sourceBytesAfterParsing=await sourceFile.arrayBuffer();
+    if (!authorityCurrent()) throw new Error("Workspace source data changed during report preparation. Reconnect and retry.");
+    if (!sameByteContent(new Uint8Array(sourceBytesAfterParsing),bytes))
+      throw new Error("Report source changed during parsing; no snapshot was saved and the source was retained.");
     snapshot.sourceModifiedAt = new Date(sourceFile.lastModified).toISOString();
     const rows = workbookGrid(bytes).rows;
     snapshot.coverageDate = family === "appointmentActivity" ? snapshot.periodEnd

@@ -35,7 +35,8 @@ function fixture(candidate) {
     OPERATIONAL_METRICS_PATH: ["data", "operational-metrics.json"],
     now: () => "2026-10-22T12:00:00.000Z",
     localDateKey: () => "2026-10-22",
-    sourceFileHandle: async () => ({ getFile: async () => ({ lastModified: Date.UTC(2026, 9, 22) }) }),
+    sourceFileHandle: async () => ({ getFile: async () => ({ lastModified: Date.UTC(2026, 9, 22), arrayBuffer: async () => new ArrayBuffer(0) }) }),
+    sameByteContent: (left, right) => Buffer.from(left).equals(Buffer.from(right)),
     parseSorWorkbook: () => { throw new Error("Unexpected SOR parse"); },
     parseAppointmentActivityWorkbook: () => { throw new Error("Unexpected appointment parse"); },
     parseEfficiencyWorkbook: () => { throw new Error("Unexpected Efficiency parse"); },
@@ -54,7 +55,7 @@ function fixture(candidate) {
   vm.runInContext(importer + "\nthis.importManagerSource = importManagerSource;", context);
   return {
     model, events, removed, history, durable: () => durable,
-    run: (fileName = "synthetic-conflicting-open-ro-summary.xlsx") => context.importManagerSource(fileName, "open-ro-summary", [], true)
+    run: (fileName = "synthetic-conflicting-open-ro-summary.xlsx") => context.importManagerSource(fileName, "open-ro-summary", new Uint8Array(), true)
   };
 }
 
