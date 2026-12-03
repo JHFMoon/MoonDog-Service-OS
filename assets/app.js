@@ -7704,7 +7704,9 @@ function ensureUnifiedMeetingShell() { const view = document.querySelector("#vie
   function validateDurableObject(path,value){if(!value||typeof value!=="object")throw new Error(`${path} is not valid JSON state.`);if(path==="data/current-state.json"&&!Array.isArray(value.records))throw new Error("Backup Open RO state is incomplete.");if(path==="data/settings.json"&&![4,DEFAULTS.schemaVersion].includes(Number(value.schemaVersion)))throw new Error("Backup Settings schema is not compatible with this Service Operations Dashboard build.");if(path==="data/appointments.json"&&(!value.days||typeof value.days!=="object"))throw new Error("Backup appointment state is incomplete.");if(path==="data/advisor-performance.json"&&(!value.snapshots||typeof value.snapshots!=="object"))throw new Error("Backup performance state is incomplete.");if(path==="data/assign-next.json"&&(!value.days||typeof value.days!=="object"))throw new Error("Backup Assign Next state is incomplete.");if(path==="data/auto-import.json"&&(!value.seen||typeof value.seen!=="object"))throw new Error("Backup intake ledger is incomplete.");if(path==="data/operational-metrics.json"&&!value.csi)throw new Error("Backup operational metrics are incomplete.");if(path==="data/meeting-cycle.json"&&(!value.metrics||typeof value.metrics!=="object"))throw new Error("Backup meeting cycle is incomplete.");}
   async function createBackupBytes(label,type="full"){
     const zip=new JSZip(),entries=[],durable={};
-    let startingRevision=null;
+    const readHistoryFiles=async()=>{try{return await directoryFiles(["data","history"]);}catch(error){if(error.name!=="NotFoundError")throw error;return[];}};
+    let startingRevision=null,startingHistory=null;
+    const capturedCanonical={};
     if(type==="restore-safety"){
       // The app's write protocol advances this revision and retains a journal
       // until durable writes finish. Independent OneDrive clients still do not
@@ -7718,19 +7720,22 @@ function ensureUnifiedMeetingShell() { const view = document.querySelector("#vie
       const pending=await directoryFiles(["data"]);
       if(pending.some(file=>file.name.startsWith(".moondog-txn-")))
         throw new Error("Workspace write is in progress; restore safety backup was not created.");
+      startingHistory=await readHistoryFiles();
+      if(startingHistory.some(file=>file.name.startsWith(".moondog-txn-")))
+        throw new Error("Workspace write is in progress; restore safety backup was not created.");
     }
     for(const[path,getValue]of Object.entries(BACKUP_FILES)){
       // Restore rollback must preserve actual on-disk bytes, not potentially
       // normalized or stale in-memory model state.
       const bytes=type==="restore-safety"?await readFileBytes(path.split("/")):utf8(JSON.stringify(getValue(),null,2));
+      if(type==="restore-safety")capturedCanonical[path]=new Uint8Array(bytes);
       const value=JSON.parse(decodeUtf8(bytes));
       validateDurableObject(path,value);
       if(type==="restore-safety")durable[path]=value;
       entries.push({path,size:bytes.byteLength,sha256:await sha256(bytes)});
       zip.file(`payload/${path}`,bytes);
     }
-    let history=[];
-    try{history=await directoryFiles(["data","history"]);}catch(error){if(error.name!=="NotFoundError")throw error;}
+    const history=type==="restore-safety"?startingHistory:await readHistoryFiles();
     if(type==="restore-safety"&&history.some(file=>file.name.startsWith(".moondog-txn-")))
       throw new Error("Workspace write is in progress; restore safety backup was not created.");
     for(const file of history){
@@ -7745,8 +7750,23 @@ function ensureUnifiedMeetingShell() { const view = document.querySelector("#vie
       catch(_){throw new Error("Workspace revision could not be verified; restore safety backup was not created.");}
       if(revision?.schemaVersion!==1||!Number.isSafeInteger(revision.revision)||revision.revision<0)
         throw new Error("Workspace revision is invalid; restore safety backup was not created.");
-      const pending=await directoryFiles(["data"]);
-      if(revision.revision!==startingRevision||pending.some(file=>file.name.startsWith(".moondog-txn-")))
+      // Re-read exact bytes and history: a sync client can deliver data before
+      // its revision update. This detects observed changes but is not a
+      // distributed lock for independent OneDrive clients.
+      const [pending,currentHistory]=await Promise.all([directoryFiles(["data"]),readHistoryFiles()]);
+      const currentHistoryByName=new Map(currentHistory.map(file=>[file.name,file]));
+      const historyChanged=currentHistory.length!==history.length||history.some(file=>{
+        const current=currentHistoryByName.get(file.name);
+        return !current||!equalFileBytes(file.bytes,current.bytes);
+      });
+      let canonicalChanged=false;
+      for(const path of Object.keys(BACKUP_FILES)){
+        let current;
+        try{current=await readFileBytes(path.split("/"));}catch(_){canonicalChanged=true;break;}
+        if(!equalFileBytes(current,capturedCanonical[path])){canonicalChanged=true;break;}
+      }
+      if(revision.revision!==startingRevision||pending.some(file=>file.name.startsWith(".moondog-txn-"))||
+         currentHistory.some(file=>file.name.startsWith(".moondog-txn-"))||historyChanged||canonicalChanged)
         throw new Error("Workspace changed while backup was being prepared; restore safety backup was not created.");
     }
     const savedState=type==="restore-safety"?durable["data/current-state.json"]:model.state;
