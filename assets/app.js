@@ -5419,13 +5419,26 @@
   async function importPerformanceFile(selectedName = null, deleteAfterSuccess = false, providedBytes = null, keepOriginalOnSuccess = false) {
     const name = selectedName || ui.performanceSourceSelect.value;
     if (!name) throw new Error("Choose a Service Advisor Performance XLSX.");
+    const sourceRoot=model.root;
+    const assertSourceRoot=()=>{if(model.root!==sourceRoot)throw new Error("Workspace changed during SAPR import; no snapshot was saved and the source was retained.");};
     status(`Reading advisor performance from ${name}…`, "working");
     // Caller-supplied bytes are already read under its own source operation;
     // do not refetch them before parser validation (including invalid periods).
-    const sourceFile = providedBytes ? null : await (await sourceFileHandle(name)).getFile();
+    let sourceFile = providedBytes ? null : await (await sourceFileHandle(name)).getFile();
+    assertSourceRoot();
     const bytes = providedBytes || await sourceFile.arrayBuffer();
+    assertSourceRoot();
     if (typeof prepareXlsxWorkbook === "function") await prepareXlsxWorkbook(bytes, { type: "array", raw: true });
+    assertSourceRoot();
     const snapshot = parsePerformanceWorkbook(bytes, name);
+    if (!dailyPickedSources.has(name)) {
+      sourceFile = await (await sourceFileHandle(name)).getFile();
+      assertSourceRoot();
+      const currentSourceBytes = await sourceFile.arrayBuffer();
+      assertSourceRoot();
+      if (!sameByteContent(new Uint8Array(currentSourceBytes), bytes))
+        throw new Error("Performance source changed during parsing; no snapshot was saved and the source was retained.");
+    }
     // The current SAPR parser has no source-store marker: verified structure,
     // period and advisor overlap cannot establish dealership origin.
     if (!window.confirm(`Review SAPR import: ${name}\n\nConfirm the original workbook is for ${model.settings?.store?.name||"this dealership"} (${model.settings?.store?.code||"configured store"}), and verify its complete date range and advisor detail before saving. This unsigned report cannot prove source dealership automatically. Continue?`))

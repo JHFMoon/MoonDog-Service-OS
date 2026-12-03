@@ -11,7 +11,7 @@ const end = app.indexOf("  function performanceFormat(", start);
 assert.ok(start >= 0 && end > start, "Real production performance importer is testable");
 const importer = app.slice(start, end);
 
-function fixture(mode = "verified", { existingSnapshot = null, incomingSnapshot = null } = {}) {
+function fixture(mode = "verified", { existingSnapshot = null, incomingSnapshot = null, replaceSourceDuringPreparation = false, pickedSource = true } = {}) {
   const name = "synthetic-performance.xlsx";
   const previous = {snapshots: {
     "2026-10-20": {date: "2026-10-20", total: 15, advisors: {"101": {gross: 15}}}
@@ -24,12 +24,15 @@ function fixture(mode = "verified", { existingSnapshot = null, incomingSnapshot 
   const events = [];
   const history = [];
   let disk = structuredClone(previous);
+  let sourceBytes = new Uint8Array([1, 2]);
   const context = {
     model, structuredClone, sourceLocations: new Map(),
     ui: {performanceSourceSelect: {value: name}},
     PERFORMANCE_PATH: ["data", "performance.json"],
     stamp: () => "synthetic-stamp",
-    sourceFileHandle: async () => ({getFile: async () => ({arrayBuffer: async () => new ArrayBuffer(2)})}),
+    sourceFileHandle: async () => ({getFile: async () => ({arrayBuffer: async () => new Uint8Array(sourceBytes).buffer})}),
+    prepareXlsxWorkbook: async () => { if (replaceSourceDuringPreparation) sourceBytes = new Uint8Array([1, 3]); },
+    sameByteContent: (left, right) => Buffer.from(left).equals(Buffer.from(right)),
     parsePerformanceWorkbook: () => structuredClone(snapshot),
     prunePerformanceSnapshots: value => value,
     now: () => "2026-10-21T12:00:00Z",
@@ -67,7 +70,7 @@ function fixture(mode = "verified", { existingSnapshot = null, incomingSnapshot 
     },
     addHistory: async (type, summary, details) => {events.push("history:" + type); history.push({type, summary, details});},
     renderPerformance: () => events.push("render"),
-    dailyPickedSources: new Set([name]),
+    dailyPickedSources: new Set(pickedSource ? [name] : []),
     window: {confirm: () => {
       events.push("review-confirm");
       const count = events.filter(event => event === "review-confirm").length;
@@ -99,6 +102,17 @@ test("source removal is allowed only after a successful verified readback", asyn
   await f.run(true);
   assert.deepEqual(f.events, ["status:working", "review-confirm", "write", "readback", "history:performance-import", "render",
     "delete-source", "history:source-deleted", "scan-files", "scan-appointments", "scan-performance", "status:success"]);
+});
+
+test("same-size SAPR source replacement during workbook preparation is rejected before persistence", async () => {
+  const f = fixture("verified", { replaceSourceDuringPreparation: true, pickedSource: false });
+
+  await assert.rejects(f.run(true), /performance source changed during parsing/i);
+
+  assert.deepEqual(f.model.performance, f.previous, "the stale parsed snapshot cannot become the runtime authority");
+  assert.deepEqual(f.disk(), f.previous, "the changed source cannot produce a durable snapshot");
+  assert.deepEqual(f.history, [], "no import history is written for the replaced source");
+  assert.deepEqual(f.events, ["status:working"], "the source is retained without writing or deleting anything");
 });
 
 test("conflicting same-day SAPR data needs a separate replacement decision before any write", async () => {
