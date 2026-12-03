@@ -15,9 +15,10 @@ const candidate={name:"synthetic-sapr.xlsx",relativePath:"Report Inbox/synthetic
 
 function harness({pauseAt="",permissionState="granted",watchError=null}={}){
   const oldRoot={name:"First synthetic Workspace"};
+  let permissionRoot=oldRoot;
   const model={root:oldRoot,autoImport:{inboxVersion:1,
     initializedAt:"2026-10-31T11:00:00.000Z",seen:{}}};
-  const folderWatch={busy:false,pending:new Map([[candidate.relativePath,
+  const folderWatch={busy:false,pendingRoot:oldRoot,pending:new Map([[candidate.relativePath,
     {signature:candidate.signature,confirmations:1,firstSeenAt:"2026-10-31T11:00:00.000Z"}]])};
   const retries=[], reloadRetries=[], connectionStates=[];
   const writeAuthority={
@@ -53,7 +54,7 @@ function harness({pauseAt="",permissionState="granted",watchError=null}={}){
     folderWatchEnabled:()=>state.watchEnabled,
     permission:async root=>{
       counters.permissionChecks++;
-      assert.equal(root,oldRoot,"the started scan requests permission on its captured Workspace");
+      assert.equal(root,permissionRoot,"the started scan requests permission on its captured Workspace");
       await pause("permission");
       return permissionState;
     },
@@ -82,6 +83,7 @@ function harness({pauseAt="",permissionState="granted",watchError=null}={}){
   });
   vm.runInContext(source+"\nthis.scan=folderWatchScan;",context);
   return{oldRoot,model,folderWatch,writeAuthority,state,counters,entered,retries,reloadRetries,connectionStates,
+    setPermissionRoot:root=>{permissionRoot=root;},
     release:()=>release(),scan:reason=>context.scan(reason||"poll")};
 }
 
@@ -123,6 +125,20 @@ test("Workspace switch during enumeration cannot advance a stale scan",async()=>
   assert.equal(h.counters.renders,0);
   assert.equal(h.folderWatch.pending.get(candidate.relativePath).confirmations,1);
   assert.equal(h.folderWatch.busy,false);
+});
+
+test("Report Inbox stability confirmations never carry into another Workspace",async()=>{
+  const h=harness();
+  const secondRoot={name:"Second synthetic Workspace"};
+  h.model.root=secondRoot;
+  h.setPermissionRoot(secondRoot);
+
+  await h.scan("reconnected");
+
+  assert.equal(h.counters.imports,0,
+    "a report at the same relative path in a different store must begin a fresh stability check");
+  assert.equal(h.folderWatch.pendingRoot,secondRoot);
+  assert.equal(h.folderWatch.pending.get(candidate.relativePath).confirmations,1);
 });
 
 test("Watch OFF and lost write authority during enumeration both fail closed",async()=>{

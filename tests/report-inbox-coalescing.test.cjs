@@ -79,3 +79,32 @@ test("Report Inbox timer defers while connection or serialized reconnect work is
   assert.equal(h.calls.watchCandidates,1);
   assert.equal(h.calls.writes,2,"only the queued production scan may persist the synthetic initial inventory");
 });
+
+test("Report Inbox rechecks the import slot after an awaited permission check",async()=>{
+  const h=harness();
+  let releasePermission;
+  let permissionStarted;
+  const started=new Promise(resolve=>{permissionStarted=resolve;});
+  const permissionGate=new Promise(resolve=>{releasePermission=resolve;});
+  h.context.permission=async()=>{permissionStarted();return permissionGate;};
+
+  const delayedScan=h.context.folderWatchScan("poll");
+  await started;
+  h.context.dailyImportBusy=true;
+  releasePermission("granted");
+  await delayedScan;
+
+  assert.equal(h.calls.watchCandidates,0,
+    "a manual import that starts during permission I/O must keep the watcher out of the shared intake slot");
+  assert.equal(h.folderWatch.busy,false,"a deferred permission continuation must release the scan slot");
+  assert.equal(h.calls.writes,0,"the deferred scan must not initialize or mutate the import ledger");
+
+  h.context.dailyImportBusy=false;
+  const retry=h.context.folderWatchScan("poll");
+  await h.readStarted;
+  assert.equal(h.calls.watchCandidates,1,"a later timer tick can resume after the manual import releases the slot");
+  h.releaseRead([]);
+  await retry;
+  assert.equal(h.folderWatch.busy,false);
+  assert.equal(h.calls.writes,2,"the successful retry persists only the synthetic initial inventory");
+});

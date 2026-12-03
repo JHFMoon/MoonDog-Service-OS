@@ -4459,6 +4459,10 @@
       scheduleAuthorityRevalidation(savedRoot);
     };
     if(folderWatch.busy||!eligible())return;
+    if(folderWatch.pendingRoot&&folderWatch.pendingRoot!==scanRoot){
+      folderWatch.pending.clear();
+    }
+    folderWatch.pendingRoot=scanRoot;
     folderWatch.busy=true;watchStatus("CHECKING REPORT INBOX");
     try{
       const permissionState=await permission(scanRoot,false);
