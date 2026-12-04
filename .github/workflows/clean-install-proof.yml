@@ -52,8 +52,14 @@ jobs:
           base=""; head="$GITHUB_SHA"
           if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
             base="$PR_BASE_SHA"; head="$PR_HEAD_SHA"
-            test "$(git rev-parse "${GITHUB_SHA}^1")" = "$base"
-            test "$(git rev-parse "${GITHUB_SHA}^2")" = "$head"
+            merge_base="$(git rev-parse --verify "${GITHUB_SHA}^1" 2>/dev/null || true)"
+            merge_head="$(git rev-parse --verify "${GITHUB_SHA}^2" 2>/dev/null || true)"
+            if [[ "$merge_base" != "$base" || "$merge_head" != "$head" ]]; then
+              echo 'scope=full' >> "$GITHUB_OUTPUT"
+              printf '%s\n' '{"schemaVersion":1,"scope":"full","reason":"Pull request merge parents do not match event base and head; full verification required."}' > verification-plan.json
+              echo 'PR merge parents do not match event metadata; retaining full verification.'
+              exit 0
+            fi
           elif [[ "$GITHUB_EVENT_NAME" == push ]]; then
             base="$(git rev-parse "${GITHUB_SHA}^1")"
           fi

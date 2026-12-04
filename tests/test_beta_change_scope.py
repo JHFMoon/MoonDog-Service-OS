@@ -46,7 +46,8 @@ class BetaChangeScopeTests(unittest.TestCase):
     def test_workflow_checks_stable_manifest_and_keeps_install_integrity(self):
         workflow = (ROOT / ".github/workflows/clean-install-proof.yml").read_text(encoding="utf-8")
         self.assertIn('git show "$base:scripts/verification_plan.py"', workflow)
-        self.assertIn('test "$(git rev-parse "${GITHUB_SHA}^1")" = "$base"', workflow)
+        self.assertIn('if [[ "$merge_base" != "$base" || "$merge_head" != "$head" ]]; then', workflow)
+        self.assertIn('echo \'scope=full\' >> "$GITHUB_OUTPUT"', workflow)
         self.assertIn("if: steps.scope.outputs.scope == 'full'", workflow)
         self.assertIn("node scripts/smoke_distribution.mjs", workflow)
         self.assertIn("node scripts/smoke_beta_package.mjs", workflow)

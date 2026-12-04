@@ -72,7 +72,7 @@ class VerificationPlanTests(unittest.TestCase):
         self.write('assets/app.js','trusted runtime');self.write('.verification-plan.json','{"scope":"documentation"}')
         self.assertEqual(plan(self.root,self.base,head)['scope'],'full')
 
-    def test_real_workflow_shell_ignores_candidate_classifier_and_checks_exact_merge_parents(self):
+    def test_real_workflow_shell_ignores_candidate_classifier_and_fails_full_on_parent_mismatch(self):
         trusted=(ROOT/'scripts/verification_plan.py').read_text()
         self.write('scripts/verification_plan.py',trusted);self.base=self.commit()
         shell=(ROOT/'.github/workflows/clean-install-proof.yml').read_text().split('      - name: Classify exact pull request change scope',1)[1].split('      - name:',1)[0]
@@ -94,7 +94,7 @@ class VerificationPlanTests(unittest.TestCase):
         self.write('scripts/verification_plan.py',"raise SystemExit('candidate helper must never execute')")
         head=self.commit()
         self.assertEqual(execute(head),(0,'scope=full\n'))
-        code,output=execute(head,self.base);self.assertNotEqual(code,0);self.assertEqual(output,'')
+        self.assertEqual(execute(head,self.base),(0,'scope=full\n'))
 
 
     def test_clean_install_checkout_retains_the_ancestry_required_for_document_scope(self):
@@ -121,12 +121,54 @@ class VerificationPlanTests(unittest.TestCase):
 
 
 class VerificationWorkflowTests(unittest.TestCase):
+    def test_pr_merge_ref_advanced_after_event_falls_back_to_full_verification(self):
+        with tempfile.TemporaryDirectory() as td:
+            repo=Path(td)
+            def git(*args):
+                return subprocess.check_output(['git','-C',str(repo),*args],stderr=subprocess.DEVNULL).decode().strip()
+            git('init','-q')
+            git('config','user.name','Synthetic Example')
+            git('config','user.email','bot@noreply.github.com')
+            (repo/'README.md').write_text('event base')
+            (repo/'assets').mkdir();(repo/'assets/app.js').write_text('trusted runtime')
+            (repo/'scripts').mkdir()
+            (repo/'scripts/verification_plan.py').write_text("raise SystemExit('scope classifier must not run after parent mismatch')\n")
+            git('add','.');git('commit','-qm','Synthetic event base');base=git('rev-parse','HEAD')
+            git('switch','-qc','candidate')
+            (repo/'assets/app.js').write_text('candidate runtime')
+            git('add','.');git('commit','-qm','Synthetic candidate');head=git('rev-parse','HEAD')
+            git('switch','-qc','advanced-base',base)
+            (repo/'README.md').write_text('advanced live base')
+            git('add','.');git('commit','-qm','Synthetic advanced base');advanced=git('rev-parse','HEAD')
+            git('merge','--no-edit','candidate')
+            merge=git('rev-parse','HEAD')
+            self.assertEqual(git('rev-parse',merge+'^1'),advanced)
+            self.assertEqual(git('rev-parse',merge+'^2'),head)
+
+            workflow=(ROOT/'.github/workflows/clean-install-proof.yml').read_text()
+            import re
+            match=re.search(r'      - name: Classify exact pull request change scope\n.*?        run: \|\n(.*?)(?=      - name: Run full functional and policy regressions)',workflow,re.S)
+            self.assertIsNotNone(match)
+            shell='\n'.join(line[10:] if line.startswith('          ') else line for line in match.group(1).splitlines())
+            runner=repo/'runner-temp';runner.mkdir()
+            output=repo/'github-output'
+            env={**os.environ,'GITHUB_EVENT_NAME':'pull_request','GITHUB_SHA':merge,
+                 'PR_BASE_SHA':base,'PR_HEAD_SHA':head,'RUNNER_TEMP':str(runner),'GITHUB_OUTPUT':str(output)}
+            result=subprocess.run(['bash','-c',shell],cwd=repo,env=env,capture_output=True,text=True)
+            self.assertEqual(result.returncode,0,result.stderr)
+            self.assertIn('scope=full',output.read_text())
+            proof=json.loads((repo/'verification-plan.json').read_text())
+            self.assertEqual(proof['scope'],'full')
+            self.assertIn('merge',proof['reason'].lower())
+
     def test_both_workflows_execute_only_base_classifier_with_bootstrap_full_fallback(self):
         for name in ['clean-install-proof']:
             text=(ROOT/'.github/workflows'/f'{name}.yml').read_text()
             self.assertIn('git show "$base:scripts/verification_plan.py" > "$helper"',text)
             self.assertIn('echo \'scope=full\' >> "$GITHUB_OUTPUT"',text)
-            self.assertIn('test "$(git rev-parse "${GITHUB_SHA}^2")" = "$head"',text)
+            self.assertIn('if [[ "$merge_base" != "$base" || "$merge_head" != "$head" ]]; then',text)
+            self.assertIn('retaining full verification.',text)
+            self.assertLess(text.index('if [[ "$merge_base"'),text.index('python3 "$helper"'))
             self.assertNotIn('python3 scripts/verification_plan.py',text)
     def test_publication_aggregator_rejects_failures_cancelled_skipped_missing_unknown(self):
         text=(ROOT/'.github/workflows/publication-check.yml').read_text()
