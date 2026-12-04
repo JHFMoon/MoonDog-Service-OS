@@ -18,11 +18,12 @@ function extract(startToken, endToken, label) {
 const dateHelpers = extract("  function internalObservationDate(", "  function dailyEvidenceDate(", "source observation date helpers");
 const dailyEvidence = extract("  function dailyEvidenceDate(", "  function dailySourceCoverage(", "daily evidence selector");
 const comparison = extract("  function comparableManagerSnapshot(", "  async function importManagerSource(", "report comparison");
+const byteCheck = extract("  function sameByteContent(", "\n  function stopXlsxWorker(", "source byte comparison");
 const importer = extract("  async function importManagerSource(", "  async function classifyImportFile(", "manager source import");
 const homeRenderer = extract("  function latestFamily(", "  function renderAll()", "Home source summary renderer");
 
 
-function fixture(snapshot, { sourceModifiedAt, rows }) {
+function fixture(snapshot, { sourceModifiedAt, rows, replaceSourceDuringPrepare = false }) {
   const managerGrid = { children: [], replaceChildren(...items) { this.children = items; }, append(item) { this.children.push(item); } };
   const model = { operationalMetrics: {}, settings: {}, state: { records: [] } };
   let durable = {};
@@ -38,8 +39,12 @@ function fixture(snapshot, { sourceModifiedAt, rows }) {
     localDateKey: value => value && typeof value.toISOString === "function" ? value.toISOString().slice(0, 10) : "2026-10-24",
     now: () => "2026-10-24T18:00:00.000Z",
     workbookGrid: () => ({ rows }),
+    sourceBytes: new Uint8Array([1]),
+    prepareXlsxWorkbook: async () => {
+      if (replaceSourceDuringPrepare) context.sourceBytes = new Uint8Array([2]);
+    },
     sourceFileHandle: async () => ({
-      getFile: async () => ({ lastModified: Date.parse(sourceModifiedAt) })
+      getFile: async () => ({ lastModified: Date.parse(sourceModifiedAt), arrayBuffer: async () => new Uint8Array(context.sourceBytes).buffer })
     }),
     parseSorWorkbook: () => structuredClone(snapshot),
     parseAppointmentActivityWorkbook: () => { throw new Error("Unexpected appointment-activity parse."); },
@@ -48,17 +53,17 @@ function fixture(snapshot, { sourceModifiedAt, rows }) {
     parseMediaAsrTechWorkbook: () => { throw new Error("Unexpected Media ASR technician parse."); },
     parseOpenRoSummaryWorkbook: () => { throw new Error("Unexpected Open RO summary parse."); },
     pruneDatedSnapshots: value => value,
-    writeJson: async (_path, value) => { durable = structuredClone(value); },
+    writeJson: async (_path, value) => { context.writeCount = (context.writeCount || 0) + 1; durable = structuredClone(value); },
     readJson: async () => structuredClone(durable),
     addHistory: async (type, message, details) => { history.push({ type, message, details }); },
-    removeSourceEntry: async () => { throw new Error("This regression never deletes its synthetic source."); },
+    removeSourceEntry: async () => { context.deleteCount = (context.deleteCount || 0) + 1; },
     sourceFreshness: () => ({ status: "historical-valid", loaded: true,
       reportPeriodVerified: true, periodStart: "2026-10-01", periodEnd: "2026-10-31",
       importTimestamp: "2026-10-24T18:00:00.000Z" }),
     sourceLineageLabel: () => "Historical · valid for stated period · Report period: 2026-10-01 through 2026-10-31 · Last imported: 2026-10-24 18:00 UTC"
   });
   vm.runInContext(
-    dateHelpers + "\n" + dailyEvidence + "\n" + comparison + "\n" + importer + "\n" + homeRenderer +
+    byteCheck + "\n" + dateHelpers + "\n" + dailyEvidence + "\n" + comparison + "\n" + importer + "\n" + homeRenderer +
       "\nthis.api = { importManagerSource, dailyEvidenceDate }; this.renderManagerIntelligence = renderManagerIntelligence;",
     context
   );
@@ -86,7 +91,7 @@ test("SOR report observation date survives production import, durable readback, 
     rows: [["Report Date", "2026-10-20"], ["Financial Month", "2026-10"]]
   });
 
-  await f.context.api.importManagerSource("synthetic-sor.xlsx", "sor", new Uint8Array(), false);
+  await f.context.api.importManagerSource("synthetic-sor.xlsx", "sor", new Uint8Array([1]), false);
 
   const saved = f.durable().sor.snapshots["2026-10"];
   assert.ok(saved, "The production importer must durably retain the SOR snapshot.");
@@ -101,6 +106,36 @@ test("SOR report observation date survives production import, durable readback, 
     "Home reports the imported financial period from the retained source snapshot");
   assert.match(renderedText(f.managerGrid.children[0]), /1200 CP labor gross/,
     "Home derives SOR financial output from the same imported source values");
+});
+
+test("manager-source replacement during async workbook preparation cannot publish stale parsed bytes", async () => {
+  const snapshot = {
+    period: "2026-10",
+    periodStart: "2026-10-01",
+    periodEnd: "2026-10-31",
+    sourceFile: "synthetic-sor.xlsx",
+    financialMonth: "2026-10",
+    store: { totalGross: 1200, totalRO: 5 },
+    advisors: { SYN01: { totalGross: 1200, totalRO: 5 } },
+    metrics: { "CP Labor Gross": { currentActual: 1200 }, "CP ELR": { currentActual: 150 } },
+    validation: { totalsVerified: true }
+  };
+  const f = fixture(snapshot, {
+    sourceModifiedAt: "2026-10-24T18:00:00.000Z",
+    rows: [["Report Date", "2026-10-20"], ["Financial Month", "2026-10"]],
+    replaceSourceDuringPrepare: true
+  });
+
+  await assert.rejects(
+    f.context.api.importManagerSource("synthetic-sor.xlsx", "sor", new Uint8Array([1]), true),
+    /report source changed during parsing/i
+  );
+
+  assert.deepEqual(f.model.operationalMetrics, {}, "stale parsed bytes cannot replace current operational metrics");
+  assert.deepEqual(f.durable(), {}, "no durable snapshot is written for a replaced source");
+  assert.deepEqual(f.history, [], "no import history is written for an unverified source");
+  assert.equal(f.context.writeCount || 0, 0);
+  assert.equal(f.context.deleteCount || 0, 0, "the replacement source remains for review");
 });
 
 test("month-only SOR with an out-of-period file timestamp does not fabricate daily coverage", async () => {
@@ -120,7 +155,7 @@ test("month-only SOR with an out-of-period file timestamp does not fabricate dai
     rows: [["Financial Month", "2026-10"]]
   });
 
-  await f.context.api.importManagerSource("synthetic-sor-month-only.xlsx", "sor", new Uint8Array(), false);
+  await f.context.api.importManagerSource("synthetic-sor-month-only.xlsx", "sor", new Uint8Array([1]), false);
 
   const saved = f.durable().sor.snapshots["2026-10"];
   assert.ok(saved, "The monthly SOR snapshot remains available for period reporting.");
@@ -152,10 +187,10 @@ test("actual SOR parser rejects a foreign store and preserves known zero through
   };
   const local = run("9001");
   const foreign = run("1002");
-  await assert.rejects(foreign.context.api.importManagerSource("synthetic-sor.xlsx", "sor", [], false),
+  await assert.rejects(foreign.context.api.importManagerSource("synthetic-sor.xlsx", "sor", new Uint8Array([1]), false),
     /not the configured store/);
   assert.deepEqual(foreign.durable(), {});
-  await local.context.api.importManagerSource("synthetic-sor.xlsx", "sor", [], false);
+  await local.context.api.importManagerSource("synthetic-sor.xlsx", "sor", new Uint8Array([1]), false);
 
   const model = {
     state: { records: [{ id: "shared-ro" }], closedRecords: [] },

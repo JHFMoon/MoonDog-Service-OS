@@ -2,6 +2,7 @@
 const test=require("node:test"),assert=require("node:assert/strict");
 const fs=require("node:fs"),path=require("node:path"),vm=require("node:vm");
 const freshness=require("../assets/freshness.js");
+const sameByteContent=(left,right)=>Buffer.from(left).equals(Buffer.from(right));
 const { hydrateWorkspace, backupFunctions }=require("./helpers/workspace-source-roundtrip.cjs");
 const app=fs.readFileSync(path.join(__dirname,"..","assets","app.js"),"utf8");
 const start=app.indexOf("  function menuSalesAccountKey(");
@@ -149,6 +150,8 @@ test("Menu Sales keeps source scope and report period aligned across history, ba
   const history=[];
   Object.assign(context,{
     structuredClone,freshness,localDateKey:()=>"2026-10-20",
+    sourceFileHandle:async()=>({getFile:async()=>({arrayBuffer:async()=>new Uint8Array([1]).buffer})}),
+    sameByteContent,
     OPERATIONAL_METRICS_PATH:["data","operational-metrics.json"],
     pruneDatedSnapshots:value=>value,
     writeJson:async(_path,value)=>{durable=JSON.stringify(value);},
@@ -251,6 +254,8 @@ test("overlapping synthetic stores retain separate Menu Sales and manager state 
     const durable=new Map(),history=[];
     Object.assign(context,{
       structuredClone,freshness,localDateKey:()=>"2026-10-20",
+      sourceFileHandle:async()=>({getFile:async()=>({arrayBuffer:async()=>new Uint8Array([1]).buffer})}),
+      sameByteContent,
       OPERATIONAL_METRICS_PATH:["data","operational-metrics.json"],
       pruneDatedSnapshots:value=>value,
       writeJson:async(file,value)=>durable.set(file.join("/"),JSON.stringify(value)),

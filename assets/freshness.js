@@ -196,7 +196,13 @@
     return Object.freeze({ key: input.key, label: definition.label, cadence: input.cadence || definition.cadence, loaded, status, safeForCurrent, safeForPurpose, sourceTimestamp: input.sourceTimestamp || "", periodStart: input.periodStart || "", periodEnd: input.periodEnd || "", expectedPeriod: details.expectedPeriod || "", reason: details.reason || "", requiredAction: details.requiredAction || "", ...details });
   }
   function evaluateSource(input) {
-    const definition = SOURCE_DEFINITIONS[input.key] || { label: input.key, cadence: input.cadence || "period-bound" }, cadence = input.cadence || definition.cadence, today = input.today || dateKey(input.at, input.timeZone || DEFAULT_TIME_ZONE), expectation = input.expectation || "recommended";
+    if (typeof input.key !== "string" || !Object.prototype.hasOwnProperty.call(SOURCE_DEFINITIONS, input.key)) {
+      return result(input, "unsupported", {
+        reason: "The source family is not in the validated source registry.",
+        requiredAction: "Review and register the source family before using its evidence."
+      });
+    }
+    const definition = SOURCE_DEFINITIONS[input.key], cadence = input.cadence || definition.cadence, today = input.today || dateKey(input.at, input.timeZone || DEFAULT_TIME_ZONE), expectation = input.expectation || "recommended";
     if (expectation === "not-used") return result(input, "not-used", { reason: "This source is configured as not used." });
     if (expectation === "temporarily-unavailable" && !input.exists) return result(input, "temporarily-unavailable", { reason: "This source is configured as temporarily unavailable." });
     if (!input.exists) return result(input, "missing", { reason: "No validated source is loaded.", requiredAction: `Load ${definition.label}.` });

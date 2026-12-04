@@ -80,8 +80,8 @@ function fixture(rows,opts={}){
   vm.runInNewContext(layoutEngine+parser+layoutRules+comparator+importer+dispatcher+historyWriter,ctx);
   return{parse:()=>ctx.parseAppointmentActivityWorkbook([],"synthetic-appointments.xlsx"),
     retry:rule=>ctx.processClassifiedCandidate({name:"synthetic-appointments.xlsx",location:"learn"},"appointment-activity",new Uint8Array([1]).buffer,false,rule),
-    import:(deleteAfterSuccess=false,name="synthetic-appointments.xlsx")=>ctx.importManagerSource(name,"appointment-activity",[],deleteAfterSuccess),
-    importSor:(deleteAfterSuccess=false,name="synthetic-sor.xlsx")=>ctx.importManagerSource(name,"sor",[],deleteAfterSuccess),
+    import:(deleteAfterSuccess=false,name="synthetic-appointments.xlsx")=>ctx.importManagerSource(name,"appointment-activity",new Uint8Array([1]).buffer,deleteAfterSuccess),
+    importSor:(deleteAfterSuccess=false,name="synthetic-sor.xlsx")=>ctx.importManagerSource(name,"sor",new Uint8Array([1]).buffer,deleteAfterSuccess),
     setSorSnapshot(value){opts.sorSnapshot=value;},setLastModified(value){opts.lastModified=value;},
     setRows(rows){sourceRows.splice(0,sourceRows.length,columns,...rows);},setDurable(value){durable=value;},removed:()=>removedSources.slice(),
     history:()=>[...historyFiles.entries()],ctx,model,durable:()=>durable};
@@ -379,6 +379,41 @@ test("overlapping Appointment Activity exports keep one daily projection per dat
     "report totals overlap and must not be treated as unique appointment totals");
   assert.doesNotMatch(JSON.stringify(family),/SYNTHETIC-ONLY-NOT-VIN|Synthetic Private|Synthetic note/,
     "row-level customer-like fields are never retained");
+});
+
+test("equivalent Appointment Activity reimports ignore parser revision but preserve same-period conflicts",async()=>{
+  const rows=[
+    row("9001","2026-10-20","2026-10-20","SERVICE_REMINDER"),
+    row("1002","2026-10-20","2026-10-20","SERVICE_REMINDER")
+  ];
+  const f=fixture(rows);
+  await f.import(false,"synthetic-appointments-original.xlsx");
+
+  const parse=f.ctx.parseAppointmentActivityWorkbook;
+  f.ctx.parseAppointmentActivityWorkbook=(...args)=>{
+    const snapshot=parse(...args);
+    snapshot.validation.parser="appointment-activity-v4-daily-scope";
+    return snapshot;
+  };
+  f.setLastModified(Date.UTC(2026,9,21));
+  f.ctx.stamp=()=>"20261021-120000";
+  await f.import(false,"synthetic-appointments-equivalent-refresh.xlsx");
+
+  const afterEquivalent=JSON.parse(JSON.stringify(f.durable().appointmentActivity));
+  assert.equal(afterEquivalent.snapshots["2026-10-20"].sourceFile,"synthetic-appointments-equivalent-refresh.xlsx");
+  assert.equal(afterEquivalent.snapshots["2026-10-20"].validation.parser,"appointment-activity-v4-daily-scope");
+  assert.equal(f.history().length,2,"both verified imports remain auditable");
+
+  f.setRows([
+    row("9001","2026-10-20","2026-10-20","REPAIR_BOOKING"),
+    row("1002","2026-10-20","2026-10-20","SERVICE_REMINDER")
+  ]);
+  await assert.rejects(f.import(false,"synthetic-appointments-conflict.xlsx"),
+    /Conflicting appointment-activity report for period 2026-10-20 is already saved/);
+  assert.deepEqual(JSON.parse(JSON.stringify(f.durable().appointmentActivity)),afterEquivalent,
+    "changed same-period values must not replace the verified report");
+  assert.equal(f.history().length,2,"a rejected conflict must not append success history");
+  assert.deepEqual(f.removed(),[],"the conflicting synthetic source remains available for review");
 });
 
 

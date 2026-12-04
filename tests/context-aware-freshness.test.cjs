@@ -2,6 +2,22 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const F = require('../assets/freshness.js');
 const today = '2026-10-07';
+test('unknown source families cannot supply their own trusted freshness policy', () => {
+  const evidence = F.evaluateSource({
+    key: 'synthetic-unsupported-family', exists: true, today,
+    cadence: 'same-business-day', sourceDate: today
+  });
+  assert.equal(evidence.status, 'unsupported');
+  assert.equal(evidence.safeForCurrent, false);
+  assert.equal(evidence.safeForPurpose, false);
+  assert.match(evidence.reason, /validated source registry/i);
+  const need = F.evaluateReportNeed({
+    key: evidence.key, today,
+    evidence: { ...evidence, loaded: true, safeForCurrent: true, safeForPurpose: true }
+  });
+  assert.equal(need.state, 'NEED NOW');
+  assert.match(need.actions[0], /register the source family/i);
+});
 test('SAPR covering October 1–6 is current on October 7', () => {
   assert.equal(F.evaluateSource({key:'sapr',exists:true,today,periodStart:'2026-10-01',periodEnd:'2026-10-06'}).status,'current');
 });

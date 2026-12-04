@@ -10,8 +10,10 @@ function production(start,end){
   assert.ok(a>=0&&b>a,"Production Next Appointments source review is testable: "+start);
   return app.slice(a,b);
 }
+const byteCheck=production("  function sameByteContent(","  function stopXlsxWorker(");
 const scan=production("  async function autoSurveyFolder(","  async function importReturnedWorkbook(");
 const dispatch=production("  async function processClassifiedCandidate(","  async function reconcileLearnedFiles(");
+const supplementalComparator=production("  function comparableSupplementalSnapshot(","  function pruneSupplementalSnapshots(");
 
 test("unsigned Next Appointments Inbox source waits for explicit store review",async()=>{
   const name="synthetic-next-appointments.csv",signature="01 - DROP REPORTS HERE/"+name+"|4|123",events=[];
@@ -145,7 +147,7 @@ test("reviewed standalone Appointments Created retains its destination-only conf
       importedAt:"2026-11-04T12:00:00Z",metrics:{appointments:3}
     }),
     supplementalSnapshotKey:()=> "created-2026-11-04",
-    sourceFileHandle:async()=>({getFile:async()=>({lastModified:Date.UTC(2026,10,4,12)})}),
+    sourceFileHandle:async()=>({getFile:async()=>({lastModified:Date.UTC(2026,10,4,12),arrayBuffer:async()=>vm.runInNewContext("new Uint8Array([1,2,3]).buffer")})}),
     pruneSupplementalSnapshots:value=>value,structuredClone:clone,
     OPERATIONAL_METRICS_PATH:["data","operational-metrics.json"],now:()=>"2026-11-04T12:00:00Z",
     writeJson:async(_path,value)=>{durable=clone(value);},
@@ -153,7 +155,7 @@ test("reviewed standalone Appointments Created retains its destination-only conf
     addHistory:async(kind,_description,details)=>{observed={kind,details:clone(details),durable:clone(durable)};},
     removeSourceEntry:async()=>{throw Error("Original must remain");}
   });
-  vm.runInContext(importer+"\nthis.importer=importSupplementalSource;",context);
+  vm.runInContext(byteCheck+"\n"+supplementalComparator+"\n"+importer+"\nthis.importer=importSupplementalSource;",context);
   await context.importer({name:"synthetic-created-summary.csv",location:"picked"},"supplemental-csv",new Uint8Array([1,2,3]),false);
   assert.equal(durable.supplementalReports.snapshots["created-2026-11-04"].sourceStoreConfidence,"configured-destination-only");
   assert.equal(observed.durable.supplementalReports.snapshots["created-2026-11-04"].sourceStoreConfidence,"configured-destination-only");

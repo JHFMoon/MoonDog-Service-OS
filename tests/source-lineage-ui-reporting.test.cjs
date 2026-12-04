@@ -125,6 +125,7 @@ test("production source-lineage UI labels preserve every authority state for all
     ["explicit-unsupported",{status:"unsupported",loaded:true,reason:"Unsupported layout"},"Unsupported format · Review required · Report period: Not verified · Last imported: Not verified"],
     ["unverified",{status:"unverified",loaded:true,reason:"Readback not independently confirmed"},"Unverified · Review required · Report period: Not verified · Last imported: Not verified"],
     ["invalid-data",{status:"invalid",loaded:true,reason:"Source totals do not reconcile"},"Invalid source · Review required · Report period: Not verified · Last imported: Not verified"],
+    ["data-mismatch",{status:"data-mismatch",loaded:true,reason:"Source totals do not reconcile"},"Source mismatch · Review required · Report period: Not verified · Last imported: Not verified"],
     ["invalid-scope",{status:"invalid",loaded:true,reason:"The saved verified source coverage is malformed"},"Invalid period · Review required · Report period: Not verified · Last imported: Not verified"],
     ["unverified-reporting-period",{status:"invalid",loaded:true,reason:"The loaded source has no verified reporting period."},"Invalid period · Review required · Report period: Not verified · Last imported: Not verified"],
     ["explicit-conflict",{status:"conflicting",loaded:true,reason:"Multiple source authorities"},"Conflict · Review required · Report period: Not verified · Last imported: Not verified"],

@@ -15,7 +15,7 @@ const end = app.indexOf("  const CSI_ADVISOR_CODES =", start);
 assert.ok(start >= 0 && end > start, "Actual Menu Sales importer section changed; review test");
 const importer = app.slice(start, end);
 
-function fixture(mode = "verified") {
+function fixture(mode = "verified", sourceModifiedAt = 0) {
   const snapshot = {
     releaseWeek: "2026-10-19", periodStart: "2026-10-01", periodEnd: "2026-10-18",
     store: { roCount: 10 }, advisors: { "9001": { roCount: 10 } },
@@ -25,11 +25,20 @@ function fixture(mode = "verified") {
   const old = { menu: { snapshots: { "2026-10-19": priorSnapshot } }, updatedAt: "prior-time" };
   const model = { root: {}, operationalMetrics: structuredClone(old) };
   const events = [];
+  const history = [];
   let persisted = null;
+  let sourceBytes = new Uint8Array([1,2]).buffer;
+  const currentSourceBytes = async () => {
+    if (mode === 'stale-root') model.root = {};
+    return sourceBytes;
+  };
+  const sourceFileHandle = async () => ({getFile:async()=>({lastModified:sourceModifiedAt,arrayBuffer:currentSourceBytes})});
   const ctx = {
     model, structuredClone,
     OPERATIONAL_METRICS_PATH: ["data", "operational-metrics.json"],
-    sourceFileHandle: async () => ({ getFile: async () => ({ arrayBuffer: async () => { if (mode === 'stale-root') model.root = {}; return new ArrayBuffer(2); } }) }),
+    sourceFileHandle,
+    sameByteContent:(left,right)=>Buffer.from(left).equals(Buffer.from(right)),
+    prepareXlsxWorkbook:async()=>{if(mode==="replace-source")sourceBytes=new Uint8Array([1,3]).buffer;},
     parseMenuSalesWorkbook: () => structuredClone(snapshot),
     pruneDatedSnapshots: value => value,
     now: () => "2026-10-21T12:00:00Z",
@@ -50,12 +59,16 @@ function fixture(mode = "verified") {
       }
       return structuredClone(persisted);
     },
-    addHistory: async () => { events.push("history"); },
+    addHistory: async (type, summary, details = {}) => { events.push("history"); history.push({ type, summary, details }); },
     removeSourceEntry: async () => { events.push("delete-source"); },
+    removeSourceEntryWithByteGuard: async (_name, expected) => {
+      if (!Buffer.from(await currentSourceBytes()).equals(Buffer.from(expected))) throw Error("synthetic source changed during cleanup");
+      events.push("delete-source");
+    },
     renderOverviewIntelligence: () => { events.push("render"); }
   };
   vm.runInNewContext(comparator + "\n" + importer, ctx);
-  return { run: () => ctx.importMenuSalesFile("synthetic-menu-sales.xlsx", true), model, old, snapshot, events, saved: () => persisted };
+  return { run: () => ctx.importMenuSalesFile("synthetic-menu-sales.xlsx", true), model, old, snapshot, events, history, saved: () => persisted };
 }
 
 test("Menu parser upgrades do not make an identical previously saved report conflict",async()=>{
@@ -73,6 +86,35 @@ test("actual Menu Sales importer deletes source only after exact durable read-ba
   assert.deepEqual(f.saved().menu.snapshots["2026-10-19"], f.snapshot);
   assert.deepEqual(f.model.operationalMetrics.menu.snapshots["2026-10-19"], f.snapshot);
   assert.deepEqual(f.events, ["write", "readback", "history", "delete-source", "history", "render"]);
+});
+
+test("Menu Sales retains the source file timestamp in the durable snapshot and import history", async () => {
+  const sourceModifiedAt = new Date("2026-10-20T15:30:00.000Z").getTime();
+  const f = fixture("verified", sourceModifiedAt);
+  await f.run();
+
+  const expected = "2026-10-20T15:30:00.000Z";
+  assert.equal(f.saved().menu.snapshots["2026-10-19"].sourceModifiedAt, expected,
+    "the durable release-week snapshot records the selected source file timestamp");
+  assert.equal(f.model.operationalMetrics.menu.snapshots["2026-10-19"].sourceModifiedAt, expected,
+    "the published in-memory snapshot matches the verified durable value");
+  const audit = f.history.find(event => event.type === "menu-sales-import");
+  assert.equal(audit.details.sourceModifiedAt, expected,
+    "the import audit records the same source timestamp as the saved snapshot");
+  const deletion = f.history.find(event => event.type === "source-deleted");
+  assert.equal(deletion.details.sourceModifiedAt, expected,
+    "source cleanup history retains the timestamp after byte-verified deletion");
+});
+
+test("Menu Sales does not invent source modification time when the source timestamp is unknown", async () => {
+  const f = fixture();
+  await f.run(undefined);
+  const saved = f.saved().menu.snapshots["2026-10-19"];
+  const audit = f.history.find(event => event.type === "menu-sales-import");
+
+  assert.equal(Object.hasOwn(saved, "sourceModifiedAt"), false,
+    "unknown source time remains unknown instead of copying the import clock");
+  assert.equal(Object.hasOwn(audit.details, "sourceModifiedAt"), false);
 });
 
 for (const [mode, message] of [
@@ -101,6 +143,14 @@ test("Menu Sales refuses a changed root before writing or deleting the original"
   const f = fixture("stale-root");
   await assert.rejects(f.run(), /changed during Menu Sales preparation/);
   assert.deepEqual(f.model.operationalMetrics, f.old);
+  assert.deepEqual(f.events, []);
+});
+
+test("Menu Sales rejects a same-size source replacement during workbook preparation", async () => {
+  const f = fixture("replace-source");
+  await assert.rejects(f.run(), /Menu Sales source changed during import/i);
+  assert.deepEqual(f.model.operationalMetrics, f.old);
+  assert.equal(f.saved(), null);
   assert.deepEqual(f.events, []);
 });
 

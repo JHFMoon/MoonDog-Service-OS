@@ -2428,7 +2428,19 @@
     const originalBytes = JSON.stringify(original);
     const authorityCurrent = () => model.root === connectedRoot && model.operationalMetrics === original &&
       JSON.stringify(original) === originalBytes;
-    const file = await (await sourceFileHandle(name)).getFile(), source = await file.text();
+    const sourceHandle = await sourceFileHandle(name);
+    if (!authorityCurrent()) throw new Error("Workspace source data changed during Next Appointments preparation. Reconnect and retry.");
+    const file = await sourceHandle.getFile();
+    if (!authorityCurrent()) throw new Error("Workspace source data changed during Next Appointments preparation. Reconnect and retry.");
+    const importedBytes = await file.arrayBuffer();
+    if (!authorityCurrent()) throw new Error("Workspace source data changed during Next Appointments preparation. Reconnect and retry.");
+    const source = new TextDecoder().decode(importedBytes);
+    const currentFile = await sourceHandle.getFile();
+    if (!authorityCurrent()) throw new Error("Workspace source data changed during Next Appointments preparation. Reconnect and retry.");
+    const currentBytes = await currentFile.arrayBuffer();
+    if (!authorityCurrent()) throw new Error("Workspace source data changed during Next Appointments preparation. Reconnect and retry.");
+    if (!sameByteContent(currentBytes, importedBytes))
+      throw new Error("Next Appointments source changed during import; no snapshot was saved and the source was retained.");
     if (!authorityCurrent()) throw new Error("Workspace source data changed during Next Appointments preparation. Reconnect and retry.");
     const snapshot = parseNextAppointmentsCsv(source, name), key = snapshot.periodEnd || `observation-${snapshot.observationDate}`;
     const existingSnapshot = original.nextAppointments.snapshots[key], replacing = Boolean(existingSnapshot);
@@ -2475,7 +2487,9 @@
       await addHistory("next-appointments-duplicate", `Verified duplicate Next Appointments source for ${snapshot.periodEnd || "unverified period"}; saved snapshot was unchanged`, { fileName: name, periodStart: snapshot.periodStart, periodEnd: snapshot.periodEnd, sourceStoreConfidence:existingSnapshot?.sourceStoreConfidence||"unknown" });
       if (deleteAfterSuccess) {
         if (model.root !== connectedRoot) throw new Error("Workspace changed before Next Appointments cleanup. The source was retained.");
-        await removeSourceEntry(name);
+        if (typeof removeSourceEntryWithByteGuard !== "function")
+          throw new Error("Source cleanup is unavailable without byte verification; the original file was retained.");
+        await removeSourceEntryWithByteGuard(name, importedBytes);
         await addHistory("source-deleted", `Deleted verified duplicate Next Appointments source file ${name}`, { fileName: name, compactSnapshotRetained: true });
       }
       renderOverviewIntelligence();
@@ -2503,7 +2517,9 @@
     if (supplemental) await addHistory("supplemental-report-import", `${existingSupplemental ? "Replaced" : "Retained"} Appointments Created service summary from the same report`, { fileName: name, family: supplemental.family, supplementalOnly: true, sourceStoreConfidence:supplemental.sourceStoreConfidence||"unknown" });
     if (deleteAfterSuccess) {
       if (model.root !== connectedRoot) throw new Error("Workspace changed before Next Appointments cleanup. The source was retained.");
-      await removeSourceEntry(name);
+      if (typeof removeSourceEntryWithByteGuard !== "function")
+        throw new Error("Source cleanup is unavailable without byte verification; the original file was retained.");
+      await removeSourceEntryWithByteGuard(name, importedBytes);
       await addHistory("source-deleted", `Deleted imported Next Appointments source file ${name}`, { fileName: name, compactSnapshotRetained: true });
     }
     renderOverviewIntelligence();
@@ -2795,10 +2811,28 @@
     const originalBytes = JSON.stringify(original);
     const authorityCurrent = () => model.root === connectedRoot && model.operationalMetrics === original &&
       JSON.stringify(original) === originalBytes;
-    const bytes = providedBytes || await (await (await sourceFileHandle(name)).getFile()).arrayBuffer();
-    if (typeof prepareXlsxWorkbook === "function") await prepareXlsxWorkbook(bytes, { type: "array", raw: true, cellDates: true });
+    const sourceHandle = await sourceFileHandle(name);
+    if (!authorityCurrent()) throw new Error("Workspace source data changed during Menu Sales preparation. Reconnect and retry.");
+    const sourceFile = await sourceHandle.getFile();
+    if (!authorityCurrent()) throw new Error("Workspace source data changed during Menu Sales preparation. Reconnect and retry.");
+    const bytes = providedBytes || await sourceFile.arrayBuffer();
+    if (!authorityCurrent()) throw new Error("Workspace source data changed during Menu Sales preparation. Reconnect and retry.");
+    if (typeof prepareXlsxWorkbook === "function") {
+      await prepareXlsxWorkbook(bytes, { type: "array", raw: true, cellDates: true });
+      if (!authorityCurrent()) throw new Error("Workspace source data changed during Menu Sales preparation. Reconnect and retry.");
+    }
+    const currentFile = await sourceHandle.getFile();
+    if (!authorityCurrent()) throw new Error("Workspace source data changed during Menu Sales preparation. Reconnect and retry.");
+    const currentBytes = await currentFile.arrayBuffer();
+    if (!authorityCurrent()) throw new Error("Workspace source data changed during Menu Sales preparation. Reconnect and retry.");
+    if (!sameByteContent(currentBytes, bytes))
+      throw new Error("Menu Sales source changed during import; no snapshot was saved and the source was retained.");
     if (!authorityCurrent()) throw new Error("Workspace source data changed during Menu Sales preparation. Reconnect and retry.");
     const snapshot = parseMenuSalesWorkbook(bytes, name,layoutOverride);
+    const modifiedMillis=Number(currentFile.lastModified),modifiedDate=new Date(modifiedMillis);
+    if(Number.isFinite(modifiedMillis)&&modifiedMillis>0&&Number.isFinite(modifiedDate.getTime()))
+      snapshot.sourceModifiedAt=modifiedDate.toISOString();
+    const sourceLineage=snapshot.sourceModifiedAt?{sourceModifiedAt:snapshot.sourceModifiedAt}:{};
     const priorSnapshot = original.menu.snapshots?.[snapshot.releaseWeek];
     if (priorSnapshot && comparableManagerSnapshot(priorSnapshot, "menu") !== comparableManagerSnapshot(snapshot, "menu"))
       throw new Error(`Conflicting Menu Sales report for release week ${snapshot.releaseWeek} is already saved. The existing snapshot was retained; review the source conflict before importing.`);
@@ -2813,8 +2847,8 @@
     if (!authorityCurrent())
       throw new Error("Workspace source data changed during Menu Sales verification. Reconnect and review before retry.");
     model.operationalMetrics = candidate;
-    await addHistory("menu-sales-import", `Saved Menu Sales report for release week ${snapshot.releaseWeek}`, { fileName: name, periodStart: snapshot.periodStart, periodEnd: snapshot.periodEnd, advisors: Object.keys(snapshot.advisors).length });
-    if (deleteAfterSuccess) { await removeSourceEntry(name); await addHistory("source-deleted", `Deleted imported Menu Sales source file ${name}`, { fileName: name, compactSnapshotRetained: true }); }
+    await addHistory("menu-sales-import", `Saved Menu Sales report for release week ${snapshot.releaseWeek}`, { fileName: name, periodStart: snapshot.periodStart, periodEnd: snapshot.periodEnd, advisors: Object.keys(snapshot.advisors).length, ...sourceLineage });
+    if (deleteAfterSuccess) { if (typeof removeSourceEntryWithByteGuard !== "function") throw new Error("Source cleanup is unavailable without byte verification; the original file was retained."); await removeSourceEntryWithByteGuard(name, bytes); await addHistory("source-deleted", `Deleted imported Menu Sales source file ${name}`, { fileName: name, compactSnapshotRetained: true, ...sourceLineage }); }
     renderOverviewIntelligence();
   }
   const CSI_ADVISOR_CODES = {};
@@ -3153,10 +3187,10 @@
     const copy=structuredClone(value);
     for(const key of ["coverageDate","importedAt","sourceModifiedAt","sourceFile","generatedAt","updatedAt"])delete copy[key];
     // Parser revisions describe implementation history, not report measurements.
-    // A parser upgrade must not make an identical Menu report conflict with its
-    // previously saved snapshot; all measured values and other validation evidence
-    // remain part of the comparison.
-    if(family==="menu"&&copy.validation&&typeof copy.validation==="object")delete copy.validation.parser;
+    // A parser upgrade must not make an identical Menu or Appointment Activity
+    // report conflict with its previously saved snapshot; measured values and
+    // other validation evidence remain part of the comparison.
+    if(["menu","appointmentActivity"].includes(family)&&copy.validation&&typeof copy.validation==="object")delete copy.validation.parser;
     // Efficiency technician numbers and unresolved labels are learned from the
     // mutable directory, not from the source report's measured values.
     if(family==="efficiency"){
@@ -3200,6 +3234,10 @@
     const family = families[kind], key = snapshot.period || snapshot.periodEnd || snapshot.date;
     const sourceFile = await (await sourceFileHandle(name)).getFile();
     if (!authorityCurrent()) throw new Error("Workspace source data changed during report preparation. Reconnect and retry.");
+    const sourceBytesAfterParsing=await sourceFile.arrayBuffer();
+    if (!authorityCurrent()) throw new Error("Workspace source data changed during report preparation. Reconnect and retry.");
+    if (!sameByteContent(new Uint8Array(sourceBytesAfterParsing),bytes))
+      throw new Error("Report source changed during parsing; no snapshot was saved and the source was retained.");
     snapshot.sourceModifiedAt = new Date(sourceFile.lastModified).toISOString();
     const rows = workbookGrid(bytes).rows;
     snapshot.coverageDate = family === "appointmentActivity" ? snapshot.periodEnd
@@ -3986,6 +4024,22 @@
   }
   async function pdfReportText(bytes,pageLimit=4) { return withLocalPdf(bytes,async pdf=>{const pages=[];for(let pageNumber=1;pageNumber<=Math.min(pdf.numPages,pageLimit);pageNumber++)pages.push(pdfTextLines(await(await pdf.getPage(pageNumber)).getTextContent()).join("\n"));return pages.join("\n__PAGE_BREAK__\n");}); }
   function supplementalSnapshotKey(snapshot) { const date=snapshot.coverageDate||snapshot.periodEnd||snapshot.asOfDate||snapshot.periodStart||"observation",variant=slug(snapshot.variant||"default").slice(0,90)||"default";return [snapshot.family,date,variant].join("|"); }
+  function comparableSupplementalSnapshot(snapshot) {
+    const comparable = structuredClone(snapshot);
+    const volatile = new Set(["sourceFile", "importedAt", "sourceModifiedAt"]);
+    for (const key of volatile) delete comparable[key];
+    // Parser revisions are implementation metadata; measured values and all
+    // other validation evidence still participate in the comparison.
+    if (comparable.validation && typeof comparable.validation === "object") delete comparable.validation.parser;
+    const normalize = value => {
+      if (Array.isArray(value)) return value.map((item) => normalize(item));
+      if (value && typeof value === "object")
+        return Object.fromEntries(Object.keys(value).sort().map((key) => [key, normalize(value[key])]));
+      return value;
+    };
+    return JSON.stringify(normalize(comparable));
+  }
+
   function pruneSupplementalSnapshots(snapshots,limit=500) { const rows=Object.entries(snapshots||{}).sort((a,b)=>text(a[1]?.importedAt).localeCompare(text(b[1]?.importedAt)));return Object.fromEntries(rows.slice(-limit)); }
 
   async function retireKnownNonServiceSource(candidate,bytes,deleteAfterSuccess=false) {
@@ -3993,16 +4047,107 @@
     await addHistory("non-service-source-retired","Recognized "+documentType+"; no Service Operations Dashboard data retained",{fileName:candidate.name,documentType,reason:"Administrative/claims/collision record is outside Service Operations Dashboard operational data"});if(deleteAfterSuccess)await removeSourceEntry(candidate.name);return{retired:true,documentType,deleted:deleteAfterSuccess};
   }
 
-  async function importSupplementalSource(candidate,kind,bytes,deleteAfterSuccess=false,layoutOverride=null) {
-    if(kind==="supplemental-workbook")if (typeof prepareXlsxWorkbook === "function") await prepareXlsxWorkbook(bytes, { type: "array", raw: true, cellDates: true });
-    let snapshot;if(kind==="supplemental-pdf"){const signature=await pdfSignatureText(bytes),family=supplementalPdfFamily(signature,candidate.name),pages=family==="controllable-ranking"?80:family==="service-consulting-audit"?20:4;snapshot=parseSupplementalPdfReport(await pdfReportText(bytes,pages),candidate.name,{storeCode:model.settings.store?.code||""});}
+  async function importSupplementalSource(candidate,kind,bytes,deleteAfterSuccess=false,layoutOverride=null,allowInteractiveReplacement=false) {
+    const connectedRoot=model.root,originalMetrics=model.operationalMetrics;
+    let expectedMetricsBytes=JSON.stringify(originalMetrics);
+    const assertWorkspaceAuthority=()=>{
+      if(model.root!==connectedRoot||model.operationalMetrics!==originalMetrics||
+          JSON.stringify(originalMetrics)!==expectedMetricsBytes)
+        throw new Error("Workspace changed during supplemental report import. Reconnect and review before retry; the source was retained.");
+    };
+    assertWorkspaceAuthority();
+    if(kind==="supplemental-workbook"&&typeof prepareXlsxWorkbook==="function"){
+      await prepareXlsxWorkbook(bytes,{type:"array",raw:true,cellDates:true});
+      assertWorkspaceAuthority();
+    }
+    let snapshot;
+    if(kind==="supplemental-pdf"){
+      const signature=await pdfSignatureText(bytes);assertWorkspaceAuthority();
+      const family=supplementalPdfFamily(signature,candidate.name),pages=family==="controllable-ranking"?80:family==="service-consulting-audit"?20:4;
+      const reportText=await pdfReportText(bytes,pages);assertWorkspaceAuthority();
+      snapshot=parseSupplementalPdfReport(reportText,candidate.name,{storeCode:model.settings.store?.code||""});
+    }
     else if(kind==="supplemental-csv"){snapshot=parseAppointmentsCreatedSummaryCsv(new TextDecoder().decode(new Uint8Array(bytes)),candidate.name);snapshot.sourceStoreConfidence="configured-destination-only";}
     else if(kind==="supplemental-workbook")snapshot=parseSupplementalWorkbook(bytes,candidate.name,layoutOverride);
-    else if(kind==="supplemental-docx")snapshot=parseSupplementalDocxReport(await docxText(bytes),candidate.name);
-    if(!snapshot)throw new Error("The supplemental report structure could not be verified.");sourceLocations.set(candidate.name,candidate.location);const sourceFile=await(await sourceFileHandle(candidate.name)).getFile();snapshot.sourceModifiedAt=new Date(sourceFile.lastModified).toISOString();model.operationalMetrics.supplementalReports||={snapshots:{}};const key=supplementalSnapshotKey(snapshot),replacing=Boolean(model.operationalMetrics.supplementalReports.snapshots[key]),prior=structuredClone(model.operationalMetrics.supplementalReports);model.operationalMetrics.supplementalReports.snapshots[key]=snapshot;model.operationalMetrics.supplementalReports.snapshots=pruneSupplementalSnapshots(model.operationalMetrics.supplementalReports.snapshots);model.operationalMetrics.updatedAt=now();
-    try{await writeJson(OPERATIONAL_METRICS_PATH,model.operationalMetrics);const check=await readJson(OPERATIONAL_METRICS_PATH,null);if(JSON.stringify(check?.supplementalReports?.snapshots?.[key])!==JSON.stringify(snapshot))throw new Error("The supplemental report snapshot could not be verified after saving.");}catch(error){model.operationalMetrics.supplementalReports=prior;throw error;}
+    else if(kind==="supplemental-docx"){
+      const reportText=await docxText(bytes);assertWorkspaceAuthority();
+      snapshot=parseSupplementalDocxReport(reportText,candidate.name);
+    }
+    assertWorkspaceAuthority();
+    if (!snapshot) throw new Error("The supplemental report structure could not be verified.");
+    const sourceHandle=await sourceFileHandle(candidate.name);assertWorkspaceAuthority();
+    const sourceFile=await sourceHandle.getFile();assertWorkspaceAuthority();
+    const sourceBytesAfterParsing=await sourceFile.arrayBuffer();assertWorkspaceAuthority();
+    if(!sameByteContent(new Uint8Array(sourceBytesAfterParsing),bytes)){
+      assertWorkspaceAuthority();
+      throw new Error("The supplemental source changed after parsing; no snapshot was saved and the source was retained.");
+    }
+    assertWorkspaceAuthority();
+    snapshot.sourceModifiedAt = new Date(sourceFile.lastModified).toISOString();
+    const key = supplementalSnapshotKey(snapshot);
+    const existing = originalMetrics.supplementalReports?.snapshots?.[key] || null;
+    const comparableExisting = existing && comparableSupplementalSnapshot(existing);
+    const comparableIncoming = comparableSupplementalSnapshot(snapshot);
+    if (existing && comparableExisting === comparableIncoming) {
+      const check = await readJson(OPERATIONAL_METRICS_PATH, null);
+      assertWorkspaceAuthority();
+      const durableSnapshot = check?.supplementalReports?.snapshots?.[key];
+      if (!durableSnapshot || comparableSupplementalSnapshot(durableSnapshot) !== comparableExisting)
+        throw new Error("The existing supplemental report could not be verified from durable storage; the source was retained.");
+      sourceLocations.set(candidate.name, candidate.location);
+      await addHistory("supplemental-report-duplicate",
+        `Verified duplicate ${snapshot.family} supplemental report; saved snapshot was unchanged`,
+        { fileName: candidate.name, family: snapshot.family, periodStart: snapshot.periodStart,
+          periodEnd: snapshot.periodEnd, asOfDate: snapshot.asOfDate || "", supplementalOnly: true,
+          sourceStoreConfidence: existing.sourceStoreConfidence || "unknown" });
+      assertWorkspaceAuthority();
+      if (deleteAfterSuccess) {
+        await removeSourceEntry(candidate.name);
+        assertWorkspaceAuthority();
+        await addHistory("source-deleted", `Deleted verified duplicate supplemental report ${candidate.name}`,
+          { fileName: candidate.name, compactSnapshotRetained: true });
+        assertWorkspaceAuthority();
+      }
+      return;
+    }
+    const replacing = Boolean(existing);
+    if (existing) {
+      const period = snapshot.coverageDate || snapshot.periodEnd || snapshot.asOfDate || snapshot.periodStart || "unverified period";
+      const reason = `A conflicting supplemental report for ${period} already exists.`;
+      if (candidate.location !== "picked" || !allowInteractiveReplacement)
+        throw new Error(`${reason} The saved snapshot was retained; select the source manually and confirm an intentional replacement.`);
+      if (!window.confirm(`${reason}\n\nReplace the saved snapshot after verifying the supplemental source and report period? Cancel keeps the saved data and original report unchanged.`))
+        throw new Error("Replacement canceled. The saved snapshot and original report were retained; the original source remains unchanged.");
+    }
+    sourceLocations.set(candidate.name, candidate.location);
+    assertWorkspaceAuthority();
+    const priorSupplemental=originalMetrics.supplementalReports===undefined
+      ?undefined:structuredClone(originalMetrics.supplementalReports);
+    const priorUpdatedAt=originalMetrics.updatedAt;
+    originalMetrics.supplementalReports ||= { snapshots: {} };
+    originalMetrics.supplementalReports.snapshots[key] = snapshot;
+    originalMetrics.supplementalReports.snapshots = pruneSupplementalSnapshots(originalMetrics.supplementalReports.snapshots);
+    originalMetrics.updatedAt = now();
+    expectedMetricsBytes=JSON.stringify(originalMetrics);
+    try{
+      await writeJson(OPERATIONAL_METRICS_PATH,originalMetrics);assertWorkspaceAuthority();
+      const check=await readJson(OPERATIONAL_METRICS_PATH,null);assertWorkspaceAuthority();
+      if(JSON.stringify(check?.supplementalReports?.snapshots?.[key])!==JSON.stringify(snapshot))throw new Error("The supplemental report snapshot could not be verified after saving.");
+    }catch(error){
+      if(JSON.stringify(originalMetrics)===expectedMetricsBytes){
+        if(priorSupplemental===undefined)delete originalMetrics.supplementalReports;
+        else originalMetrics.supplementalReports=priorSupplemental;
+        if(priorUpdatedAt===undefined)delete originalMetrics.updatedAt;
+        else originalMetrics.updatedAt=priorUpdatedAt;
+        expectedMetricsBytes=JSON.stringify(originalMetrics);
+      }
+      throw error;
+    }
+    assertWorkspaceAuthority();
     if(snapshot.family==="ato-task-performance"){invalidateNavigationRenders();if(ui["view-performance"]?.classList.contains("active"))renderAtoTaskPerformance();}
-    await addHistory("supplemental-report-import",(replacing?"Replaced ":"Added ")+snapshot.family+" supplemental report",{fileName:candidate.name,family:snapshot.family,periodStart:snapshot.periodStart,periodEnd:snapshot.periodEnd,asOfDate:snapshot.asOfDate||"",supplementalOnly:true,sourceStoreConfidence:snapshot.sourceStoreConfidence||"unknown"});if(deleteAfterSuccess)await removeSourceEntry(candidate.name);
+    await addHistory("supplemental-report-import",(replacing?"Replaced ":"Added ")+snapshot.family+" supplemental report",{fileName:candidate.name,family:snapshot.family,periodStart:snapshot.periodStart,periodEnd:snapshot.periodEnd,asOfDate:snapshot.asOfDate||"",supplementalOnly:true,sourceStoreConfidence:snapshot.sourceStoreConfidence||"unknown"});
+    assertWorkspaceAuthority();
+    if(deleteAfterSuccess){await removeSourceEntry(candidate.name);assertWorkspaceAuthority();}
   }
 
   async function processClassifiedCandidate(candidate, kind, bytes, deleteAfterSuccess = true, layoutOverride = null) {
@@ -4060,7 +4205,7 @@
       else if (["sor", "appointment-activity", "efficiency", "media-asr", "media-asr-tech", "open-ro-summary"].includes(kind)) await importManagerSource(candidate.name, kind, bytes, deleteAfterSuccess, layoutOverride);
       else if (kind === "open-ro-docx") return await importCdkRepairOrdersDocx(candidate,bytes,deleteAfterSuccess);
       else if (kind === "known-non-service") return await retireKnownNonServiceSource(candidate,bytes,deleteAfterSuccess);
-      else if (["supplemental-pdf","supplemental-csv","supplemental-workbook","supplemental-docx"].includes(kind)) await importSupplementalSource(candidate,kind,bytes,deleteAfterSuccess,layoutOverride);
+      else if (["supplemental-pdf","supplemental-csv","supplemental-workbook","supplemental-docx"].includes(kind)) await importSupplementalSource(candidate,kind,bytes,deleteAfterSuccess,layoutOverride,candidate.location==="picked");
       else if (kind === "appointments") appointmentOutcome=await importAppointmentFile(candidate.name, deleteAfterSuccess, bytes);
       else if (kind === "disposable-greeter") {
         // Reconnect after removal must not append the old store's history to the new store.
@@ -5308,35 +5453,68 @@
   async function importPerformanceFile(selectedName = null, deleteAfterSuccess = false, providedBytes = null, keepOriginalOnSuccess = false) {
     const name = selectedName || ui.performanceSourceSelect.value;
     if (!name) throw new Error("Choose a Service Advisor Performance XLSX.");
+    const sourceRoot=model.root;
+    const assertSourceRoot=()=>{if(model.root!==sourceRoot)throw new Error("Workspace changed during SAPR import; no snapshot was saved and the source was retained.");};
     status(`Reading advisor performance from ${name}…`, "working");
     // Caller-supplied bytes are already read under its own source operation;
     // do not refetch them before parser validation (including invalid periods).
-    const sourceFile = providedBytes ? null : await (await sourceFileHandle(name)).getFile();
+    let sourceFile = providedBytes ? null : await (await sourceFileHandle(name)).getFile();
+    assertSourceRoot();
     const bytes = providedBytes || await sourceFile.arrayBuffer();
+    assertSourceRoot();
     if (typeof prepareXlsxWorkbook === "function") await prepareXlsxWorkbook(bytes, { type: "array", raw: true });
+    assertSourceRoot();
     const snapshot = parsePerformanceWorkbook(bytes, name);
+    if (!dailyPickedSources.has(name)) {
+      sourceFile = await (await sourceFileHandle(name)).getFile();
+      assertSourceRoot();
+      const currentSourceBytes = await sourceFile.arrayBuffer();
+      assertSourceRoot();
+      if (!sameByteContent(new Uint8Array(currentSourceBytes), bytes))
+        throw new Error("Performance source changed during parsing; no snapshot was saved and the source was retained.");
+    }
     // The current SAPR parser has no source-store marker: verified structure,
     // period and advisor overlap cannot establish dealership origin.
     if (!window.confirm(`Review SAPR import: ${name}\n\nConfirm the original workbook is for ${model.settings?.store?.name||"this dealership"} (${model.settings?.store?.code||"configured store"}), and verify its complete date range and advisor detail before saving. This unsigned report cannot prove source dealership automatically. Continue?`))
       throw new Error("Needs Review: SAPR dealership and report period were not manually confirmed; source retained.");
     snapshot.sourceStoreConfidence="configured-destination-only";
-    const priorPerformance = structuredClone(model.performance);
-    const replacing = Boolean(model.performance.snapshots[snapshot.date]);
-    model.performance.snapshots[snapshot.date] = snapshot;
-    model.performance.snapshots = prunePerformanceSnapshots(model.performance.snapshots);
-    model.performance.updatedAt = now();
-    try {
-      await writeJson(PERFORMANCE_PATH, model.performance);
+    const priorSnapshot=model.performance.snapshots[snapshot.date]||null;
+    const comparablePerformanceSnapshot=value=>{
+      const comparable=structuredClone(value||{});
+      ["sourceFile","importedAt","sourceStoreConfidence","validation"].forEach(key=>delete comparable[key]);
+      if(comparable.store&&typeof comparable.store==="object")delete comparable.store.sourceSheet;
+      Object.values(comparable.advisors||{}).forEach(advisor=>{if(advisor&&typeof advisor==="object")delete advisor.sourceSheet;});
+      const stable=value=>Array.isArray(value)?value.map(stable):value&&typeof value==="object"
+        ?Object.fromEntries(Object.keys(value).sort().map(key=>[key,stable(value[key])])):value;
+      return JSON.stringify(stable(comparable));
+    };
+    const duplicate=Boolean(priorSnapshot&&comparablePerformanceSnapshot(priorSnapshot)===comparablePerformanceSnapshot(snapshot));
+    const replacing=Boolean(priorSnapshot&&!duplicate);
+    if(replacing&&!window.confirm(`A different SAPR snapshot is already saved for ${snapshot.date}. Replace that day’s store and advisor metrics after reviewing the report? Cancel keeps the saved snapshot and original workbook unchanged.`))
+      throw new Error(`Needs Review: a different SAPR snapshot is already saved for ${snapshot.date}; the source was retained.`);
+    if(duplicate){
       const saved = await readJson(PERFORMANCE_PATH, null);
-      // Verify the whole persisted performance object, not just the new day:
-      // a stale or truncated file cannot become the authority for KPIs.
       if (JSON.stringify(saved) !== JSON.stringify(model.performance))
         throw new Error("The advisor performance snapshots could not be verified after saving.");
-    } catch (error) {
-      // Leave the original source intact and restore the last trusted runtime
-      // values. Uncertain disk bytes are reserved for controlled recovery.
-      model.performance = priorPerformance;
-      throw error;
+    }else{
+      const priorPerformance = structuredClone(model.performance);
+      if(replacing)await writeJson(["backups",`${stamp()}-performance-before-replacement.json`],priorPerformance);
+      model.performance.snapshots[snapshot.date] = snapshot;
+      model.performance.snapshots = prunePerformanceSnapshots(model.performance.snapshots);
+      model.performance.updatedAt = now();
+      try {
+        await writeJson(PERFORMANCE_PATH, model.performance);
+        const saved = await readJson(PERFORMANCE_PATH, null);
+        // Verify the whole persisted performance object, not just the new day:
+        // a stale or truncated file cannot become the authority for KPIs.
+        if (JSON.stringify(saved) !== JSON.stringify(model.performance))
+          throw new Error("The advisor performance snapshots could not be verified after saving.");
+      } catch (error) {
+        // Leave the original source intact and restore the last trusted runtime
+        // values. Uncertain disk bytes are reserved for controlled recovery.
+        model.performance = priorPerformance;
+        throw error;
+      }
     }
     // Clear only this exact Inbox review marker after the full performance
     // payload is durably verified; a retained original must not auto-replay.
@@ -5351,7 +5529,9 @@
       await writeJson(AUTO_IMPORT_PATH,next);
       model.autoImport=next;
     }
-    await addHistory("performance-import", `${replacing ? "Replaced" : "Added"} performance snapshot for ${snapshot.date}`, { date: snapshot.date, periodStart: snapshot.periodStart, periodEnd: snapshot.periodEnd, fileName: name, advisors: Object.keys(snapshot.advisors).length, rawCopyRetained: false });
+    const historyDetails={date:snapshot.date,periodStart:snapshot.periodStart,periodEnd:snapshot.periodEnd,fileName:name,advisors:Object.keys(snapshot.advisors).length,rawCopyRetained:false};
+    if(duplicate)historyDetails.duplicate=true;
+    await addHistory("performance-import",duplicate?`Confirmed equivalent performance snapshot for ${snapshot.date}`:`${replacing ? "Replaced" : "Added"} performance snapshot for ${snapshot.date}`,historyDetails);
     renderPerformance();
     let deleted = false;
     if (deleteAfterSuccess || (!keepOriginalOnSuccess && !dailyPickedSources.has(name) && window.confirm(`Performance import complete and verified.\n\nDelete the original source file "${name}" from the Report Inbox?\n\nThe compact daily metrics are saved; no extra workbook copy was created.`))) {
@@ -5366,7 +5546,7 @@
         throw new Error(`Performance was saved, but ${name} could not be deleted: ${error.message || error}`);
       }
     }
-    status(`Performance through ${snapshot.periodEnd} was saved.${replacing ? " The same-day snapshot was replaced." : " A new daily trend point was added."}${deleted ? " The original workbook was deleted." : " The original workbook was retained."}`, "success");
+    status(`Performance through ${snapshot.periodEnd} ${duplicate?"matches the already verified snapshot.":`was saved.${replacing ? " The same-day snapshot was replaced." : " A new daily trend point was added."}`}${deleted ? " The original workbook was deleted." : " The original workbook was retained."}`, "success");
   }
   function performanceFormat(value, type, signed = false) { if (value === null || value === undefined || !Number.isFinite(value)) return "—"; const sign = signed && value > 0 ? "+" : ""; if (type === "money") return `${sign}${value < 0 ? "−" : ""}$${Math.abs(value).toLocaleString(undefined, { maximumFractionDigits: 0 })}`; if (type === "percent") return `${sign}${value.toFixed(1)}%`; if (type === "number") return `${sign}${value.toFixed(2)}`; return `${sign}${Math.round(value).toLocaleString()}`; }
   function performanceEntity(snapshot, key) { return key === "store" ? snapshot.store : snapshot.advisors[key]; }
@@ -5546,6 +5726,7 @@
     if(status==="stale"&&evidence.loaded)return "Loaded but stale · Needs updating";
     if(status==="temporarily-unavailable")return "Temporarily unavailable";
     if(status==="not-used")return "Not used";
+    if(status==="data-mismatch")return "Source mismatch · Review required";
     if(status==="invalid"||status==="conflicting"||status==="unsupported"){
       if(status==="conflicting"||/conflict/i.test(reason))return "Conflict · Review required";
       if(status==="unsupported"||/unsupported|layout|schema|parser|format/i.test(reason))return "Unsupported format · Review required";

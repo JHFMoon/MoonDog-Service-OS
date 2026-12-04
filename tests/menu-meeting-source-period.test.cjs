@@ -6,6 +6,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
 const freshness = require("../assets/freshness.js");
+const sameByteContent=(left,right)=>Buffer.from(left).equals(Buffer.from(right));
 
 const app = fs.readFileSync(path.join(__dirname, "..", "assets", "app.js"), "utf8");
 function extract(start, end, label) {
@@ -40,6 +41,8 @@ function fixture(releaseWeek) {
     localDateKey: () => "2026-10-20",
     businessTimeZone: () => "America/Los_Angeles",
     OPERATIONAL_METRICS_PATH: ["data", "operational-metrics.json"],
+    sourceFileHandle:async()=>({getFile:async()=>({arrayBuffer:async()=>new Uint8Array(8).buffer})}),
+    sameByteContent,
     parseMenuSalesWorkbook: () => structuredClone(snapshot),
     pruneDatedSnapshots: value => value,
     now: () => "2026-10-21T12:00:00.000Z",
