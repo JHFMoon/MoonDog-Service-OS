@@ -45,6 +45,7 @@ jobs:
         id: scope
         shell: bash
         env:
+          PR_BASE_REF: ${{ github.event.pull_request.base.ref }}
           PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
           PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
@@ -52,8 +53,11 @@ jobs:
           base=""; head="$GITHUB_SHA"
           if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
             base="$PR_BASE_SHA"; head="$PR_HEAD_SHA"
-            test "$(git rev-parse "${GITHUB_SHA}^1")" = "$base"
-            test "$(git rev-parse "${GITHUB_SHA}^2")" = "$head"
+            python3 scripts/verify_pr_merge_ref.py \
+              --base-ref "$PR_BASE_REF" \
+              --event-base-sha "$base" \
+              --merge-sha "$GITHUB_SHA" \
+              --pr-head-sha "$head"
           elif [[ "$GITHUB_EVENT_NAME" == push ]]; then
             base="$(git rev-parse "${GITHUB_SHA}^1")"
           fi
