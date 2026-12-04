@@ -37,12 +37,14 @@ test("synthetic SAPR browser proof confirms the enrolled store before waiting fo
   const handler = runner.indexOf("const saprReview=async dialog=>");
   const listener = runner.indexOf("page.on('dialog',saprReview);", handler);
   const upload = runner.indexOf("setInputFiles({name:'synthetic-sapr.xlsx'", listener);
-  const accepted = runner.indexOf("assert.equal(saprReviewCount,1", upload);
+  const awaitedReview = runner.indexOf("const reviewMatched=await Promise.race([saprReviewObserved", upload);
+  const matched = runner.indexOf("assert.equal(reviewMatched,true", awaitedReview);
+  const accepted = runner.indexOf("assert.equal(saprReviewCount,1", matched);
   const failClosed = runner.indexOf("assert.equal(saprReviewUnexpected,false", accepted);
   const readback = runner.indexOf("await page.waitForFunction(reportEndDate=>", failClosed);
   const cleanup = runner.indexOf("page.off('dialog',saprReview);", readback);
-  assert.ok(handler >= 0 && listener > handler && upload > listener && accepted > upload && failClosed > accepted && readback > failClosed && cleanup > readback,
-    "the exact synthetic SAPR import must be confirmed and reject unexpected prompts before readback");
+  assert.ok(handler >= 0 && listener > handler && upload > listener && awaitedReview > upload && matched > awaitedReview && accepted > matched && failClosed > accepted && readback > failClosed && cleanup > readback,
+    "the runner must await the exact synthetic SAPR confirmation and reject unexpected prompts before readback");
   const flow = runner.slice(handler, cleanup);
   assert.match(flow, /dialog\.type\(\)==='confirm'/);
   assert.match(flow, /Review SAPR import: synthetic-sapr\.xlsx/);
@@ -50,5 +52,8 @@ test("synthetic SAPR browser proof confirms the enrolled store before waiting fo
   assert.match(flow, /message\.includes\('\('\+STORE_CODE\+'\)'\)/);
   assert.match(flow, /await dialog\.accept\(\)/);
   assert.match(flow, /saprReviewUnexpected=true;await dialog\.dismiss\(\)/);
+  assert.match(flow, /resolveSaprReview\(true\)/);
+  assert.match(flow, /resolveSaprReview\(false\)/);
+  assert.match(flow, /setTimeout\(\(\)=>resolve\(false\),10000\)/);
   assert.match(flow, /assert\.equal\(saprReviewUnexpected,false/);
 });

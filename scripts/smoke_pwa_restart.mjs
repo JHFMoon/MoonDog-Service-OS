@@ -310,17 +310,22 @@ try{
   saprWorkbookBytes=Buffer.from(sourceBytes);
   await page.getByRole('button',{name:'Tools',exact:true}).click();
   await page.getByRole('button',{name:'Import or refresh data',exact:true}).click();
-  let saprReviewCount=0,saprReviewUnexpected=false;
+  let saprReviewCount=0,saprReviewUnexpected=false,resolveSaprReview;
+  const saprReviewObserved=new Promise(resolve=>{resolveSaprReview=resolve;});
   const saprReview=async dialog=>{
    const message=dialog.message();
-   if(dialog.type()==='confirm'&&message.startsWith('Review SAPR import: synthetic-sapr.xlsx\n')&&
+   if(saprReviewCount===0&&dialog.type()==='confirm'&&message.startsWith('Review SAPR import: synthetic-sapr.xlsx\n')&&
       message.includes(STORE_NAME)&&message.includes('('+STORE_CODE+')')){
-    saprReviewCount++;await dialog.accept();
-   }else{saprReviewUnexpected=true;await dialog.dismiss();}
+    saprReviewCount++;await dialog.accept();resolveSaprReview(true);
+   }else{saprReviewUnexpected=true;await dialog.dismiss();resolveSaprReview(false);}
   };
   page.on('dialog',saprReview);
   try{
    await page.locator('#dailyTools input[type=file]').setInputFiles({name:'synthetic-sapr.xlsx',mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',buffer:saprWorkbookBytes});
+   let reviewTimer;
+   const reviewMatched=await Promise.race([saprReviewObserved,new Promise(resolve=>{reviewTimer=setTimeout(()=>resolve(false),10000);})]);
+   clearTimeout(reviewTimer);
+   assert.equal(reviewMatched,true,'The synthetic SAPR review must match the enrolled store identity.');
    assert.equal(saprReviewCount,1,'The synthetic SAPR import must receive exactly one matching store confirmation.');
    assert.equal(saprReviewUnexpected,false,'Unexpected synthetic SAPR review confirmations must fail closed.');
    await page.waitForFunction(reportEndDate=>document.querySelector('#performancePeriod')?.textContent.includes(reportEndDate),saprReportEndDate,{timeout:30000});
