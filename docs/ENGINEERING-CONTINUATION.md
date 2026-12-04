@@ -12,6 +12,10 @@ Use the [maintained GitHub checkpoint in #799](https://github.com/JHFMoon/MoonDo
 
 GitHub is the permanent source of MoonDog software and engineering work. Google Drive is temporary private recovery storage only, used when needed for verified recovery, authorized history remediation or engineering preservation. A Drive backup is not an authoritative software source, accepted installation, or published release.
 
+Preserve verified engineering on an authorized, privacy-safe GitHub branch or pull request as soon as the required checks permit. Treat cloud filesystems and Drive as disposable execution or recovery space, never the only home of engineering work. Reuse the existing checkout, avoid redundant worktrees and checkout copies, and remove only generated artifacts confirmed to be disposable after their evidence is no longer needed.
+
+Before each commit and push, verify the author and committer use the repository-approved privacy-safe Git identity and that no private personal, dealership, customer, or employee information is entering a public repository surface. Run the required privacy checks against the exact content and history being published. Use synthetic operational data and fixtures exclusively.
+
 Before and after every upload, use only a dedicated MoonDog engineering recovery folder and verify that the folder and uploaded object remain owner-only with restricted sharing. Never enable public links, external sharing, or additional collaborators. If owner-only access or sharing state cannot be verified, do not upload or rely on the object. Do not search, open, change, move, or delete unrelated Drive files.
 
 Use exclusively synthetic engineering data. Never upload dealership operational data, credentials, customer records, employee information, Workspace contents, or unredacted operational evidence. Encrypt sensitive recovery archives before upload. Keep the decryption key separately recoverable from the archive, under independent access control; never store the key in GitHub or alongside the archive. If an archive cannot be safely encrypted or its key cannot be independently recovered, do not upload it.
