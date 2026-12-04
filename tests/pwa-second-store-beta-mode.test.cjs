@@ -32,3 +32,23 @@ test("second-store run exercises recovery and inherits published update-and-roll
   assert.equal(pullRequest.PWA_BETA, "0", "pull-request baseline runs remain bounded without a Beta update");
   assert.equal(pullRequest.PWA_RECOVERY, "1", "pull-request runs still verify both independent backups");
 });
+
+test("synthetic SAPR browser proof confirms the enrolled store before waiting for durable readback", () => {
+  const handler = runner.indexOf("const saprReview=async dialog=>");
+  const listener = runner.indexOf("page.on('dialog',saprReview);", handler);
+  const upload = runner.indexOf("setInputFiles({name:'synthetic-sapr.xlsx'", listener);
+  const accepted = runner.indexOf("assert.equal(saprReviewCount,1", upload);
+  const failClosed = runner.indexOf("assert.equal(saprReviewUnexpected,false", accepted);
+  const readback = runner.indexOf("await page.waitForFunction(reportEndDate=>", failClosed);
+  const cleanup = runner.indexOf("page.off('dialog',saprReview);", readback);
+  assert.ok(handler >= 0 && listener > handler && upload > listener && accepted > upload && failClosed > accepted && readback > failClosed && cleanup > readback,
+    "the exact synthetic SAPR import must be confirmed and reject unexpected prompts before readback");
+  const flow = runner.slice(handler, cleanup);
+  assert.match(flow, /dialog\.type\(\)==='confirm'/);
+  assert.match(flow, /Review SAPR import: synthetic-sapr\.xlsx/);
+  assert.match(flow, /message\.includes\(STORE_NAME\)/);
+  assert.match(flow, /message\.includes\('\('\+STORE_CODE\+'\)'\)/);
+  assert.match(flow, /await dialog\.accept\(\)/);
+  assert.match(flow, /saprReviewUnexpected=true;await dialog\.dismiss\(\)/);
+  assert.match(flow, /assert\.equal\(saprReviewUnexpected,false/);
+});
