@@ -29,6 +29,7 @@ const advancedRecovery=process.env.PWA_ADVANCED_RECOVERY==='1';
 let saprWorkbookBytes=null;
 let saprReportEndDate='2026-11-19';
 let reviewSyntheticImportDialog=null;
+function secondStoreProofEnvironment(environment){return{...environment,PWA_SECOND_STORE:'1',PWA_RECOVERY:'1'};}
 async function waitForAsyncCondition(page,predicate,arg,{timeout=30000,polling=100}={}){
  const deadline=Date.now()+timeout;
  for(;;){
@@ -826,7 +827,7 @@ try{
 if(!secondary&&process.env.PWA_SAPR==='1'){
  await new Promise((resolve,reject)=>{
   const child=spawn(process.execPath,[fileURLToPath(import.meta.url),base,sha],{
-   env:{...process.env,PWA_SECOND_STORE:'1',PWA_BETA:'0',PWA_RECOVERY:'0'},stdio:'inherit'});
+   env:secondStoreProofEnvironment(process.env),stdio:'inherit'});
   child.on('error',reject);
   child.on('exit',code=>code===0?resolve():reject(Error('Second independent synthetic store acceptance failed: '+code)));
  });
