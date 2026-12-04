@@ -2829,6 +2829,10 @@
       throw new Error("Menu Sales source changed during import; no snapshot was saved and the source was retained.");
     if (!authorityCurrent()) throw new Error("Workspace source data changed during Menu Sales preparation. Reconnect and retry.");
     const snapshot = parseMenuSalesWorkbook(bytes, name,layoutOverride);
+    const modifiedMillis=Number(currentFile.lastModified),modifiedDate=new Date(modifiedMillis);
+    if(Number.isFinite(modifiedMillis)&&modifiedMillis>0&&Number.isFinite(modifiedDate.getTime()))
+      snapshot.sourceModifiedAt=modifiedDate.toISOString();
+    const sourceLineage=snapshot.sourceModifiedAt?{sourceModifiedAt:snapshot.sourceModifiedAt}:{};
     const priorSnapshot = original.menu.snapshots?.[snapshot.releaseWeek];
     if (priorSnapshot && comparableManagerSnapshot(priorSnapshot, "menu") !== comparableManagerSnapshot(snapshot, "menu"))
       throw new Error(`Conflicting Menu Sales report for release week ${snapshot.releaseWeek} is already saved. The existing snapshot was retained; review the source conflict before importing.`);
@@ -2843,8 +2847,8 @@
     if (!authorityCurrent())
       throw new Error("Workspace source data changed during Menu Sales verification. Reconnect and review before retry.");
     model.operationalMetrics = candidate;
-    await addHistory("menu-sales-import", `Saved Menu Sales report for release week ${snapshot.releaseWeek}`, { fileName: name, periodStart: snapshot.periodStart, periodEnd: snapshot.periodEnd, advisors: Object.keys(snapshot.advisors).length });
-    if (deleteAfterSuccess) { if (typeof removeSourceEntryWithByteGuard !== "function") throw new Error("Source cleanup is unavailable without byte verification; the original file was retained."); await removeSourceEntryWithByteGuard(name, bytes); await addHistory("source-deleted", `Deleted imported Menu Sales source file ${name}`, { fileName: name, compactSnapshotRetained: true }); }
+    await addHistory("menu-sales-import", `Saved Menu Sales report for release week ${snapshot.releaseWeek}`, { fileName: name, periodStart: snapshot.periodStart, periodEnd: snapshot.periodEnd, advisors: Object.keys(snapshot.advisors).length, ...sourceLineage });
+    if (deleteAfterSuccess) { if (typeof removeSourceEntryWithByteGuard !== "function") throw new Error("Source cleanup is unavailable without byte verification; the original file was retained."); await removeSourceEntryWithByteGuard(name, bytes); await addHistory("source-deleted", `Deleted imported Menu Sales source file ${name}`, { fileName: name, compactSnapshotRetained: true, ...sourceLineage }); }
     renderOverviewIntelligence();
   }
   const CSI_ADVISOR_CODES = {};
