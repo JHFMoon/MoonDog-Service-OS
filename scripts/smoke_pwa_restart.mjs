@@ -7,6 +7,7 @@ import {join} from 'node:path';
 import {chromium} from 'playwright';
 import {spawn} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
+import {respondToSyntheticImportDialog} from './pwa-synthetic-dialog-policy.mjs';
 const secondary=process.env.PWA_SECOND_STORE==='1';
 const STORE_NAME=secondary?'SYNTHETIC Bravo Motors':'SYNTHETIC Alpha Motors';
 const STORE_CODE=secondary?'9002':'9001';
@@ -25,6 +26,7 @@ let nativeManifestId=null;
 let nativeStartUrl=null;
 const advancedRecovery=process.env.PWA_ADVANCED_RECOVERY==='1';
 let saprWorkbookBytes=null;
+let reviewSyntheticImportDialog=null;
 async function waitForAsyncCondition(page,predicate,arg,{timeout=30000,polling=100}={}){
  const deadline=Date.now()+timeout;
  for(;;){
@@ -258,6 +260,8 @@ try{
  await page.waitForFunction(()=>document.querySelector('#folderWatchStatus')?.textContent.startsWith('REPORT INBOX WATCHING'));
  await settledSnapshot(page);
  if(process.env.PWA_SAPR==='1'){
+  reviewSyntheticImportDialog=dialog=>respondToSyntheticImportDialog(dialog,STORE_NAME,STORE_CODE);
+  page.on('dialog',reviewSyntheticImportDialog);
   await page.getByRole('button',{name:'Open Store settings',exact:true}).click();
   async function saveField(id,value,select=false){
    if(select)await page.locator(id).selectOption(value);else await page.locator(id).fill(value);
@@ -309,11 +313,6 @@ try{
   assert.ok((await page.locator('#view-performance').innerText()).includes('Month pace: $'+STORE_PACE.toLocaleString('en-US')));
  }
  if(process.env.PWA_SAPR==='1'){
-  const review=async dialog=>{
-   if(/^Review complete RO replacement: synthetic-open-ro/.test(dialog.message()))await dialog.accept();
-   else{await dialog.dismiss();throw Error('Unexpected synthetic import confirmation: '+dialog.message());}
-  };
-  page.on('dialog',review);
   async function importRo(revision){
    await page.getByRole('button',{name:'Tools',exact:true}).click();
    await page.getByRole('button',{name:'Import or refresh data',exact:true}).click();
@@ -387,7 +386,7 @@ try{
   await settledSnapshot(page);manualRoReady=true;
   assertOperational(await readOperational(page));
   await importRo(1);assertOperational(await readOperational(page));
-  page.off('dialog',review);
+  page.off('dialog',reviewSyntheticImportDialog);
   await assertPublishedViews(page);
   console.log(JSON.stringify({overlappingRo:'900001',manualOwnerAndActionSaved:true,manualOverridesSurviveSourceRefresh:true}));
  }
