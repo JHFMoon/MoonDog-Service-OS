@@ -44,15 +44,18 @@ jobs:
           python3 scripts/build_distribution.py --check-source
 
       - name: Preserve reviewed Pages files from current main
+        id: reviewed-main
         shell: bash
         run: |
           set -euo pipefail
           SITE_DIR="$RUNNER_TEMP/moondog-verified-site"
+          MAIN_SHA="$(git rev-parse HEAD)"
           mkdir -p "$SITE_DIR"
           cp -R distribution/site/. "$SITE_DIR/"
           test -f "$SITE_DIR/index.html"
           test -f "$SITE_DIR/check-installation.html"
-          echo "Pages source validated at main $(git rev-parse HEAD); Stable runtime will be checked out separately."
+          echo "main_sha=$MAIN_SHA" >> "$GITHUB_OUTPUT"
+          echo "Pages source validated at main $MAIN_SHA; Stable runtime will be checked out separately."
 
       - name: Resolve Stable release
         id: stable
@@ -152,6 +155,9 @@ jobs:
 
       - name: Prepare GitHub Pages storefront
         shell: bash
+        env:
+          EXPECTED_MAIN_SHA: ${{ steps.reviewed-main.outputs.main_sha }}
+          STABLE_VERSION: ${{ steps.stable.outputs.version }}
         run: |
           rm -rf .pages
           cp -R "$RUNNER_TEMP/moondog-verified-site" .pages
@@ -167,6 +173,10 @@ jobs:
           }
           Path(".pages/latest.json").write_text(json.dumps(latest, indent=2) + "\n", encoding="utf-8")
           PY
+          python3 scripts/write_site_version.py \
+            --site-dir .pages \
+            --main-sha "$EXPECTED_MAIN_SHA" \
+            --stable-version "$STABLE_VERSION"
 
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5

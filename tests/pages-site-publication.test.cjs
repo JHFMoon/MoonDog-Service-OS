@@ -40,6 +40,18 @@ test("GitHub Pages uses separately staged reviewed main site, not Stable-tag sit
   assert.match(pages, /"version": release\["version"\]/);
 });
 
+test("offline Pages publication retains exact-main authority metadata", () => {
+  const source = between("- name: Preserve reviewed Pages files from current main", "- name: Resolve Stable release");
+  const pages = between("- name: Prepare GitHub Pages storefront", "- name: Configure GitHub Pages");
+  assert.match(source, /id: reviewed-main/);
+  assert.match(source, /MAIN_SHA="\$\(git rev-parse HEAD\)"/);
+  assert.match(source, /echo "main_sha=\$MAIN_SHA" >> "\$GITHUB_OUTPUT"/);
+  assert.match(pages, /EXPECTED_MAIN_SHA: \$\{\{ steps\.reviewed-main\.outputs\.main_sha \}\}/);
+  assert.match(pages, /python3 scripts\/write_site_version\.py/);
+  assert.match(pages, /--main-sha "\$EXPECTED_MAIN_SHA"/);
+  assert.match(pages, /--stable-version "\$STABLE_VERSION"/);
+});
+
 test("Stable version metadata is not promoted by site publishing change", () => {
   const manifest = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "updates", "manifest.json"), "utf8"));
   assert.ok(/^\d+\.\d+\.\d+$/.test(manifest.stable.version), "Stable manifest stays a formal Stable version");
